@@ -16,10 +16,8 @@ maintainers say whether it fits.
   replaces reaches its end of support
   ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 - **Decisions left from the template upgrade.** Settle the decisions
-  [#24](https://github.com/NCodeGroup/Collections.Providers/issues/24) lists: the `AssemblyVersion` policy, whether to
-  keep the NCode Review pin's auto-merge exception, whether to rename the two delegate types CA1711 flags in the next
-  major version, moving nuget.org publishing to trusted publishing, retiring `main.yml`'s CI, which overlaps `ci.yml`,
-  hardening `main.yml`, and backfilling the changelog for 1.0.0.
+  [#24](https://github.com/NCodeGroup/Collections.Providers/issues/24) lists, among them how the packages reach
+  nuget.org.
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)), with each new
   version waiting out its cooldown, so the NCode Review pin drops its cooldown exception once that version has aged
