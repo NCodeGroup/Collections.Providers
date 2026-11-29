@@ -99,6 +99,25 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: binaries
+      # Nerdbank.GitVersioning builds the version from version.json, not from the tag, so a release whose tag and
+      # version.json differ must not publish.
+      - name: Check the packages carry the release's version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          shopt -s nullglob
+          packages=(./*/bin/${BUILD_CONFIGURATION}/*.nupkg)
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo "::error::No package was packed."
+            exit 1
+          fi
+          for package in "${packages[@]}"; do
+            if [[ "$(basename "$package")" != *".${version}.nupkg" ]]; then
+              echo "::error::$package doesn't carry the release's version ${version}: set version.json's version first."
+              exit 1
+            fi
+          done
       - name: Upload release artifacts
         run: gh release upload ${{ github.event.release.tag_name }} ./*/bin/${BUILD_CONFIGURATION}/*.nupkg ./*/bin/${BUILD_CONFIGURATION}/*.snupkg
         env:
