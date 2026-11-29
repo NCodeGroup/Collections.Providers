@@ -86,47 +86,87 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
 | A maintainer merges a harmful change | No | Out of scope: the review, the ruleset and CodeQL reduce the chance, and [GOVERNANCE.md](../GOVERNANCE.md) says who merges |
 ## Secure Design Principles Applied
 
-[//]: # "Maintainers: say how the design applies economy of mechanism, fail-safe defaults, complete mediation, least
-privilege and open design."
-
-Not written yet.
+- **Economy of mechanism:** two small packages with no I/O of their own (R1), three runtime dependencies (R6), and one
+  pattern for state in every stateful type: a lock, a collection built on first read, and a `CancellationChangeToken`
+  replaced on each change (R2).
+- **Fail-safe defaults:** a disposed stateful data source or provider throws `ObjectDisposedException` instead of
+  handing out stale data (R3); a composite source or a provider over several sources disposes nothing it was given
+  unless told it owns it (R3); without an error handler, the first failing refresh stops polling instead of calling a
+  failing source again (R4). The build fails on any warning, a banned API, the null-forgiving operator outside tests or,
+  in CI, a NuGet advisory (R6).
+- **Complete mediation:** disposing a stateful type clears its collection and change token, so every later read of
+  `Collection` and `GetChangeToken()` reaches its disposal check, and every change goes through that type's one change
+  handler under its lock (R2, R3).
+- **Least privilege:** the packages need no permission beyond the application's own (R1); each workflow job holds only
+  the permissions it uses, and only the `publish` job, for a published release, can write the repository's contents or
+  read the NuGet API key (R7); the `code-review` environment, which holds the approver's key, deploys from the default
+  branch alone.
+- **Open design:** the sources, the build, the workflows, the tests and the decision records are public, every package
+  is source-linked and rebuilds to the same bytes (R5), and nothing depends on a secret staying hidden.
 
 ## Common Weaknesses Countered
 
-[//]: # "Maintainers: list the CWE ids the design counters, each with the requirement that counters it."
-
-Not written yet.
+- CWE-362 and CWE-667, race condition and improper locking: R2.
+- CWE-672, operation on a resource after expiration or release: R3's `ObjectDisposedException`.
+- CWE-404 and CWE-772, improper resource shutdown and missing release of a resource after its lifetime: R3 and R4.
+- CWE-248, uncaught exception: R4; no refresh or handler exception escapes the polling loop.
+- CWE-22, CWE-78 and CWE-502, path traversal, OS command injection and deserialization of untrusted data: R1; the
+  packages have no file, process or deserialization code.
+- CWE-1357 and CWE-1395, reliance on insufficiently trustworthy components and dependency on a vulnerable third-party
+  component: R6.
+- CWE-494 and CWE-829, download of code without an integrity check and inclusion of functionality from an untrusted
+  control sphere: R5, R6, and R7's actions pinned by full commit SHA.
+- CWE-250, execution with unnecessary privileges: R7.
+- CWE-798, use of hard-coded credentials: secret scanning with push protection, and no secret in the code (R1).
 
 ## Evidence
-
-[//]: # "Maintainers: add the tests and the coverage the project keeps."
 
 - **Gate:** `./build/dod.ps1` builds in Release with warnings as errors
   ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers and the
   banned-API list in `build/BannedSymbols.txt`
-  ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), and runs the tests; CI runs
-  the commands on every pull request.
-- **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
-  else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
-  request that adds a CodeQL alert at warning level or above, or a security alert of any severity
+  ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), runs the tests and packs;
+  CI runs it on every pull request (`.github/workflows/ci.yml`), with its `reproducible-build` job (R5).
+- **Requirements under test:** `NCode.Collections.Providers.Tests` checks R2 with
+  `Collection_IsThreadSafe_ForConcurrentAccess` and `GetChangeToken_IsThreadSafe_ForConcurrentAccess` for each data
+  source and the provider; R3 with the `*_ThrowsObjectDisposedException_WhenDisposed`, `Dispose_IsIdempotent`,
+  `DisposeAsync_IsIdempotent` and `DisposeAsync_DisposesChangeTokenRegistrations` tests and those that dispose owned and
+  unowned sources and items; and R4 with `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
+  `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`, `RefreshException_IsPassedToExceptionHandler`,
+  `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and `RefreshException_PreservesCollection_WhenExceptionOccurs`.
+  Coverage isn't gated: `.copier-answers.yml` answers `coverage_gate: false`, so `./build/dod.ps1` measures none.
+- **Static analysis:** `.github/workflows/codeql.yml` runs CodeQL's `security-extended` queries on the workflows and
+  the C# code on every pull request, and the repository ruleset blocks a pull request that adds a CodeQL alert at
+  warning level or above, or a security alert of any severity
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0030](decisions/project-template/0030-the-code-scanning-rule-is-added-only-where-codeql-analyzes-a-language.md),
-  [ADR-0044](decisions/project-template/0044-a-fork-pull-request-merges-without-a-bypass.md)).
-- **Review:** every change reaches the default branch through a pull request with passing CI and every conversation
-  resolved, and the ruleset refuses force pushes and deletion
+  [ADR-0044](decisions/project-template/0044-a-fork-pull-request-merges-without-a-bypass.md)). OpenSSF Scorecard runs
+  on every push to `main` and once a week (`.github/workflows/scorecard.yml`), and uploads its findings to code
+  scanning.
+- **Review:** every change reaches the default branch through a pull request with every conversation resolved and the
+  `build`, `build-and-test` and `test` checks passing, and the ruleset, which nobody can bypass, refuses force pushes
+  and deletion
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0014](decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)).
-  NCode Review reviews each pull request and approves a clean one.
+  NCode Review reviews each pull request, and its approver's approval of the last push meets the ruleset's one required
+  approval ([ADR-0036](decisions/project-template/0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)).
+- **Secrets:** secret scanning and its push protection are on.
 - **Dependencies:** pinned, and moved by reviewed updates
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait three days for
-  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot proposes the updates. Central package management keeps one version of each package
-  ([ADR-0101](decisions/project-template/0101-central-package-management.md)).
+  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot
+  proposes the updates, and its security updates are on. Central package management keeps one version of each package
+  ([ADR-0101](decisions/project-template/0101-central-package-management.md)). No `packages.lock.json` is committed,
+  so the packages are pinned by exact version, not by hash, and Scorecard counts `main.yml`'s two `dotnet restore`
+  steps as unpinned.
 - **Release integrity:** packages are deterministic and source-linked
-  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). The project's own workflow, `.github/workflows/main.yml`, publishes them to nuget.org. [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify a package.
-- **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
+  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). The project's own workflow,
+  `.github/workflows/main.yml`, publishes them to nuget.org. [SECURITY.md](../SECURITY.md#verify-a-package) says how to
+  verify a package.
+- **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, which is on, coordinated disclosure and
+  credit.
 
 ## Security Reviews
 
 [//]: # "Maintainers: record each security review, newest first: its date, who did it, what it covered (the security requirements and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in the last five years."
 
-None recorded yet.
+None recorded yet: no one has reviewed the security requirements and the trust boundary above as a whole. NCode
+Review, CodeQL and Scorecard, under Evidence, check each change and the repository's settings, not the design.
