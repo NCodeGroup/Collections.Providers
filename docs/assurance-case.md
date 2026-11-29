@@ -6,59 +6,175 @@ user-facing summary.
 
 ## Security Requirements
 
-[//]: # "Maintainers: list what the project is expected to do as R1, R2, ..., and what users must not rely on."
+- **R1.** The packages hold, combine and watch in-memory collections, and do nothing else: they have no file, network
+  or process access, no serialization, no reflection or dynamic code loading, no `unsafe` code or native interop, and
+  they hold no secret. What reaches outside the process, such as a polling refresh that calls an API, a database or a
+  file, is a delegate the application passes in, and it runs with the application's own permissions.
+- **R2.** Each stateful data source and provider, `BaseCollectionProvider`, `CompositeCollectionDataSource`,
+  `ObservableCollectionDataSource` and `PeriodicPollingCollectionDataSource`, guards its state with a lock: concurrent
+  reads of `Collection` and `GetChangeToken()` build each once, and a change replaces the change token, and the
+  collection where the type builds one, under the lock before it signals the old token, so a reader gets the previous
+  collection or the new one, never a half-built one, and every consumer holding the old token is signaled.
+- **R3.** Disposing a data source or a provider stops its change notifications and releases what it holds: its
+  change-token registrations and cancellation sources, and for polling its timer. A second dispose does nothing. After
+  disposal `Collection` and `GetChangeToken()` throw `ObjectDisposedException`, except on `StaticCollectionDataSource`,
+  whose copied collection stays readable and whose token never signals. A data source or provider disposes the sources
+  or items it was given only when it owns them (`owns`): by default a static or observable source owns its items, a
+  provider over one source owns it, and a composite source or a provider over several sources owns none.
+- **R4.** Polling stops with its owner and never overlaps itself: the next refresh starts one interval after the last
+  one finished, and `DisposeAsync` cancels the token the refresh delegate gets, waits for the polling loop to end and
+  only then releases the timer, so no refresh runs and no change is signaled once it returns. A refresh that throws
+  leaves the collection as it was and passes the exception to `handleExceptionAsync`; polling goes on when the handler
+  returns, and no exception escapes to the thread pool.
+- **R5.** A package can be traced to its source: CI builds the packages deterministically, and its `reproducible-build`
+  job builds them twice and compares them
+  ([ADR-0154](decisions/project-template/0154-a-library-build-takes-nothing-from-the-clock-and-ci-builds-it-twice.md));
+  each package carries Source Link and a symbol package
+  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `main.yml`'s `publish` job pushes
+  to nuget.org only for a published GitHub release, and refuses a package whose version isn't the release tag's. The
+  `Protect release tags` ruleset refuses deleting or moving a `v*` tag, and nuget.org signs every package it accepts.
+- **R6.** Dependencies come from nuget.org alone, since `nuget.config` clears every other source, each at the one exact
+  version `Directory.Packages.props` pins
+  ([ADR-0101](decisions/project-template/0101-central-package-management.md)), and a NuGet advisory of any severity
+  against one fails CI's build (NU1901 to NU1904 are errors in CI). The packages' runtime dependencies are
+  `Microsoft.Extensions.Primitives`, `Microsoft.Extensions.DependencyInjection.Abstractions` and `NCode.Disposables`.
+- **R7.** CI runs with the least privilege it needs: every workflow's default token permissions are `contents: read`
+  or none, every checkout keeps no credentials except `tag-release.yml`'s `release` job, which pushes the tag and
+  doesn't run while `AGENTS.md`'s Landing section says `release: none`, and every action is pinned to a full commit SHA
+  ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)). The jobs that build
+  and test a pull request hold `contents: read` alone, except `main.yml`'s `test` job, which also holds `checks: write`
+  to publish its test report. A job holds a write permission only for what it writes: `main.yml`'s `publish` job,
+  which runs for a published release alone, holds `contents: write` to attach the packages to the release and is the
+  only job that reads the NuGet API key; `code-review-auto-merge.yml`'s job holds `contents: write` and
+  `pull-requests: write` to turn on auto-merge for a Dependabot pull request that only moves the NCode Review pin, and
+  checks out and runs nothing from it; `codeql.yml` and `scorecard.yml` hold `security-events: write` to upload their
+  findings, and Scorecard `id-token: write` to publish its score; `code-review.yml` holds `id-token: write` in the
+  `code-review` environment; `template-update.yml` holds `issues: write`; and `tag-release.yml`'s `release` job, which
+  holds `contents: write`, `actions: write` and `id-token: write`, doesn't run while `release: none`.
 
-Not written yet.
+Users must not rely on what these requirements don't say. The packages don't make the collections they are given
+thread-safe: `ObservableCollectionDataSource` and `PeriodicPollingCollectionDataSource` hand out the collection they
+hold, not a copy, and a composite source's collection enumerates its sources' collections when it is enumerated; only
+`StaticCollectionDataSource` copies its items. The packages run the application's delegates as given: a refresh
+delegate on a thread-pool thread, and a provider's collection factory under the provider's lock; they can't make a
+delegate safe, and nothing limits how hard a refresh calls the external system beyond the interval the application
+chooses. Without a `handleExceptionAsync`, the first refresh that throws ends polling, as the type's documentation
+says, and the collection keeps its last value. As of 2026-11-29 neither the repository nor the organization holds the
+`NUGET_APIKEY` secret `main.yml`'s `publish` job reads, so a release publishes nothing to nuget.org until a maintainer
+stores one or moves to trusted publishing, which
+[#24](https://github.com/NCodeGroup/Collections.Providers/issues/24) tracks.
 
 ## Threat Model
 
-[//]: # "Maintainers: add a table (Threat, In scope, Countered by) and state the trust boundary."
+The packages run inside the application that references them, with its permissions, and take no input from outside
+that process: what crosses into them is the application's own data and delegates, which they trust as the application
+does. The project's trust boundary is the release. Inside it are this repository's sources, build and workflows,
+changed only through reviewed pull requests; what crosses it outward is the packages on nuget.org, and what crosses it
+inward is the dependencies from nuget.org and the actions the workflows use, each pinned and moved by a reviewed pull
+request. Out of scope: a compromised GitHub, nuget.org or maintainer account, a maintainer with write access acting
+against the project, and a vulnerability in .NET, a dependency or a GitHub Action itself
+([SECURITY.md](../SECURITY.md)).
 
-Not written yet.
+| Threat | In scope | Countered by |
+| --- | --- | --- |
+| Untrusted input reaches a file, network, process, deserializer or reflection API through the packages | Yes | R1: the packages have no such code |
+| A consumer reads a half-built collection, or misses a change, while another thread refreshes it | Yes | R2 |
+| A disposed data source or provider keeps signaling, keeps a timer or a registration alive, or disposes what it doesn't own | Yes | R3 |
+| A refresh keeps running, or signals a change, after its data source is disposed | Yes | R4 |
+| A failing refresh crashes the process through an unobserved exception, or loses the last collection | Yes | R4 |
+| A published package doesn't match its source, or a release tag is moved afterwards | Yes | R5 |
+| A dependency with a known vulnerability, or from another package source, ships in a package | Yes | R6, and Dependabot's security updates |
+| A pull request runs code with a token that can write, or an action changes under its tag | Yes | R7 |
+| An unreviewed change reaches `main` | Yes | The `Protect main` ruleset, which has no bypass: a pull request with one approval of its last push, every thread resolved, the `build`, `build-and-test` and `test` checks passing, no new CodeQL alert, and no force push or deletion |
+| A secret is committed | Yes | Secret scanning with push protection, which is on |
+| The application passes a delegate or a collection that is itself unsafe | No | Out of scope: it runs with the application's permissions (R1) |
+| A maintainer merges a harmful change | No | Out of scope: the review, the ruleset and CodeQL reduce the chance, and [GOVERNANCE.md](../GOVERNANCE.md) says who merges |
 
 ## Secure Design Principles Applied
 
-[//]: # "Maintainers: say how the design applies economy of mechanism, fail-safe defaults, complete mediation, least
-privilege and open design."
-
-Not written yet.
+- **Economy of mechanism:** two small packages with no I/O of their own (R1), three runtime dependencies (R6), and one
+  pattern for state in every stateful type: a lock, and a `CancellationChangeToken` created on first read and replaced
+  on each change, with the collection where the type builds one (R2).
+- **Fail-safe defaults:** a disposed stateful data source or provider throws `ObjectDisposedException` instead of
+  handing out stale data (R3); a composite source or a provider over several sources disposes nothing it was given
+  unless told it owns it (R3); without an error handler, the first failing refresh stops polling instead of calling a
+  failing source again (R4). The build fails on any warning, a banned API, the null-forgiving operator outside tests or,
+  in CI, a NuGet advisory (R6).
+- **Complete mediation:** disposing a stateful type clears its collection and change token, so every later read of
+  `Collection` and `GetChangeToken()` reaches its disposal check, and every change goes through that type's one change
+  handler under its lock (R2, R3).
+- **Least privilege:** the packages need no permission beyond the application's own (R1); each workflow job holds only
+  the permissions it uses, and only the `publish` job, for a published release, reads the NuGet API key (R7); the
+  `code-review` environment, which holds the approver's key, deploys from the default branch alone.
+- **Open design:** the sources, the build, the workflows, the tests and the decision records are public, every package
+  is source-linked and rebuilds to the same bytes (R5), and nothing depends on a secret staying hidden.
 
 ## Common Weaknesses Countered
 
-[//]: # "Maintainers: list the CWE ids the design counters, each with the requirement that counters it."
-
-Not written yet.
+- CWE-362 and CWE-667, race condition and improper locking: R2.
+- CWE-672, operation on a resource after expiration or release: R3's `ObjectDisposedException`.
+- CWE-404 and CWE-772, improper resource shutdown and missing release of a resource after its lifetime: R3 and R4.
+- CWE-248, uncaught exception: R4; no refresh or handler exception escapes the polling loop.
+- CWE-22, CWE-78 and CWE-502, path traversal, OS command injection and deserialization of untrusted data: R1; the
+  packages have no file, process or deserialization code.
+- CWE-1357 and CWE-1395, reliance on insufficiently trustworthy components and dependency on a vulnerable third-party
+  component: R6.
+- CWE-494 and CWE-829, download of code without an integrity check and inclusion of functionality from an untrusted
+  control sphere: R5, R6, and R7's actions pinned by full commit SHA.
+- CWE-250, execution with unnecessary privileges: R7.
+- CWE-798, use of hard-coded credentials: secret scanning with push protection, and no secret in the code (R1).
 
 ## Evidence
 
-[//]: # "Maintainers: add the tests and the coverage the project keeps."
-
+- **As of:** the repository settings, rulesets, secrets and alerts this page names were read from GitHub's API on
+  2026-11-29; check them again when this page is reviewed.
 - **Gate:** `./build/dod.ps1` builds in Release with warnings as errors
   ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers and the
   banned-API list in `build/BannedSymbols.txt`
-  ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), and runs the tests; CI runs
-  the commands on every pull request.
-- **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
-  else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
-  request that adds a CodeQL alert at warning level or above, or a security alert of any severity
+  ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), runs the tests and packs;
+  CI runs it on every pull request (`.github/workflows/ci.yml`), with its `reproducible-build` job (R5).
+- **Requirements under test:** `NCode.Collections.Providers.Tests` checks R2 with
+  `Collection_IsThreadSafe_ForConcurrentAccess` and `GetChangeToken_IsThreadSafe_ForConcurrentAccess` for each data
+  source and the provider; R3 with the `*_ThrowsObjectDisposedException_WhenDisposed`, `Dispose_IsIdempotent`,
+  `DisposeAsync_IsIdempotent` and `DisposeAsync_DisposesChangeTokenRegistrations` tests and those that dispose owned and
+  unowned sources and items; and R4 with `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
+  `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`, `RefreshException_IsPassedToExceptionHandler`,
+  `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and
+  `RefreshException_PreservesCollection_WhenExceptionOccurs`.
+  Coverage isn't gated: `.copier-answers.yml` answers `coverage_gate: false`, so `./build/dod.ps1` measures none.
+- **Static analysis:** `.github/workflows/codeql.yml` runs CodeQL's `security-extended` queries on the workflows and
+  the C# code on every pull request, and the repository ruleset blocks a pull request that adds a CodeQL alert at
+  warning level or above, or a security alert of any severity
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0030](decisions/project-template/0030-the-code-scanning-rule-is-added-only-where-codeql-analyzes-a-language.md),
-  [ADR-0044](decisions/project-template/0044-a-fork-pull-request-merges-without-a-bypass.md)).
-- **Review:** every change reaches the default branch through a pull request with passing CI and every conversation
-  resolved, and the ruleset refuses force pushes and deletion
+  [ADR-0044](decisions/project-template/0044-a-fork-pull-request-merges-without-a-bypass.md)). OpenSSF Scorecard runs
+  on every push to `main` and once a week (`.github/workflows/scorecard.yml`), and uploads its findings to code
+  scanning.
+- **Review:** every change reaches the default branch through a pull request with every conversation resolved and the
+  `build`, `build-and-test` and `test` checks passing, and the ruleset, which nobody can bypass, refuses force pushes
+  and deletion
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0014](decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)).
-  NCode Review reviews each pull request and approves a clean one.
+  NCode Review reviews each pull request, and its approver's approval of the last push meets the ruleset's one required
+  approval ([ADR-0036](decisions/project-template/0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)).
+- **Secrets:** secret scanning and its push protection are on.
 - **Dependencies:** pinned, and moved by reviewed updates
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait three days for
-  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot proposes the updates. Central package management keeps one version of each package
-  ([ADR-0101](decisions/project-template/0101-central-package-management.md)).
+  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot
+  proposes the updates, and its security updates are on. Central package management keeps one version of each package
+  ([ADR-0101](decisions/project-template/0101-central-package-management.md)). No `packages.lock.json` is committed,
+  so the packages are pinned by exact version, not by hash, and Scorecard counts `main.yml`'s two `dotnet restore`
+  steps as unpinned.
 - **Release integrity:** packages are deterministic and source-linked
-  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). The project's own workflow, `.github/workflows/main.yml`, publishes them to nuget.org. [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify a package.
-- **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
+  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). The project's own workflow,
+  `.github/workflows/main.yml`, publishes them to nuget.org. [SECURITY.md](../SECURITY.md#verify-a-package) says how to
+  verify a package.
+- **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, which is on, coordinated disclosure and
+  credit.
 
 ## Security Reviews
 
 [//]: # "Maintainers: record each security review, newest first: its date, who did it, what it covered (the security requirements and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in the last five years."
 
-None recorded yet.
+None recorded yet: no one has reviewed the security requirements and the trust boundary above as a whole. NCode
+Review, CodeQL and Scorecard, under Evidence, check each change and the repository's settings, not the design.
