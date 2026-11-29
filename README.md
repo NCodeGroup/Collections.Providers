@@ -152,8 +152,7 @@ ChangeToken.OnChange(provider.GetChangeToken, () =>
 
 ## Target Frameworks
 
-- .NET 8.0
-- .NET 10.0
+The packages target the .NET LTS releases their project files' `TargetFrameworks` list, as the target framework badge above shows.
 
 ## Release Notes
 * v1.0.0 - Initial release
