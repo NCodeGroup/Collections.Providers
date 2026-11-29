@@ -152,7 +152,7 @@ ChangeToken.OnChange(provider.GetChangeToken, () =>
 
 ## Target Frameworks
 
-The packages target the .NET LTS releases their project files' `TargetFrameworks` list, as the target framework badge above shows.
+The packages target the .NET LTS releases listed in each project file's `TargetFrameworks`, as the target framework badge above shows.
 
 ## Release Notes
 * v1.0.0 - Initial release
