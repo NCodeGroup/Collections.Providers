@@ -12,10 +12,9 @@ user-facing summary.
   file, is a delegate the application passes in, and it runs with the application's own permissions.
 - **R2.** Each stateful data source and provider, `BaseCollectionProvider`, `CompositeCollectionDataSource`,
   `ObservableCollectionDataSource` and `PeriodicPollingCollectionDataSource`, guards its state with a lock: concurrent
-  reads of `Collection` and `GetChangeToken()` build the collection and the change token once, and a change replaces
-  the change token, and the collection where the type builds one, under the lock before it signals the old token, so a
-  reader gets the previous collection or the new one, never a half-built one, and every consumer holding the old token
-  is signaled.
+  reads of `Collection` and `GetChangeToken()` build each once, and a change replaces the change token, and the
+  collection where the type builds one, under the lock before it signals the old token, so a reader gets the previous
+  collection or the new one, never a half-built one, and every consumer holding the old token is signaled.
 - **R3.** Disposing a data source or a provider stops its change notifications and releases what it holds: its
   change-token registrations and cancellation sources, and for polling its timer. A second dispose does nothing. After
   disposal `Collection` and `GetChangeToken()` throw `ObjectDisposedException`, except on `StaticCollectionDataSource`,
@@ -44,8 +43,14 @@ user-facing summary.
   doesn't run while `AGENTS.md`'s Landing section says `release: none`, and every action is pinned to a full commit SHA
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)). The jobs that build
   and test a pull request hold `contents: read` alone, except `main.yml`'s `test` job, which also holds `checks: write`
-  to publish its test report. Only `main.yml`'s `publish` job, which runs for a published release alone, holds
-  `contents: write` and reads the NuGet API key.
+  to publish its test report. A job holds a write permission only for what it writes: `main.yml`'s `publish` job,
+  which runs for a published release alone, holds `contents: write` to attach the packages to the release and is the
+  only job that reads the NuGet API key; `code-review-auto-merge.yml`'s job holds `contents: write` and
+  `pull-requests: write` to turn on auto-merge for a Dependabot pull request that only moves the NCode Review pin, and
+  checks out and runs nothing from it; `codeql.yml` and `scorecard.yml` hold `security-events: write` to upload their
+  findings, and Scorecard `id-token: write` to publish its score; `code-review.yml` holds `id-token: write` in the
+  `code-review` environment; `template-update.yml` holds `issues: write`; and `tag-release.yml`'s `release` job, which
+  holds `contents: write`, `actions: write` and `id-token: write`, doesn't run while `release: none`.
 
 Users must not rely on what these requirements don't say. The packages don't make the collections they are given
 thread-safe: `ObservableCollectionDataSource` and `PeriodicPollingCollectionDataSource` hand out the collection they
@@ -84,11 +89,12 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
 | A secret is committed | Yes | Secret scanning with push protection, which is on |
 | The application passes a delegate or a collection that is itself unsafe | No | Out of scope: it runs with the application's permissions (R1) |
 | A maintainer merges a harmful change | No | Out of scope: the review, the ruleset and CodeQL reduce the chance, and [GOVERNANCE.md](../GOVERNANCE.md) says who merges |
+
 ## Secure Design Principles Applied
 
 - **Economy of mechanism:** two small packages with no I/O of their own (R1), three runtime dependencies (R6), and one
-  pattern for state in every stateful type: a lock, a collection built on first read, and a `CancellationChangeToken`
-  replaced on each change (R2).
+  pattern for state in every stateful type: a lock, and a `CancellationChangeToken` created on first read and replaced
+  on each change, with the collection where the type builds one (R2).
 - **Fail-safe defaults:** a disposed stateful data source or provider throws `ObjectDisposedException` instead of
   handing out stale data (R3); a composite source or a provider over several sources disposes nothing it was given
   unless told it owns it (R3); without an error handler, the first failing refresh stops polling instead of calling a
@@ -98,9 +104,8 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   `Collection` and `GetChangeToken()` reaches its disposal check, and every change goes through that type's one change
   handler under its lock (R2, R3).
 - **Least privilege:** the packages need no permission beyond the application's own (R1); each workflow job holds only
-  the permissions it uses, and only the `publish` job, for a published release, can write the repository's contents or
-  read the NuGet API key (R7); the `code-review` environment, which holds the approver's key, deploys from the default
-  branch alone.
+  the permissions it uses, and only the `publish` job, for a published release, reads the NuGet API key (R7); the
+  `code-review` environment, which holds the approver's key, deploys from the default branch alone.
 - **Open design:** the sources, the build, the workflows, the tests and the decision records are public, every package
   is source-linked and rebuilds to the same bytes (R5), and nothing depends on a secret staying hidden.
 
@@ -132,7 +137,8 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   `DisposeAsync_IsIdempotent` and `DisposeAsync_DisposesChangeTokenRegistrations` tests and those that dispose owned and
   unowned sources and items; and R4 with `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
   `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`, `RefreshException_IsPassedToExceptionHandler`,
-  `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and `RefreshException_PreservesCollection_WhenExceptionOccurs`.
+  `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and
+  `RefreshException_PreservesCollection_WhenExceptionOccurs`.
   Coverage isn't gated: `.copier-answers.yml` answers `coverage_gate: false`, so `./build/dod.ps1` measures none.
 - **Static analysis:** `.github/workflows/codeql.yml` runs CodeQL's `security-extended` queries on the workflows and
   the C# code on every pull request, and the repository ruleset blocks a pull request that adds a CodeQL alert at
