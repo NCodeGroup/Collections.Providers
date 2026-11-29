@@ -30,12 +30,16 @@ Built-in instruments and spans of .NET and ASP.NET Core are not listed unless th
 
 ## Meters and Instruments
 
+One row per instrument; an empty table means NCode.Collections.Providers defines none.
+
 | Name | Type | Unit | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
 
 NCode.Collections.Providers defines no meters, instruments, activity sources or spans yet.
 
 ## Activity Sources and Spans
+
+One row per span; an empty table means NCode.Collections.Providers starts none.
 
 | Activity source | Span | Mirrors histogram | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
