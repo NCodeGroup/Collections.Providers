@@ -48,5 +48,6 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 - A change to the public API is recorded with `./build/Update-PublicApi.ps1`.
 - Packages are published to nuget.org from a GitHub release by the `publish` job of `.github/workflows/main.yml`, with a NuGet API key; the template's `publish.yml` is not used here.
+- Before a release is tagged, `version.json`'s version is set to the release's version in a pull request: Nerdbank.GitVersioning builds the packages' version from it, not from the tag (the template's ADR-0138).
 - This repository accepts the template's ADR-0006 exception for `.github/workflows/code-review-auto-merge.yml`: it auto-merges only a Dependabot pull request whose one change is the NCode Review pin.
 - `draft: no` in the Landing section is this project's existing choice, kept on purpose.
