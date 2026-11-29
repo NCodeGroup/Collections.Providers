@@ -126,6 +126,8 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
 
 ## Evidence
 
+- **As of:** the repository settings, rulesets, secrets and alerts this page names were read from GitHub's API on
+  2026-11-29; check them again when this page is reviewed.
 - **Gate:** `./build/dod.ps1` builds in Release with warnings as errors
   ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers and the
   banned-API list in `build/BannedSymbols.txt`

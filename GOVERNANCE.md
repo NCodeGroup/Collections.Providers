@@ -38,10 +38,11 @@ GitHub organization that owns it, so anyone given access can carry
 on with no knowledge held elsewhere. The organization's owners can administer every repository it holds, so they can step in
 when the repository's maintainers can't. nuget.org publishing runs in `.github/workflows/main.yml`: hand over whatever credential it uses with the repository.
 
-Owners today: [@polewskm](https://github.com/polewskm), the one owner of the NCodeGroup organization and the one admin
-of this repository; on nuget.org, both packages belong to the [NCode](https://www.nuget.org/profiles/NCode) account.
-Continuity needs at least two people who can administer both; until there are two, it is incomplete, and the OpenSSF
-Best Practices silver level can't be claimed ([docs/best-practices-badge.md](docs/best-practices-badge.md)).
+Owners as of 2026-11-29, from GitHub's organization and repository settings and the packages' nuget.org pages:
+[@polewskm](https://github.com/polewskm), the one owner of the NCodeGroup organization and the one admin of this
+repository; on nuget.org, both packages belong to the [NCode](https://www.nuget.org/profiles/NCode) account. Continuity
+needs at least two people who can administer both; until there are two, it is incomplete, and the OpenSSF Best
+Practices silver level can't be claimed ([docs/best-practices-badge.md](docs/best-practices-badge.md)).
 
 ## Changing This Document
 
