@@ -24,7 +24,8 @@ The silver criteria that need a document point to these:
 
 | Criteria | Where |
 | --- | --- |
-| `governance`, `roles_responsibilities` | [GOVERNANCE.md](../GOVERNANCE.md) |
+| `governance` | [GOVERNANCE.md](../GOVERNANCE.md) |
+| `roles_responsibilities` | [GOVERNANCE.md](../GOVERNANCE.md#roles), whose Who column names the maintainer |
 | `code_of_conduct` | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) |
 | `documentation_roadmap` | [ROADMAP.md](../ROADMAP.md) |
 | `documentation_architecture` | [architecture.md](architecture.md) |
@@ -37,7 +38,9 @@ The silver criteria that need a document point to these:
 
 [//]: # "Maintainers: once registered, say which level the site shows and what keeps the next one from being earned, naming the criteria, not a percentage."
 
-Not registered yet. With one maintainer, silver stops below 100%: `access_continuity` is a MUST that only a second owner meets.
+Not registered yet: [#36](https://github.com/NCodeGroup/Collections.Providers/issues/36) tracks registering, which needs a
+maintainer signed in at bestpractices.dev. With one maintainer, silver stops below 100%: `access_continuity` is a MUST
+that only a second owner meets.
 
 ## Needs a Person
 
@@ -46,8 +49,9 @@ Not registered yet. With one maintainer, silver stops below 100%: `access_contin
 - `bus_factor` (silver SHOULD, gold MUST): a bus factor of 2 or more, which the same second owner gives.
 - `two_person_review` (gold MUST): a second maintainer.
 - `contributors_unassociated` (gold MUST): two significant contributors from different organizations.
-- `require_2FA` (gold MUST) and `secure_2FA` (gold SHOULD): the GitHub organization requires two-factor authentication, with
-  secure methods only, which only an owner can set and confirm.
+- `secure_2FA` (gold SHOULD): the GitHub organization allows secure two-factor methods only, which only an owner can
+  set and confirm. `require_2FA` (gold MUST) is met: the organization requires two-factor authentication (checked
+  2026-11-29).
 - `security_review` (gold MUST): a security review in the last five years, recorded in
   [assurance-case.md](assurance-case.md#security-reviews).
 - `dco` (silver SHOULD): unmet by choice. The project asks for `Signed-off-by` only once its `contributions` answer is
