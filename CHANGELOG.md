@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Public API tracking with `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`.
 - `CONTRIBUTING.md`, `SECURITY.md`, `docs/decisions/` and the `build/dod.ps1` Definition of Done gate.
+- A dev container, `.devcontainer/devcontainer.json` and `.devcontainer/Dockerfile`, so a GitHub Codespace or VS Code's Dev Containers opens with PowerShell 7 and the .NET SDK installed ([ADR-0062](docs/decisions/project-template/0062-a-projects-dev-container-is-set-up-as-copilots-runner-is.md)).
+- CI's `Markdown checks` job fails on a relative link or heading anchor in a tracked Markdown file that points nowhere, `dependency-review.yml` fails a pull request that adds a dependency with a known vulnerability of moderate severity or above, and `merge-gate.yml` checks the default branch's merge gate every week ([ADR-0064](docs/decisions/project-template/0064-the-merge-gate-keeps-defects-off-the-default-branch-and-is-held-to-that-all-the-time.md)).
 
 ### Changed
 
@@ -21,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each package carries a readme of its own, so nuget.org shows the package's usage instead of the repository's README ([#25](https://github.com/NCodeGroup/Collections.Providers/issues/25)).
 - `README.md` opens with the template's header and follows the .NET library layout, and the solution is `NCode.Collections.Providers.slnx` ([#25](https://github.com/NCodeGroup/Collections.Providers/issues/25)).
 - `GOVERNANCE.md` names the maintainer and the owners, `ROADMAP.md` lists the plans for the next twelve months and what is ruled out, and `docs/assurance-case.md` states the security requirements, the threat model, the design principles and the weaknesses they counter ([#33](https://github.com/NCodeGroup/Collections.Providers/issues/33)).
+- Updated from project-template v0.145.1 to v0.153.0: agent workflow commands, decision records and CI; `AGENTS.md`'s Landing section names `merge: person`, so a person still merges every pull request.
+- Each package readme opens with the template's header block, the package id with its CI, target framework and license badges, and `README.md`'s `## Project` list opens with the template's block; CI fails on a gap in either ([ADR-0061](docs/decisions/project-template/0061-a-librarys-package-readmes-and-project-list-are-template-owned-blocks.md)).
 
 ### Fixed
 
