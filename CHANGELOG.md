@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GOVERNANCE.md` names the maintainer and the owners, `ROADMAP.md` lists the plans for the next twelve months and what is ruled out, and `docs/assurance-case.md` states the security requirements, the threat model, the design principles and the weaknesses they counter ([#33](https://github.com/NCodeGroup/Collections.Providers/issues/33)).
 - Updated from project-template v0.145.1 to v0.153.0: agent workflow commands, decision records and CI; `AGENTS.md`'s Landing section names `merge: person`, so a person still merges every pull request.
 - Each package readme opens with the template's header block, the package id with its CI, target framework and license badges, and `README.md`'s `## Project` list opens with the template's block; CI fails on a gap in either ([ADR-0061](docs/decisions/project-template/0061-a-librarys-package-readmes-and-project-list-are-template-owned-blocks.md)).
+- `.github/workflows/code-review.yml` drops its commented ADR-0009 exception for the NCode Review v1.7.0 pin, which is past the three-day cooldown, and `ROADMAP.md` no longer lists that work ([#30](https://github.com/NCodeGroup/Collections.Providers/issues/30), [ADR-0009](docs/decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)).
 
 ### Fixed
 

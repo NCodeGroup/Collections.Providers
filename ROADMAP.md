@@ -20,10 +20,9 @@ maintainers say whether it fits.
   nuget.org.
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)), with each new
-  version waiting out its cooldown, so the NCode Review pin drops its cooldown exception once that version has aged
-  ([ADR-0009](docs/decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md),
-  [#30](https://github.com/NCodeGroup/Collections.Providers/issues/30)), and raise the OpenSSF Scorecard score where the
-  repository controls it
+  version waiting out its cooldown
+  ([ADR-0009](docs/decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)), and raise the OpenSSF
+  Scorecard score where the repository controls it
   ([ADR-0020](docs/decisions/project-template/0020-github-projects-are-scored-by-openssf-scorecard.md)).
 - **OpenSSF Best Practices.** Register the project and earn the passing level
   ([#36](https://github.com/NCodeGroup/Collections.Providers/issues/36)), then reach silver, which needs a second owner
