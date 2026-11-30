@@ -159,6 +159,7 @@ The packages target the .NET LTS releases listed in each project file's `TargetF
 
 ## Project
 
+<!-- template:readme-project -->
 - [Issues](https://github.com/NCodeGroup/Collections.Providers/issues): report a bug or ask for a feature.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
@@ -166,8 +167,11 @@ The packages target the .NET LTS releases listed in each project file's `TargetF
 - [docs/architecture.md](docs/architecture.md) and [docs/assurance-case.md](docs/assurance-case.md): how the project is built, and why it meets its security requirements.
 - [docs/decisions/](docs/decisions/README.md): the decisions behind the design, the project's and the template's.
 - [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release, in the Keep a Changelog format.
+- `CHANGELOG.md`: in the Keep a Changelog format, what the product does until its first stable release, and what changed in each release from then on. The first plan creates it.
 - [LICENSE.txt](LICENSE.txt): the license.
+<!-- /template:readme-project -->
+
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release, in the Keep a Changelog format.
 
 ## License
 
