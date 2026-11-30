@@ -1,8 +1,8 @@
 # Assurance Case
 
-This page states NCode.Collections.Providers's security requirements, the threats it considers, and why the design and the way it
-is built meet them. [architecture.md](architecture.md) describes the components; [README.md](../README.md) is the
-user-facing summary.
+This page states NCode.Collections.Providers's security requirements, the threats it considers, and why
+the design and the way it is built meet them. [architecture.md](architecture.md) describes the components;
+[README.md](../README.md) is the user-facing summary.
 
 ## Security Requirements
 
@@ -174,7 +174,9 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
 
 ## Security Reviews
 
-[//]: # "Maintainers: record each security review, newest first: its date, who did it, what it covered (the security requirements and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in the last five years."
+[//]: # "Maintainers: record each security review, newest first: its date, who did it, what it covered (the security
+requirements and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in
+the last five years."
 
 None recorded yet: no one has reviewed the security requirements and the trust boundary above as a whole. NCode
 Review, CodeQL and Scorecard, under Evidence, check each change and the repository's settings, not the design.
