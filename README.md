@@ -171,8 +171,6 @@ The packages target the .NET LTS releases listed in each project file's `TargetF
 - [LICENSE.txt](LICENSE.txt): the license.
 <!-- /template:readme-project -->
 
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release, in the Keep a Changelog format.
-
 ## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE.txt](LICENSE.txt) for details.
