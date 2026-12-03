@@ -1,0 +1,3 @@
+### Changed
+
+- Updated from project-template v0.162.0 to v0.165.0: agent workflow commands, decision records ADR-0081 to ADR-0086, and the template's release, plan-state, merge-gate and update scripts; each plan now writes its changelog entries to a file of its own in `changelog.d/` ([ADR-0081](docs/decisions/project-template/0081-changelog-entries-are-a-file-per-plan-and-the-merge-settles-the-version.md)), `codeql.yml` skips its jobs in a merge queue ([ADR-0084](docs/decisions/project-template/0084-a-merge-queues-codeql-run-analyzes-nothing.md)), and Stop the Line also counts a push workflow with no run on a merge commit two hours after it landed ([ADR-0080](docs/decisions/project-template/0080-a-push-workflow-that-doesnt-run-on-a-merge-commit-stops-the-line.md)).
