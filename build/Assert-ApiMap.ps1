@@ -13,8 +13,11 @@
     This script reduces each API line to a type and a member, as the map writes them: without namespace, parameters or
     accessor, and without a delegate's Invoke. In the map, a top-level list item that opens with a code span names a
     type and a nested item that opens with a code span names a member of the type above it; frontmatter and fenced
-    blocks are skipped. It prints each entry missing from the map or absent from the public API, and exits 1; it exits
-    0 when both agree.
+    blocks are skipped. A fenced block closes only on a bare run of its opening character at least as long as the one
+    that opened it, so a fence can hold a shorter or different fence, and an unclosed fence runs to the end of the
+    file. It prints each entry missing from the map or absent from the public API, and exits 1; it exits 0 when both
+    agree. It also exits 1 when it finds no PublicAPI.Shipped.txt under src/ or no public API entry in them, so a wrong
+    -Root or a renamed file can't pass, and when an API line can't be reduced or a member has no type above it.
 
 .PARAMETER Root
     The folder that holds src/ and the map. Defaults to the repository root.
@@ -35,8 +38,16 @@ $Root = (Resolve-Path -LiteralPath $Root).Path
 $errors = @()
 
 $api = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-$shippedFiles = Get-ChildItem -Path (Join-Path $Root 'src') -Recurse -File -Filter 'PublicAPI.Shipped.txt' |
-    Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(bin|obj)[\\/]' }
+$sourceRoot = Join-Path $Root 'src'
+$shippedFiles = @()
+if (Test-Path -LiteralPath $sourceRoot -PathType Container) {
+    $shippedFiles = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Filter 'PublicAPI.Shipped.txt' |
+        Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(bin|obj)[\\/]' })
+}
+if ($shippedFiles.Count -eq 0) {
+    "No PublicAPI.Shipped.txt found under $sourceRoot."
+    exit 1
+}
 foreach ($shipped in $shippedFiles) {
     $unshipped = Join-Path $shipped.DirectoryName 'PublicAPI.Unshipped.txt'
     $lines = @(Get-Content -LiteralPath $shipped.FullName)
@@ -68,11 +79,15 @@ foreach ($shipped in $shippedFiles) {
         if ($member -and $member -ne 'Invoke') { [void]$api.Add("$type.$member") }
     }
 }
+if ($api.Count -eq 0 -and -not $errors) {
+    "No public API entry found in the PublicAPI files under $sourceRoot."
+    exit 1
+}
 
 $mapPath = Join-Path $Root $Map
 $listed = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $inFrontmatter = $false
-$inFence = $false
+$fence = $null
 $lineNumber = 0
 $type = $null
 foreach ($line in Get-Content -LiteralPath $mapPath) {
@@ -82,8 +97,14 @@ foreach ($line in Get-Content -LiteralPath $mapPath) {
         if ($line -eq '---') { $inFrontmatter = $false }
         continue
     }
-    if ($line -match '^\s*(```|~~~)') { $inFence = -not $inFence; continue }
-    if ($inFence) { continue }
+    if ($fence) {
+        if ($line -match '^\s*(`{3,}|~{3,})\s*$') {
+            $closing = $Matches[1]
+            if ($closing[0] -eq $fence[0] -and $closing.Length -ge $fence.Length) { $fence = $null }
+        }
+        continue
+    }
+    if ($line -match '^\s*(`{3,}|~{3,})') { $fence = $Matches[1]; continue }
     if ($line -match '^- `([^`]+)`') {
         $type = $Matches[1]
         [void]$listed.Add($type)
