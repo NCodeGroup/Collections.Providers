@@ -8,7 +8,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 ## Registration and factories
 
 - `DefaultRegistration`: registers the default factories in a service collection. See the [quick start](/quick-start/).
-  - `AddLiveCollections`: adds the default data source factory and provider factory.
+  - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered.
 - `ICollectionDataSourceFactory`: creates data sources. See [combine data sources](/guides/combine-data-sources/).
   - `CreateComposite`: combines several data sources into one.
   - `CreateObservable`: wraps an observable collection.
@@ -19,7 +19,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `CreateObservable`: wraps an observable collection.
   - `CreatePeriodicPolling`: polls a remote source on an interval.
   - `CreateStatic`: wraps a fixed collection.
-  - `DefaultCollectionDataSourceFactory`: the parameterless constructor.
+  - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, or with the `TimeProvider` its polling sources tick on.
 - `ICollectionProviderFactory`: creates providers. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
   - `Create`: creates a provider from a collection factory and one or more data sources.
 - `DefaultCollectionProviderFactory`: the default implementation of the provider factory.
@@ -70,7 +70,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `Collection`: the current items.
   - `DisposeAsync`: stops polling.
   - `GetChangeToken`: returns a token that signals the next change.
-  - `PeriodicPollingCollectionDataSource`: the constructor.
+  - `PeriodicPollingCollectionDataSource`: the constructor, whose optional `timeProvider` is the clock its timer ticks on.
 
 ## Periodic polling
 

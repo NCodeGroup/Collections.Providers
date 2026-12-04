@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Extensions.Time.Testing;
 using NCode.LiveCollections.PeriodicPolling;
 
 namespace NCode.LiveCollections.Site.Tests;
@@ -12,13 +13,15 @@ public sealed class PollingSamples
     [Fact]
     public async Task PollRemoteSource_WhenTheRemoteDataChanges_RebuildsTheCollection()
     {
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
         var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
         services.AddLiveCollections();
         await using var serviceProvider = services.BuildServiceProvider();
         var factory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
         var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
 
-        var refreshInterval = TimeSpan.FromMilliseconds(50);
+        var refreshInterval = TimeSpan.FromMinutes(5);
         var directory = new UserDirectory();
 
         // begin-snippet: PollRemoteSource
@@ -48,10 +51,42 @@ public sealed class PollingSamples
         using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () => changed.TrySetResult());
 
         directory.Users = ["ada", "grace"];
+        time.Advance(refreshInterval);
         var timeout = TimeSpan.FromSeconds(5);
         await changed.Task.WaitAsync(timeout);
 
         Assert.Equal(["ada", "grace"], provider.Collection);
+    }
+
+    [Fact]
+    public async Task PollWithFakeTime_WhenTimeAdvances_RefreshesTheCollection()
+    {
+        // begin-snippet: PollWithFakeTime
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var factory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+
+        var refreshInterval = TimeSpan.FromMinutes(5);
+        var refreshed = RefreshCollectionResultFactory.Changed<string>(["ada"]);
+        await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
+            state: null,
+            initialCollection: [],
+            refreshInterval: refreshInterval,
+            refreshCollectionAsync: (state, current, ct) => ValueTask.FromResult(refreshed)
+        );
+
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = ChangeToken.OnChange(dataSource.GetChangeToken, () => changed.TrySetResult());
+
+        var timeout = TimeSpan.FromSeconds(5);
+        time.Advance(refreshInterval);
+        await changed.Task.WaitAsync(timeout);
+        // end-snippet
+
+        Assert.Equal(["ada"], dataSource.Collection);
     }
 
     private sealed class UserDirectory

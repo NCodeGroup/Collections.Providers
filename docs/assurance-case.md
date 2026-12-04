@@ -31,8 +31,11 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   ([ADR-0154](decisions/project-template/0154-a-library-build-takes-nothing-from-the-clock-and-ci-builds-it-twice.md));
   each package carries Source Link and a symbol package
   ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `publish.yml` packs only a release
-  tag's commit that the default branch holds, refuses a package whose version isn't the tag's, and pushes to nuget.org
-  through trusted publishing from the `nuget` environment, which takes `v*` tags only
+  tag's commit that the default branch or a protected release line holds, a branch whose rulesets require a pull request
+  and refuse force pushes and deletion
+  ([ADR-0074](decisions/project-template/0074-images-publish-from-protected-release-lines-and-only-where-releases-publish-and-their-check-caches-layers.md)),
+  refuses a package whose version isn't the tag's, and pushes to nuget.org through trusted publishing from the `nuget`
+  environment, which takes `v*` tags only
   ([ADR-1001](decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md));
   each release carries signed build provenance and an SBOM
   ([ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md)). The `Protect release tags` ruleset
@@ -174,8 +177,10 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   so the packages are pinned by exact version, not by hash.
 - **Release integrity:** packages are deterministic and source-linked
   ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `publish.yml` builds them from a
-  tagged commit the default branch holds and pushes them through nuget.org trusted publishing with no stored key, from
-  the `nuget` environment, which takes release tags only
+  tagged commit the default branch or a protected release line holds
+  ([ADR-0074](decisions/project-template/0074-images-publish-from-protected-release-lines-and-only-where-releases-publish-and-their-check-caches-layers.md))
+  and pushes them through nuget.org trusted publishing with no stored key, from the `nuget` environment, which takes
+  release tags only
   ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
   [ADR-0137](decisions/project-template/0137-the-release-workflow-starts-package-publishing.md),
   [ADR-1001](decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)),

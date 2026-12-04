@@ -23,7 +23,7 @@ Run from the repository root in PowerShell 7.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack); it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
-- Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme sample checks and the API map checks, then `./build/dod.ps1`. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
+- Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme sample checks, the API map checks and the gate's own check, then `./build/dod.ps1`. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
 - Site: pages in `docs/site/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, with NCodeGroup/docs cloned as `docs` beside the main checkout; the API map is checked by `./build/Assert-ApiMap.ps1` (ADR-1012).
 
 ## Landing
@@ -53,5 +53,6 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - Packages reach nuget.org only through `.github/workflows/publish.yml` and nuget.org trusted publishing, which `.github/workflows/tag-release.yml` starts for each release it publishes; no secret holds a nuget.org key ([ADR-1001](docs/decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)).
 - A pull request that releases has a `Release: <version>` line in its description and sets `version.json`'s `version` to that version: `tag-release.yml` tags and releases it as it merges, and Nerdbank.GitVersioning builds the packages' version from `version.json`, not from the tag ([ADR-1000](docs/decisions/1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md), the template's ADR-0138).
 - This repository accepts the template's ADR-0006 exception for `.github/workflows/code-review-auto-merge.yml`: it auto-merges only a Dependabot pull request whose one change is the NCode Review pin.
+- [ADR-1002](docs/decisions/1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md) departs from the template's ADR-0136 deprecate-then-remove rule: 2.0.0 renames `HandleExceptionAsyncDelegate` to `HandleExceptionCallback` and `RefreshCollectionAsyncDelegate<TItem, TState>` to `RefreshCollectionCallback<TItem, TState>` with no `[Obsolete]` 1.x release first, because both are parameter types of `ICollectionDataSourceFactory.CreatePeriodicPolling`.
 - `draft: no` in the Landing section is this project's existing choice, kept on purpose.
 - Every C# sample in `README.md` and the package readmes is a test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs`, between `// begin-snippet: <Name>` and `// end-snippet`: change the test, then run `./build/Assert-Markdown.ps1 -Fix`; never edit a sample in a readme by hand ([ADR-1006](docs/decisions/1006-readme-samples-are-tests-copied-into-the-readmes.md)).
