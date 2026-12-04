@@ -10,9 +10,9 @@
     Copies build/gate.ps1 into a fixture in a temporary folder whose stage scripts and build/dod.ps1 are fakes that
     record their calls, and runs it: with no arguments it runs every stage in the order gate.ps1 lists them, then
     dod.ps1; -Fast and -Filter reach dod.ps1; dod.ps1's exit code is the gate's; a stage that fails stops the gate,
-    which names it, so no later stage and no dod.ps1 runs. The stage list is read from gate.ps1, so adding a stage
-    needs no change here. Prints "Test-Gate: PASSED" and exits 0 when every case holds, else names each failed case
-    and exits 1. Deletes the fixture either way.
+    which names the failing stage, so no later stage and no dod.ps1 runs. The stage names and scripts are read from
+    gate.ps1, so adding a stage needs no change here. Prints "Test-Gate: PASSED" and exits 0 when every case holds,
+    else names each failed case and exits 1. Deletes the fixture either way.
 
 .EXAMPLE
     ./build/Test-Gate.ps1
@@ -21,8 +21,10 @@
 param()
 $ErrorActionPreference = 'Stop'
 $gate = Join-Path $PSScriptRoot 'gate.ps1'
-$stages = @([regex]::Matches((Get-Content -Raw -LiteralPath $gate), "Script = '(build/[^']+)'") | ForEach-Object { $_.Groups[1].Value })
-if (-not $stages) {
+$found = @([regex]::Matches((Get-Content -Raw -LiteralPath $gate), "Name = '([^']+)'; Script = '(build/[^']+)'"))
+$names = @($found | ForEach-Object { $_.Groups[1].Value })
+$stages = @($found | ForEach-Object { $_.Groups[2].Value })
+if (-not $stages -or $names.Count -ne $stages.Count) {
     'FAILED: build/gate.ps1 names no stage.'
     exit 1
 }
@@ -86,14 +88,14 @@ exit 0
 
     Set-Content -LiteralPath $failFile -Value $stages[0]
     $result = Invoke-Gate
-    if ($result.ExitCode -ne 1 -or -not $result.Output.Contains('Gate: FAILED at') -or ($result.Calls -join '|') -ne $stages[0]) {
-        $failures += "A failing first stage stops the gate and names it: exit $($result.ExitCode), calls $($result.Calls -join '|')`n$($result.Output)"
+    if ($result.ExitCode -ne 1 -or -not $result.Output.Contains("Gate: FAILED at $($names[0])") -or ($result.Calls -join '|') -ne $stages[0]) {
+        $failures += "A failing first stage stops the gate, which names it: exit $($result.ExitCode), calls $($result.Calls -join '|')`n$($result.Output)"
     }
 
     Set-Content -LiteralPath $failFile -Value $stages[-1]
     $result = Invoke-Gate
-    if ($result.ExitCode -ne 1 -or ($result.Calls -join '|') -ne ($stages -join '|')) {
-        $failures += "A failing last stage stops the gate before dod.ps1: exit $($result.ExitCode), calls $($result.Calls -join '|')`n$($result.Output)"
+    if ($result.ExitCode -ne 1 -or -not $result.Output.Contains("Gate: FAILED at $($names[-1])") -or ($result.Calls -join '|') -ne ($stages -join '|')) {
+        $failures += "A failing last stage stops the gate before dod.ps1, which names the stage: exit $($result.ExitCode), calls $($result.Calls -join '|')`n$($result.Output)"
     }
 }
 finally { Remove-Item -LiteralPath $fixture -Recurse -Force }
