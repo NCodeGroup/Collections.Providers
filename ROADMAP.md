@@ -10,10 +10,8 @@ maintainers say whether it fits.
 
 ## Next Twelve Months
 
-- **Supported .NET only.** Drop the target framework of the older LTS, which is past its end of support, so every
-  target is an LTS release Microsoft supports
-  ([#31](https://github.com/NCodeGroup/LiveCollections/issues/31)), and move to each new LTS before the one it
-  replaces reaches its end of support
+- **Supported .NET only.** Keep every target an LTS release Microsoft supports, and move to each new LTS before the
+  one it replaces reaches its end of support
   ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 - **Decisions left from the template upgrade.** Settle the decisions
   [#24](https://github.com/NCodeGroup/LiveCollections/issues/24) lists, among them how the packages reach

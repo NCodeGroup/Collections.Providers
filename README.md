@@ -13,7 +13,7 @@
   <a href="https://www.nuget.org/packages/NCode.LiveCollections/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.LiveCollections?logo=nuget"></a>
   <a href="https://www.nuget.org/packages/NCode.LiveCollections/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.LiveCollections?logo=nuget"></a>
   <a href="https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2Fsrc%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
   <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/LiveCollections"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/LiveCollections"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/LiveCollections/badge"></a>
 </p>
@@ -152,7 +152,7 @@ ChangeToken.OnChange(provider.GetChangeToken, () =>
 
 ## Target Frameworks
 
-The packages target the .NET LTS releases listed in each project file's `TargetFrameworks`, as the target framework badge above shows.
+The packages target the current .NET LTS release, the `TargetFramework` each project file names, as the target framework badge above shows, and move to each new LTS before the one they target reaches its end of support ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 
 ## Release Notes
 * v1.0.0 - Initial release

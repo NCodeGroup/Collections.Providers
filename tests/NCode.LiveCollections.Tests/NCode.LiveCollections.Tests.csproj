@@ -22,7 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\NCode.LiveCollections\NCode.LiveCollections.csproj"/>
+        <ProjectReference Include="..\..\src\NCode.LiveCollections\NCode.LiveCollections.csproj"/>
     </ItemGroup>
 
 </Project>

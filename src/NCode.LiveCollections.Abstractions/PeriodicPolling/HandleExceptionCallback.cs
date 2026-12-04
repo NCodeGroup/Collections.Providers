@@ -16,7 +16,6 @@
 
 #endregion
 
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using JetBrains.Annotations;
 
@@ -39,7 +38,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </returns>
 /// <remarks>
 /// <para>
-/// This delegate is invoked when <see cref="RefreshCollectionAsyncDelegate{TItem,TState}"/> throws
+/// This delegate is invoked when <see cref="RefreshCollectionCallback{TItem,TState}"/> throws
 /// an exception during a polling cycle. It provides an opportunity to log errors, send alerts,
 /// implement retry logic, or perform other error handling operations.
 /// </para>
@@ -71,12 +70,11 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </code>
 /// </example>
 /// </remarks>
-/// <seealso cref="RefreshCollectionAsyncDelegate{TItem,TState}"/>
+/// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
 /// <seealso cref="ExceptionDispatchInfo"/>
 [PublicAPI]
-[SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Renaming a shipped public type would be a breaking change.")]
-public delegate ValueTask HandleExceptionAsyncDelegate(
+public delegate ValueTask HandleExceptionCallback(
     ExceptionDispatchInfo exception,
     CancellationToken cancellationToken
 );

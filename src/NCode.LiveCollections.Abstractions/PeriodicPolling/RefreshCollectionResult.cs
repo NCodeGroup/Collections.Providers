@@ -27,7 +27,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// <typeparam name="TItem">The type of items in the collection.</typeparam>
 /// <remarks>
 /// <para>
-/// This struct is returned by <see cref="RefreshCollectionAsyncDelegate{TItem,TState}"/> to indicate
+/// This struct is returned by <see cref="RefreshCollectionCallback{TItem,TState}"/> to indicate
 /// whether the collection has changed during a polling operation. Using a result struct instead of
 /// always returning a collection allows implementations to optimize for the common case where
 /// data has not changed.
@@ -39,7 +39,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </para>
 /// </remarks>
 /// <seealso cref="RefreshCollectionResultFactory"/>
-/// <seealso cref="RefreshCollectionAsyncDelegate{TItem,TState}"/>
+/// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
 [PublicAPI]
 public readonly struct RefreshCollectionResult<TItem>
 {
