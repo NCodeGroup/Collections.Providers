@@ -173,14 +173,14 @@ public interface ICollectionDataSourceFactory
     /// requests.
     /// </para>
     /// </remarks>
-    /// <seealso cref="RefreshCollectionAsyncDelegate{TItem,TState}"/>
-    /// <seealso cref="HandleExceptionAsyncDelegate"/>
+    /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
+    /// <seealso cref="HandleExceptionCallback"/>
     /// <seealso cref="RefreshCollectionResult{TItem}"/>
     IAsyncDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
-        RefreshCollectionAsyncDelegate<TItem, TState> refreshCollectionAsync,
-        HandleExceptionAsyncDelegate? handleExceptionAsync = default
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync = default
     );
 }

@@ -16,7 +16,6 @@
 
 #endregion
 
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.LiveCollections.PeriodicPolling;
@@ -56,7 +55,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </para>
 /// <para>
 /// Implementations should be designed to handle transient failures gracefully. If an
-/// exception is thrown, it will be passed to the <see cref="HandleExceptionAsyncDelegate"/>
+/// exception is thrown, it will be passed to the <see cref="HandleExceptionCallback"/>
 /// if one was provided during data source creation.
 /// </para>
 /// <example>
@@ -82,11 +81,10 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </remarks>
 /// <seealso cref="RefreshCollectionResult{TItem}"/>
 /// <seealso cref="RefreshCollectionResultFactory"/>
-/// <seealso cref="HandleExceptionAsyncDelegate"/>
+/// <seealso cref="HandleExceptionCallback"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
 [PublicAPI]
-[SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Renaming a shipped public type would be a breaking change.")]
-public delegate ValueTask<RefreshCollectionResult<TItem>> RefreshCollectionAsyncDelegate<TItem, in TState>(
+public delegate ValueTask<RefreshCollectionResult<TItem>> RefreshCollectionCallback<TItem, in TState>(
     TState state,
     IReadOnlyCollection<TItem> current,
     CancellationToken cancellationToken

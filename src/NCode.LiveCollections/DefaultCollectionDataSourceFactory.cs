@@ -101,8 +101,8 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
-        RefreshCollectionAsyncDelegate<TItem, TState> refreshCollectionAsync,
-        HandleExceptionAsyncDelegate? handleExceptionAsync = default
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync = default
     )
     {
         return new PeriodicPollingCollectionDataSource<TItem, TState>(

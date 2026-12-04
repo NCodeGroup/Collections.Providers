@@ -26,7 +26,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// <remarks>
 /// <para>
 /// This static class provides expressive factory methods for creating refresh results
-/// in <see cref="RefreshCollectionAsyncDelegate{TItem,TState}"/> implementations.
+/// in <see cref="RefreshCollectionCallback{TItem,TState}"/> implementations.
 /// Using these methods improves code readability compared to direct struct construction.
 /// </para>
 /// <example>
@@ -50,7 +50,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </example>
 /// </remarks>
 /// <seealso cref="RefreshCollectionResult{TItem}"/>
-/// <seealso cref="RefreshCollectionAsyncDelegate{TItem,TState}"/>
+/// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
 [PublicAPI]
 public static class RefreshCollectionResultFactory
 {

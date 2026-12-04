@@ -55,14 +55,14 @@ namespace NCode.LiveCollections.DataSources;
 /// push notifications, such as REST APIs, databases, or file systems.
 /// </para>
 /// <para>
-/// Exception handling is customizable via the <see cref="HandleExceptionAsyncDelegate"/>. By default,
+/// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>. By default,
 /// exceptions are re-thrown, which stops the polling. Provide a custom handler to log errors
 /// and continue polling.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
-/// <seealso cref="RefreshCollectionAsyncDelegate{TItem,TState}"/>
-/// <seealso cref="HandleExceptionAsyncDelegate"/>
+/// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
+/// <seealso cref="HandleExceptionCallback"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
@@ -75,8 +75,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
     private TState State { get; }
     private IReadOnlyCollection<TItem> CurrentCollection { get; set; }
-    private RefreshCollectionAsyncDelegate<TItem, TState> RefreshCollectionAsync { get; }
-    private HandleExceptionAsyncDelegate HandleExceptionAsync { get; }
+    private RefreshCollectionCallback<TItem, TState> RefreshCollectionAsync { get; }
+    private HandleExceptionCallback HandleExceptionAsync { get; }
 
     private CancellationTokenSource PeriodicCancellationSource { get; } = new();
     private PeriodicTimer PeriodicTimer { get; }
@@ -139,8 +139,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
-        RefreshCollectionAsyncDelegate<TItem, TState> refreshCollectionAsync,
-        HandleExceptionAsyncDelegate? handleExceptionAsync = null
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync = null
     )
     {
         State = state;
