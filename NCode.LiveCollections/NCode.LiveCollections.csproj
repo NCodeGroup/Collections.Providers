@@ -2,8 +2,8 @@
 
     <PropertyGroup>
         <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-        <Description>Default implementations for dynamic, change-aware collection providers. Includes static, observable, composite, and periodic polling data sources with automatic change notifications via IChangeToken. Provides dependency injection integration with Microsoft.Extensions.DependencyInjection.</Description>
-        <PackageTags>collection;provider;data-source;change-token;change-notification;observable;polling;aggregation;composition;dependency-injection;microsoft-extensions</PackageTags>
+        <Description>Combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal. Default implementations of the NCode.LiveCollections abstractions: static, observable, composite and periodic polling data sources, collection providers, and registration with Microsoft.Extensions.DependencyInjection.</Description>
+        <PackageTags>live-collection;collection;provider;data-source;change-token;change-notification;observable;polling;aggregation;composition;dependency-injection;microsoft-extensions</PackageTags>
     </PropertyGroup>
 
     <ItemGroup>
