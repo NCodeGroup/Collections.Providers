@@ -3,7 +3,7 @@
   "WriteHeader": false,
   "OmitSnippetLinks": true,
   "ExcludeDirectories": [
-    ".claude",
+    ".claude/worktrees",
     "artifacts"
   ]
 }
