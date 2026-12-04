@@ -6,11 +6,12 @@
     Prove that build/Assert-Markdown.ps1 fails when a Markdown sample differs from its test.
 
 .DESCRIPTION
-    Builds a fixture in a temporary folder, the repository's mdsnippets.json, a C# file with one snippet and a
-    README.md that names it, and runs build/Assert-Markdown.ps1 against it: -Fix copies the sample in, the check then
-    passes, fails once the snippet's code changes and leaves README.md as it was, and fails for a snippet no source file
-    defines. The same cases hold for a README.md with CRLF line endings, and the check fails for an empty root and
-    for a root whose Markdown files hold no snippet marker, naming the root, and for a snippet line that sits inside a code fence. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
+    Builds a fixture in a temporary folder, the repository's mdsnippets.json, a C# file with one snippet and a README.md
+    that names it, and runs build/Assert-Markdown.ps1 against it: -Fix copies the sample in, the check then passes,
+    fails once the snippet's code changes and leaves README.md as it was, and fails for a snippet no source file
+    defines. The same cases hold for a README.md with CRLF line endings, and the check fails for an empty root and for a
+    root whose Markdown files hold no snippet marker, naming the root, and for a snippet line that sits inside a code
+    fence. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
     exits 1. Deletes the fixture either way.
 
 .EXAMPLE

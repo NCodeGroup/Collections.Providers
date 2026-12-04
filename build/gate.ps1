@@ -8,13 +8,12 @@
 
 .DESCRIPTION
     Runs build/Assert-Markdown.ps1, which fails when a C# sample in the Markdown differs from the test it is copied
-    from, and build/Test-AssertMarkdown.ps1, which proves that check, then build/Assert-ApiMap.ps1, which fails when
-    the site's API map differs from the public API, and build/Test-AssertApiMap.ps1, which proves that check, then
-    build/Test-Gate.ps1, which proves the gate itself, then
-    build/dod.ps1 with -Fast and -Filter passed on (ADR-1006, ADR-1012, and the template's ADR-0117, which has a
-    project wrap dod.ps1 for a stage of its own). Stops at the first that fails, naming it; ends with dod.ps1's own
-    last line, "Definition of Done: PASSED", and its exit code. CI runs it, and AGENTS.md's Landing section names it
-    as the gate.
+    from, and build/Test-AssertMarkdown.ps1, which proves that check, then build/Assert-ApiMap.ps1, which fails when the
+    site's API map differs from the public API, and build/Test-AssertApiMap.ps1, which proves that check, then
+    build/Test-Gate.ps1, which proves the gate itself, then build/dod.ps1 with -Fast and -Filter passed on (ADR-1006,
+    ADR-1012, and the template's ADR-0117, which has a project wrap dod.ps1 for a stage of its own). Stops at the first
+    that fails, naming it; ends with dod.ps1's own last line, "Definition of Done: PASSED", and its exit code. CI runs
+    it, and AGENTS.md's Landing section names it as the gate.
 
 .PARAMETER Fast
     Passed to build/dod.ps1: build in Debug and skip the pack stage.
