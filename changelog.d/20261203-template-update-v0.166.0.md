@@ -1,0 +1,3 @@
+### Changed
+
+- Updated from project-template v0.165.0 to v0.166.0: agent workflow commands, decision record ADR-0087, the template's release and update scripts, and the comments on the visibility step in `scorecard.yml`, `dependency-review.yml` and `tag-release.yml`; under `release: none`, `.template/Publish-Release.ps1 -Fold` also writes the changelog entry files no release published into `CHANGELOG.md`'s `## [Unreleased]`, and `-Notes <version> -OutFile <file>` writes a release's notes for a release made by hand ([ADR-0087](docs/decisions/project-template/0087-notes-come-from-publish-release-and-release-none-folds-every-entry-file.md)).
