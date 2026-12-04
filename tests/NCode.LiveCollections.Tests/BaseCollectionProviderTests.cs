@@ -551,6 +551,63 @@ public class BaseCollectionProviderTests
         Assert.All(results, r => Assert.Same(firstToken, r));
     }
 
+    [Fact]
+    public async Task Collection_WhenSourceSignalsDuringConcurrentReads_NeverReturnsNullOrDifferentItems()
+    {
+        const int signalCount = 500;
+        const int readerCount = 4;
+        int[] expected = [1, 2, 3, 4, 5];
+        var dataSource = new StaticCollectionDataSource<int>(expected);
+        using var producer = new TestChangeTokenProducer();
+        await using var provider = new TestCollectionProvider(dataSource, [producer]);
+        _ = provider.Collection;
+
+        var stop = false;
+        var badReads = 0;
+        var readCounts = new int[readerCount];
+        var readySignals = Enumerable.Range(0, readerCount)
+            .Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously))
+            .ToArray();
+
+        var readers = Enumerable.Range(0, readerCount).Select(index => Task.Factory.StartNew(() =>
+        {
+            var reads = 0;
+
+            void ReadOnce()
+            {
+                var collection = provider.Collection;
+                if (collection is null || !collection.SequenceEqual(expected))
+                    Interlocked.Increment(ref badReads);
+                reads++;
+            }
+
+            ReadOnce();
+            readySignals[index].SetResult();
+
+            do
+            {
+                ReadOnce();
+            } while (!Volatile.Read(ref stop));
+
+            readCounts[index] = reads;
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+
+        await Task.WhenAll(readySignals.Select(x => x.Task)).WaitAsync(TimeSpan.FromSeconds(30));
+
+        for (var i = 0; i < signalCount; i++)
+        {
+            producer.TriggerChange();
+        }
+
+        Volatile.Write(ref stop, true);
+        await Task.WhenAll(readers).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(0, badReads);
+        Assert.All(readCounts, count => Assert.True(count >= 2));
+        Assert.True(provider.CreateCollectionCallCount > 1);
+        Assert.Equal(expected, provider.Collection);
+    }
+
     #endregion
 
     #region Edge Cases Tests

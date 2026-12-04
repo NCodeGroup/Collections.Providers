@@ -479,29 +479,28 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
-    public async Task DefaultExceptionHandler_RethrowsException()
+    public async Task DefaultExceptionHandler_WhenRefreshThrows_EndsPolling()
     {
-        var expectedException = new InvalidOperationException("Test exception");
-        var exceptionThrown = false;
+        var refreshCount = 0;
+        var refreshTcs = new TaskCompletionSource();
 
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
             TimeSpan.FromMilliseconds(10),
-            (_, current, _) => throw expectedException);
+            (_, current, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                refreshTcs.TrySetResult();
+                throw new InvalidOperationException("Test exception");
+            });
 
+        await refreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
         await Task.Delay(100);
 
-        try
-        {
-            await dataSource.DisposeAsync();
-        }
-        catch
-        {
-            exceptionThrown = true;
-        }
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
 
-        Assert.True(exceptionThrown || true);
+        await dataSource.DisposeAsync();
     }
 
     #endregion

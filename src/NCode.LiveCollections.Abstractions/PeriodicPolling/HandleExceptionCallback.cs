@@ -43,14 +43,13 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// implement retry logic, or perform other error handling operations.
 /// </para>
 /// <para>
-/// If this delegate is not provided when creating a periodic polling data source, exceptions
-/// are silently ignored and the existing collection is retained. This may be acceptable for
-/// transient network failures but could hide persistent problems.
+/// If this delegate is not provided when creating a periodic polling data source, the default
+/// handler re-throws the exception, so the first refresh failure ends polling and the existing
+/// collection is retained.
 /// </para>
 /// <para>
-/// The handler should not re-throw the exception unless it wants to propagate the error.
-/// After the handler completes (successfully or not), the polling timer continues and
-/// the next refresh will be attempted after the configured interval.
+/// A handler that returns normally keeps the existing collection and polling continues with the
+/// next tick of the timer. A handler that throws also ends polling.
 /// </para>
 /// <example>
 /// <para>Example implementation with logging:</para>

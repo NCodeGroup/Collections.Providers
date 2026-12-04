@@ -145,8 +145,8 @@ public interface ICollectionDataSourceFactory
     /// This allows the data source to provide data immediately upon creation.
     /// </param>
     /// <param name="refreshInterval">
-    /// The time interval between polling attempts. The timer starts after each refresh
-    /// completes (successful or not), not from the start of each refresh.
+    /// The fixed period of the timer. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh.
     /// </param>
     /// <param name="refreshCollectionAsync">
     /// The delegate invoked periodically to fetch updated data from the remote source.
@@ -155,8 +155,9 @@ public interface ICollectionDataSourceFactory
     /// </param>
     /// <param name="handleExceptionAsync">
     /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws
-    /// an exception. If not provided, exceptions are silently ignored and the existing
-    /// collection is retained. Use this to implement logging, alerting, or retry logic.
+    /// an exception. If not provided, the exception is re-thrown and the first
+    /// refresh failure ends polling. A handler that throws also ends polling. Use a handler that
+    /// returns to implement logging, alerting, or retry logic.
     /// </param>
     /// <returns>
     /// A new <see cref="IAsyncDisposableCollectionDataSource{TItem}"/> that periodically
@@ -168,9 +169,8 @@ public interface ICollectionDataSourceFactory
     /// such as databases, APIs, or configuration services that don't provide push notifications.
     /// </para>
     /// <para>
-    /// The polling mechanism uses a timer that waits for the refresh interval after each
-    /// refresh completes, ensuring that long-running refresh operations don't cause overlapping
-    /// requests.
+    /// The polling mechanism uses a timer that ticks on a fixed period. Refreshes never overlap,
+    /// and a refresh that takes longer than the period is followed at once by the next one.
     /// </para>
     /// </remarks>
     /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>

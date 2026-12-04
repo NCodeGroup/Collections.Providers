@@ -47,8 +47,8 @@ namespace NCode.LiveCollections.DataSources;
 /// the collection is updated and the change token is signaled.
 /// </para>
 /// <para>
-/// The polling mechanism waits for the specified interval after each refresh completes before
-/// starting the next refresh, preventing overlapping requests for long-running operations.
+/// The timer ticks on a fixed period, and refreshes run one after another and never overlap.
+/// A refresh that takes longer than the interval is followed at once by the next one.
 /// </para>
 /// <para>
 /// This is ideal for scenarios where data must be fetched from sources that don't provide
@@ -56,8 +56,8 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// <para>
 /// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>. By default,
-/// exceptions are re-thrown, which stops the polling. Provide a custom handler to log errors
-/// and continue polling.
+/// exceptions are re-thrown, so the first refresh failure stops the polling. A handler that
+/// throws also stops the polling. Provide a handler that returns to log errors and continue polling.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -116,8 +116,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// the data source to provide data immediately upon construction.
     /// </param>
     /// <param name="refreshInterval">
-    /// The time interval between polling attempts. The timer starts after each refresh completes
-    /// (successful or not), not from the start of each refresh.
+    /// The fixed period of the timer. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh.
     /// </param>
     /// <param name="refreshCollectionAsync">
     /// The delegate invoked periodically to fetch updated data from the external source.
@@ -127,7 +127,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <param name="handleExceptionAsync">
     /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws an exception.
     /// If not provided (or set to <c>null</c>), the default behavior is to re-throw the exception,
-    /// which stops the periodic polling. Provide a custom handler to log errors and continue polling.
+    /// which stops the periodic polling. A handler that throws also stops it. Provide a handler
+    /// that returns to log errors and continue polling.
     /// </param>
     /// <remarks>
     /// <para>
