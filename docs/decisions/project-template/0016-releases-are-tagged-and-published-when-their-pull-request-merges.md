@@ -94,7 +94,7 @@ hand and, where `release` isn't `none`, every hour (item 6). Its first job, with
   second job ends at once when the tag and release exist.
 - "Protect release tags" refuses only updating and deleting a `v*` tag, so the token creates one and cannot move it.
 - A release made with the workflow's token starts no other workflow, so after it publishes a release, the script starts
-  the workflow that publishes the project's packages, `.github/workflows/main.yml`, through `workflow_dispatch`, and fails, naming the trigger, when it has none, or naming the answer when the answer names a workflow that doesn't exist, as ADR-0137 records.
+  the project's `.github/workflows/publish.yml`, when it has one, through `workflow_dispatch`, as ADR-0137 records.
 - A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit; where
   `release` isn't `none`, Run workflow does what the hourly run does.
 - Where `release` isn't `none`, a run starts every hour; once the release is done, it ends after its first job.
