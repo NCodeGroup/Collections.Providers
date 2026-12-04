@@ -13,7 +13,6 @@ public sealed class QuickStartSamples
     public async Task LiveQuickStart_WhenTheSourceChanges_RebuildsTheCollection()
     {
         var services = new ServiceCollection();
-        IReadOnlyList<string>? rebuilt = null;
 
         // begin-snippet: LiveQuickStart
         services.AddLiveCollections();
@@ -31,8 +30,9 @@ public sealed class QuickStartSamples
             owns: false
         );
 
-        var items = provider.Collection;
+        var current = provider.Collection;
 
+        IReadOnlyList<string>? rebuilt = null;
         using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
         {
             rebuilt = provider.Collection;
@@ -41,7 +41,7 @@ public sealed class QuickStartSamples
         observable.Add("beta");
         // end-snippet
 
-        Assert.Equal(["alpha"], items);
+        Assert.Equal(["alpha"], current);
         Assert.Equal(["alpha", "beta"], provider.Collection);
         Assert.Equal(["alpha", "beta"], rebuilt);
     }
