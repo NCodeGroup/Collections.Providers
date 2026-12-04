@@ -79,8 +79,8 @@ public sealed class ReactToChangesSamples
 
             var next = new CancellationTokenSource();
             var previous = Interlocked.Exchange(ref _changes, next);
+            // A reader on another thread may still read this token, and a cancelled source with no timer holds nothing to dispose.
             previous.Cancel();
-            previous.Dispose();
         }
 
         public IChangeToken GetChangeToken()

@@ -25,7 +25,7 @@ A provider can rebuild for reasons other than its data source, such as a setting
 ```cs snippet=ExtraChangeTokenProducer
 ```
 
-`FilterSettings` stores the new prefix before it signals, and it signals by cancelling the token it handed out and swapping in a new one. When the token signals, the provider calls `CreateCollection` again with the data source's whole collection. The provider does not own additional producers, so it never disposes them.
+`FilterSettings` stores the new prefix before it signals, and it signals by swapping in a new token and then cancelling the one it handed out. When the token signals, the provider calls `CreateCollection` again with the data source's whole collection. The provider does not own additional producers, so it never disposes them.
 
 ## Pitfalls
 
