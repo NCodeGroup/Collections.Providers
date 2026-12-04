@@ -37,6 +37,7 @@ $failures = @()
 
 function Invoke-Gate([string[]]$Arguments = @()) {
     Remove-Item -LiteralPath $calls -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $calls) { throw "Test-Gate: could not delete $calls before a case." }
     $output = pwsh -NoProfile -File (Join-Path $fixture 'build/gate.ps1') @Arguments 2>&1
     [pscustomobject]@{
         ExitCode = $LASTEXITCODE
