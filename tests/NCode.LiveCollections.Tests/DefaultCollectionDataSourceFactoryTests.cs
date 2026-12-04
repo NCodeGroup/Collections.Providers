@@ -465,11 +465,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["item1", "item2"];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         Assert.NotNull(result);
@@ -481,11 +482,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["item1"];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         Assert.IsType<PeriodicPollingCollectionDataSource<string, object?>>(result);
@@ -497,11 +499,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["item1"];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         Assert.IsAssignableFrom<IAsyncDisposableCollectionDataSource<string>>(result);
@@ -513,11 +516,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["alpha", "beta", "gamma"];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         Assert.Equal(initialCollection, result.Collection);
@@ -529,11 +533,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = [];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         Assert.Empty(result.Collection);
@@ -548,6 +553,7 @@ public class DefaultCollectionDataSourceFactoryTests
         var received = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         string[] initialCollection = ["item1"];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling(
             state: expectedState,
             initialCollection: initialCollection,
@@ -555,7 +561,7 @@ public class DefaultCollectionDataSourceFactoryTests
             refreshCollectionAsync: (state, _, _) =>
             {
                 received.TrySetResult(state);
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>());
+                return ValueTask.FromResult(unchanged);
             }
         );
 
@@ -572,11 +578,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         int[] initialCollection = [1, 2, 3];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         await using var result = factory.CreatePeriodicPolling<int, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         Assert.Equal(initialCollection, result.Collection);
@@ -588,11 +595,12 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["item1"];
 
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>())
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
         var changeToken = result.GetChangeToken();
@@ -608,11 +616,12 @@ public class DefaultCollectionDataSourceFactoryTests
         string[] initialCollection = ["item1"];
         string[] updatedCollection = ["item1", "item2", "item3"];
 
+        var changedResult = RefreshCollectionResultFactory.Changed(updatedCollection);
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: RefreshInterval,
-            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed(updatedCollection))
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(changedResult)
         );
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = result.GetChangeToken().RegisterChangeCallback(_ => changed.TrySetResult(), null);

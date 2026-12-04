@@ -65,6 +65,7 @@ public class DefaultRegistrationTests
         var factory = provider.GetRequiredService<ICollectionDataSourceFactory>();
         using var refreshed = new SemaphoreSlim(0);
         var refreshInterval = TimeSpan.FromHours(1);
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
 
         await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
             state: null,
@@ -73,7 +74,7 @@ public class DefaultRegistrationTests
             refreshCollectionAsync: (_, _, _) =>
             {
                 refreshed.Release();
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>());
+                return ValueTask.FromResult(unchanged);
             }
         );
 
