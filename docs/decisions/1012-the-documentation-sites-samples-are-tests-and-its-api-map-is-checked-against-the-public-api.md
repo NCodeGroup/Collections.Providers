@@ -7,7 +7,7 @@
 ## Context
 
 [#51](https://github.com/NCodeGroup/Collections.Providers/issues/51) asks for the narrative guides that
-[ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md) places at
+[ADR-1013](1013-the-documentation-site-is-served-at-livecollections-ncode-io.md) places at
 `https://livecollections.ncode.io`. A guide's code is code a reader copies, and its map of the public API is only worth
 reading while it is complete.
 
@@ -55,7 +55,7 @@ reading while it is complete.
 - [#51](https://github.com/NCodeGroup/Collections.Providers/issues/51)
 - `.github/workflows/docs.yml`, `docs/site/site.config.json`, `build/gate.ps1`, `build/Assert-ApiMap.ps1`,
   `build/Test-AssertApiMap.ps1`, `tests/NCode.LiveCollections.Site.Tests/SitePagesTests.cs`
-- [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md),
+- [ADR-1013](1013-the-documentation-site-is-served-at-livecollections-ncode-io.md),
   [ADR-1005](1005-the-library-is-named-ncode-livecollections.md),
   [ADR-1006](1006-readme-samples-are-tests-copied-into-the-readmes.md)
 - [ADR-0021](project-template/0021-tooling-is-written-in-nodejs-then-go-then-powershell.md),
