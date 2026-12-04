@@ -18,7 +18,8 @@ NCode.Disposables and NCode.Buffers release through `release: tag+release`, the 
 
 - A merged pull request whose description has a `Release: <version>` line is tagged and released by
   `.github/workflows/tag-release.yml`, with the entries its merge added in `changelog.d/` as the notes. That workflow
-  starts package publishing (ADR-1001).
+  starts package publishing
+  ([ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)).
 - A pull request without the line, one that changes only records, CI, tests or repository docs, releases nothing
   ([ADR-0032](project-template/0032-a-plan-is-released-only-when-it-changes-what-a-release-ships.md)).
 - The pull request that releases sets `version.json`'s `version` to its version
@@ -49,4 +50,4 @@ NCode.Disposables and NCode.Buffers release through `release: tag+release`, the 
   [ADR-0067](project-template/0067-a-failed-run-on-a-merge-commit-stops-the-line.md),
   [ADR-0137](project-template/0137-the-release-workflow-starts-package-publishing.md),
   [ADR-0138](project-template/0138-package-versions-come-from-version-json-through-nerdbank-gitversioning.md)
-- ADR-1001
+- [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)

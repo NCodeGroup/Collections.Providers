@@ -66,3 +66,4 @@ records are indexed in [project-template/](project-template/README.md).
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [ADR-1000](1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md) | Each release is tagged and published through `release: tag+release` as its pull request merges | Accepted |
+| [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md) | Packages reach nuget.org through the template's `publish.yml` and trusted publishing; `main.yml` and its API key go | Accepted |
