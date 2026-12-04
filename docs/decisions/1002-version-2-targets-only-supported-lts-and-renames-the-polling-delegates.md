@@ -1,6 +1,6 @@
 # 1002. Version 2 targets only a supported LTS and renames the polling delegates
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1005)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 

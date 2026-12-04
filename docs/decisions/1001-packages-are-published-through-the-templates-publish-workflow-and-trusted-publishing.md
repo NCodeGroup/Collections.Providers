@@ -1,6 +1,6 @@
 # 1001. Packages are published through the template's publish workflow and trusted publishing
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1005)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
