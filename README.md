@@ -3,19 +3,19 @@
   <img src="NCodeGroup.png" alt="NCode Group" width="96" height="96">
 </p>
 
-<h1 align="center">NCode.Collections.Providers</h1>
+<h1 align="center">NCode.LiveCollections</h1>
 
 <p align="center">
-  A .NET library for building dynamic, change-aware collection providers that aggregate multiple data sources with automatic change notifications.
+  A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.
 </p>
 
 <p align="center">
-  <a href="https://www.nuget.org/packages/NCode.Collections.Providers/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.Collections.Providers?logo=nuget"></a>
-  <a href="https://www.nuget.org/packages/NCode.Collections.Providers/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.Collections.Providers?logo=nuget"></a>
-  <a href="https://github.com/NCodeGroup/Collections.Providers/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/Collections.Providers/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://www.nuget.org/packages/NCode.Collections.Providers#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FCollections.Providers%2Fmain%2FNCode.Collections.Providers%2FNCode.Collections.Providers.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
-  <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/Collections.Providers"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Collections.Providers"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Collections.Providers/badge"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.LiveCollections?logo=nuget"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.LiveCollections?logo=nuget"></a>
+  <a href="https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/LiveCollections"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/LiveCollections"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/LiveCollections/badge"></a>
 </p>
 <!-- /template:readme-header -->
 
@@ -26,13 +26,13 @@ A collection provider gives consumers one collection built from several data sou
 ## Installation
 
 ```shell
-dotnet add package NCode.Collections.Providers
+dotnet add package NCode.LiveCollections
 ```
 
 Or for abstractions only:
 
 ```shell
-dotnet add package NCode.Collections.Providers.Abstractions
+dotnet add package NCode.LiveCollections.Abstractions
 ```
 
 ## Quick start
@@ -40,7 +40,7 @@ dotnet add package NCode.Collections.Providers.Abstractions
 Register the factories, create a data source and aggregate it in a provider:
 
 ```csharp
-services.AddCollectionProviders();
+services.AddLiveCollections();
 
 var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
 var dataSource = dataSourceFactory.CreateStatic(new[] { "item1", "item2", "item3" });
@@ -56,14 +56,14 @@ var items = provider.Collection;
 
 ## Usage
 
-### Core Abstractions (`NCode.Collections.Providers.Abstractions`)
+### Core Abstractions (`NCode.LiveCollections.Abstractions`)
 
 - **`ICollectionDataSource<T>`** - Interface for data sources that provide a collection of items with change token support
 - **`ICollectionProvider<TItem, TCollection>`** - Interface for providers that aggregate multiple data sources into a unified collection
 - **`ISupportChangeToken`** - Interface for objects that support change notification via `IChangeToken`
 - **`INullChangeToken`** - Marker interface for change tokens that never signal changes
 
-### Data Source Implementations (`NCode.Collections.Providers`)
+### Data Source Implementations (`NCode.LiveCollections`)
 
 - **Static Data Source** - Wraps an immutable collection that never changes
 - **Observable Data Source** - Wraps an `ObservableCollection<T>` with automatic change notifications when items are added, removed, or modified
@@ -84,14 +84,14 @@ var items = provider.Collection;
 
 ### Dependency Injection Integration
 
-- `AddCollectionProviders()` extension method for `IServiceCollection`
+- `AddLiveCollections()` extension method for `IServiceCollection`
 - Singleton registration of factories for optimal performance
 - Support for DI-managed data source lifetimes
 
 ### Register Services
 
 ```csharp
-services.AddCollectionProviders();
+services.AddLiveCollections();
 ```
 
 ### Create a Static Data Source
@@ -160,7 +160,7 @@ The packages target the .NET LTS releases listed in each project file's `TargetF
 ## Project
 
 <!-- template:readme-project -->
-- [Issues](https://github.com/NCodeGroup/Collections.Providers/issues): report a bug or ask for a feature.
+- [Issues](https://github.com/NCodeGroup/LiveCollections/issues): report a bug or ask for a feature.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md) and [ROADMAP.md](ROADMAP.md): how we work together, who decides, and where the project is going.

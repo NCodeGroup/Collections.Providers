@@ -2,7 +2,7 @@
 
 ## Report a Vulnerability
 
-Report a vulnerability in NCode.Collections.Providers privately. Never put it in a public issue, pull request or discussion: that tells attackers about it before a fix exists.
+Report a vulnerability in NCode.LiveCollections privately. Never put it in a public issue, pull request or discussion: that tells attackers about it before a fix exists.
 
 On the repository's **Security** tab, choose **Report a vulnerability**. The report reaches the maintainers only, and the fix is discussed in a private security advisory until it is released. If the tab has no such button, open an issue that asks for a private contact, and leave out every detail of the vulnerability.
 
@@ -40,6 +40,6 @@ The packages are built in CI from a tagged commit of this repository, determinis
 
 ## Scope
 
-In scope: the code, build and CI configuration in this repository and the packages built from it, including a vulnerability that comes from how NCode.Collections.Providers uses a dependency.
+In scope: the code, build and CI configuration in this repository and the packages built from it, including a vulnerability that comes from how NCode.LiveCollections uses a dependency.
 
 Out of scope: a vulnerability in a dependency itself. Report it to that project. Once it publishes a fix, an issue or pull request here that moves to the fixed version is welcome, though Dependabot usually proposes it first.

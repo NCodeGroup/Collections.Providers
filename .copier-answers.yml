@@ -10,14 +10,14 @@ coverage_gate: false
 csharp_format: false
 docs_url: ''
 license: Apache-2.0
-main_project: NCode.Collections.Providers/NCode.Collections.Providers.csproj
+main_project: NCode.LiveCollections/NCode.LiveCollections.csproj
 nuget_package: true
 nuget_publisher: .github/workflows/main.yml
 package_icon: NCodeGroup.png
-project_description: A .NET library for building dynamic, change-aware collection
-    providers that aggregate multiple data sources with automatic change notifications.
-project_name: NCode.Collections.Providers
-repository: NCodeGroup/Collections.Providers
+project_description: A .NET library that combines several data sources into one collection
+    and rebuilds it whenever their IChangeTokens signal.
+project_name: NCode.LiveCollections
+repository: NCodeGroup/LiveCollections
 stack: dotnet
 test_command: dotnet test
 uses_node: false

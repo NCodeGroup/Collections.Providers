@@ -1,6 +1,6 @@
 # 1003. Narrative guides are served at collections-providers.ncode.io
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1005)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 

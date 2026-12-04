@@ -1,6 +1,6 @@
 # Assurance Case
 
-This page states NCode.Collections.Providers's security requirements, the threats it considers, and why
+This page states NCode.LiveCollections's security requirements, the threats it considers, and why
 the design and the way it is built meet them. [architecture.md](architecture.md) describes the components;
 [README.md](../README.md) is the user-facing summary.
 
@@ -62,7 +62,7 @@ chooses. Without a `handleExceptionAsync`, the first refresh that throws ends po
 says, and the collection keeps its last value. As of 2026-11-29 neither the repository nor the organization holds the
 `NUGET_APIKEY` secret `main.yml`'s `publish` job reads, so a release publishes nothing to nuget.org until a maintainer
 stores one or moves to trusted publishing, which
-[#24](https://github.com/NCodeGroup/Collections.Providers/issues/24) tracks.
+[#24](https://github.com/NCodeGroup/LiveCollections/issues/24) tracks.
 
 ## Threat Model
 
@@ -133,7 +133,7 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   banned-API list in `build/BannedSymbols.txt`
   ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), runs the tests and packs;
   CI runs it on every pull request (`.github/workflows/ci.yml`), with its `reproducible-build` job (R5).
-- **Requirements under test:** `NCode.Collections.Providers.Tests` checks R2 with
+- **Requirements under test:** `NCode.LiveCollections.Tests` checks R2 with
   `Collection_IsThreadSafe_ForConcurrentAccess` and `GetChangeToken_IsThreadSafe_ForConcurrentAccess` for each data
   source and the provider; R3 with the `*_ThrowsObjectDisposedException_WhenDisposed`, `Dispose_IsIdempotent`,
   `DisposeAsync_IsIdempotent` and `DisposeAsync_DisposesChangeTokenRegistrations` tests and those that dispose owned and

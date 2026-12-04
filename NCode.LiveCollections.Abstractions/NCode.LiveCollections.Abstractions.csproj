@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+        <Description>Combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal. The contracts of NCode.LiveCollections: collection data sources with change token support, collection providers that aggregate several data sources, and the factories that create static, observable, composite and periodic polling data sources.</Description>
+        <PackageTags>live-collection;collection;provider;data-source;change-token;change-notification;observable;polling;aggregation;composition;abstractions;interfaces</PackageTags>
+        <RootNamespace>NCode.LiveCollections</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations" PrivateAssets="All"/>
+        <PackageReference Include="Microsoft.Extensions.Primitives"/>
+    </ItemGroup>
+
+</Project>

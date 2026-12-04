@@ -1,6 +1,6 @@
 # OpenSSF Best Practices Badge
 
-A maintainer registers NCode.Collections.Providers at [bestpractices.dev](https://www.bestpractices.dev) and answers the criteria
+A maintainer registers NCode.LiveCollections at [bestpractices.dev](https://www.bestpractices.dev) and answers the criteria
 there, which is the source of truth; this page doesn't copy the answers. It maps the criteria that need a document to
 the evidence this repository holds, so registering is answering, not researching.
 [best-practices-criteria.md](best-practices-criteria.md), which the template keeps current, maps every criterion of the
@@ -38,7 +38,7 @@ The silver criteria that need a document point to these:
 
 [//]: # "Maintainers: once registered, say which level the site shows and what keeps the next one from being earned, naming the criteria, not a percentage."
 
-Not registered yet: [#36](https://github.com/NCodeGroup/Collections.Providers/issues/36) tracks registering, which needs a
+Not registered yet: [#36](https://github.com/NCodeGroup/LiveCollections/issues/36) tracks registering, which needs a
 maintainer signed in at bestpractices.dev. With one maintainer, silver stops below 100%: `access_continuity` is a MUST
 that only a second owner meets.
 

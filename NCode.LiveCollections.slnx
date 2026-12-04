@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="NCode.LiveCollections.Abstractions/NCode.LiveCollections.Abstractions.csproj" />
+  <Project Path="NCode.LiveCollections.Tests/NCode.LiveCollections.Tests.csproj" />
+  <Project Path="NCode.LiveCollections/NCode.LiveCollections.csproj" />
+</Solution>

@@ -1,0 +1,44 @@
+<!-- template:package-header -->
+# NCode.LiveCollections.Abstractions
+
+[![CI](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2FNCode.LiveCollections.Abstractions%2FNCode.LiveCollections.Abstractions.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.LiveCollections.Abstractions#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/LiveCollections)](https://github.com/NCodeGroup/LiveCollections/blob/main/LICENSE.txt)
+<!-- /template:package-header -->
+
+Combines several data sources into one collection and rebuilds it whenever their `IChangeToken`s signal. This package carries the contracts: interfaces for collection data sources with change token support, collection providers that aggregate several data sources, and the factory contracts that create static, observable, composite and periodic polling data sources.
+
+Reference this package from a library that consumes or implements collection providers; an application adds [NCode.LiveCollections](https://www.nuget.org/packages/NCode.LiveCollections/), which carries the implementations.
+
+## Installation
+
+```shell
+dotnet add package NCode.LiveCollections.Abstractions
+```
+
+## Quick start
+
+Implement a data source of your own; its change token signals when its collection changes:
+
+```csharp
+public sealed class MyDataSource : ICollectionDataSource<string>
+{
+    private readonly CancellationTokenSource _changed = new();
+
+    public IEnumerable<string> Collection { get; } = new[] { "item1", "item2" };
+
+    public IChangeToken GetChangeToken() => new CancellationChangeToken(_changed.Token);
+}
+```
+
+## The Abstractions
+
+- `ICollectionDataSource<T>`: a source of items with change token support.
+- `ICollectionProvider<TItem, TCollection>`: aggregates several data sources into one collection.
+- `ISupportChangeToken`: an object that signals changes through `IChangeToken`.
+- `INullChangeToken`: a change token that never signals.
+- `ICollectionDataSourceFactory` and `ICollectionProviderFactory`: create data sources and providers.
+
+## More
+
+- [Repository and documentation](https://github.com/NCodeGroup/LiveCollections): usage of every data source, with examples.
+- [Changelog](https://github.com/NCodeGroup/LiveCollections/blob/main/CHANGELOG.md): what changed in each release.
+- [License](https://github.com/NCodeGroup/LiveCollections/blob/main/LICENSE.txt): Apache-2.0.
