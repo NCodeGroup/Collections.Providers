@@ -10,7 +10,7 @@ coverage_gate: false
 csharp_format: false
 docs_url: ''
 license: Apache-2.0
-main_project: NCode.LiveCollections/NCode.LiveCollections.csproj
+main_project: src/NCode.LiveCollections/NCode.LiveCollections.csproj
 nuget_package: true
 package_icon: NCodeGroup.png
 project_description: A .NET library that combines several data sources into one collection
