@@ -1,8 +1,8 @@
 # OpenSSF Best Practices Badge
 
-A maintainer registers NCode.LiveCollections at [bestpractices.dev](https://www.bestpractices.dev) and answers the criteria
-there, which is the source of truth; this page doesn't copy the answers. It maps the criteria that need a document to
-the evidence this repository holds, so registering is answering, not researching.
+NCode.LiveCollections is registered at [bestpractices.dev](https://www.bestpractices.dev/projects/17486) as project
+17486, and a maintainer answers the criteria there, which is the source of truth; this page doesn't copy the answers.
+It maps the criteria that need a document to the evidence this repository holds, so answering them needs no research.
 [best-practices-criteria.md](best-practices-criteria.md), which the template keeps current, maps every criterion of the
 three levels to the answer to expect and its evidence, and holds the prompt that registers the project.
 
@@ -34,11 +34,21 @@ The silver criteria that need a document point to these:
 
 ## Where It Stands
 
-[//]: # "Maintainers: once registered, say which level the site shows and what keeps the next one from being earned, naming the criteria, not a percentage."
+As of 2026-12-04, [bestpractices.dev](https://www.bestpractices.dev/projects/17486) shows the **passing** badge for
+project 17486, with passing at 100%, silver at 98% and gold at 61%
+([projects/17486.json](https://www.bestpractices.dev/projects/17486.json)).
 
-Not registered yet: [#36](https://github.com/NCodeGroup/LiveCollections/issues/36) tracks registering, which needs a
-maintainer signed in at bestpractices.dev. With one maintainer, silver stops below 100%: `access_continuity` is a MUST
-that only a second owner meets.
+Silver isn't earned while `access_continuity` (MUST), `bus_factor` (SHOULD) and `dco` (SHOULD) are Unmet;
+[Needs a Person](#needs-a-person) says what each takes.
+
+Gold needs silver first, and isn't earned while these are Unmet:
+
+- `bus_factor`, `two_person_review`, `contributors_unassociated`, `require_2FA` and `security_review` (MUSTs) and
+  `secure_2FA` (SHOULD), which need people, as [Needs a Person](#needs-a-person) says.
+- `small_tasks` (MUST): the project takes no outside code yet, so it offers no small tasks for new contributors.
+- `license_per_file` (MUST): the C# source files carry the Apache license header but no `SPDX-License-Identifier` line.
+- `hardened_site` (MUST): the documentation site, <https://livecollections.ncode.io/> on GitHub Pages, sends no
+  hardening headers, and GitHub Pages doesn't let a project set them.
 
 ## Needs a Person
 
@@ -47,9 +57,9 @@ that only a second owner meets.
 - `bus_factor` (silver SHOULD, gold MUST): a bus factor of 2 or more, which the same second owner gives.
 - `two_person_review` (gold MUST): a second maintainer.
 - `contributors_unassociated` (gold MUST): two significant contributors from different organizations.
-- `secure_2FA` (gold SHOULD): the GitHub organization allows secure two-factor methods only, which only an owner can
-  set and confirm. `require_2FA` (gold MUST) is met: the organization requires two-factor authentication (checked
-  2026-11-29).
+- `require_2FA` (gold MUST) and `secure_2FA` (gold SHOULD): the GitHub organization requires two-factor
+  authentication and allows secure methods only, which only an owner can set and confirm; the site's answers stay
+  Unmet until an owner does.
 - `security_review` (gold MUST): a security review in the last five years, recorded in
   [assurance-case.md](assurance-case.md#security-reviews).
 - `dco` (silver SHOULD): unmet by choice. The project asks for `Signed-off-by` only once its `contributions` answer is
