@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="NCode.LiveCollections.Abstractions/NCode.LiveCollections.Abstractions.csproj" />
-  <Project Path="NCode.LiveCollections.Tests/NCode.LiveCollections.Tests.csproj" />
-  <Project Path="NCode.LiveCollections/NCode.LiveCollections.csproj" />
+  <Project Path="src/NCode.LiveCollections.Abstractions/NCode.LiveCollections.Abstractions.csproj" />
+  <Project Path="tests/NCode.LiveCollections.Tests/NCode.LiveCollections.Tests.csproj" />
+  <Project Path="src/NCode.LiveCollections/NCode.LiveCollections.csproj" />
 </Solution>
