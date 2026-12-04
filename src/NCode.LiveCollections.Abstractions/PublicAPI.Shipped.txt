@@ -5,7 +5,7 @@ NCode.LiveCollections.ICollectionDataSource<T>.Collection.get -> System.Collecti
 NCode.LiveCollections.ICollectionDataSourceFactory
 NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns = false) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<T>!
 NCode.LiveCollections.ICollectionDataSourceFactory.CreateObservable<T>(System.Collections.ObjectModel.ObservableCollection<T>! observableCollection, bool owns = true) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
-NCode.LiveCollections.ICollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionAsyncDelegate<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionAsyncDelegate? handleExceptionAsync = null) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<TItem>!
+NCode.LiveCollections.ICollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync = null) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<TItem>!
 NCode.LiveCollections.ICollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool owns = true) -> NCode.LiveCollections.ICollectionDataSource<T>!
 NCode.LiveCollections.ICollectionProvider<TItem, TCollection>
 NCode.LiveCollections.ICollectionProvider<TItem, TCollection>.Collection.get -> TCollection
@@ -16,8 +16,8 @@ NCode.LiveCollections.IDisposableCollectionDataSource<T>
 NCode.LiveCollections.INullChangeToken
 NCode.LiveCollections.ISupportChangeToken
 NCode.LiveCollections.ISupportChangeToken.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
-NCode.LiveCollections.PeriodicPolling.HandleExceptionAsyncDelegate
-NCode.LiveCollections.PeriodicPolling.RefreshCollectionAsyncDelegate<TItem, TState>
+NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback
+NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>
 NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>
 NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.IsChanged.get -> bool
 NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.IsUnchanged.get -> bool
@@ -27,5 +27,5 @@ NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.RefreshColl
 NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory
 static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory.Changed<TItem>(System.Collections.Generic.IReadOnlyCollection<TItem>! newCollection) -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>
 static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory.Unchanged<TItem>() -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>
-virtual NCode.LiveCollections.PeriodicPolling.HandleExceptionAsyncDelegate.Invoke(System.Runtime.ExceptionServices.ExceptionDispatchInfo! exception, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
-virtual NCode.LiveCollections.PeriodicPolling.RefreshCollectionAsyncDelegate<TItem, TState>.Invoke(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! current, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>>
+virtual NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback.Invoke(System.Runtime.ExceptionServices.ExceptionDispatchInfo! exception, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>.Invoke(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! current, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>>

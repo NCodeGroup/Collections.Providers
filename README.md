@@ -183,7 +183,8 @@ using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 The packages target the current .NET LTS release, the `TargetFramework` each project file names, as the target framework badge above shows, and move to each new LTS before the one they target reaches its end of support ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 
 ## Release Notes
-* v1.0.0 - Initial release
+
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md), and each release's notes are on the [GitHub releases](https://github.com/NCodeGroup/LiveCollections/releases) page.
 
 ## Project
 
