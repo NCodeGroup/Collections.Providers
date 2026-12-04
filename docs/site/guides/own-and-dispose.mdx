@@ -1,0 +1,52 @@
+---
+title: Own and dispose
+description: Who disposes a data source, when a provider does and when you do, and how a source disposes its items.
+sidebar:
+  order: 4
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A data source can hold a timer, an event subscription or disposable items, so someone has to dispose it. The `owns` flag says who. The rules in full are on [data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what).
+
+## One source: the provider owns it
+
+A provider made from one source defaults `owns` to `true`, so disposing the provider disposes the source. The source then throws `ObjectDisposedException` when you read its `Collection`.
+
+```cs snippet=OwnsSingleSource
+```
+
+## Several sources: you own them
+
+A provider made from several sources defaults `owns` to `false`, because such sources usually come from a DI container. Disposing the provider leaves them open and readable, and you dispose them.
+
+```cs snippet=SharedSourcesStayOpen
+```
+
+## Sources that own their items
+
+A static or observable source also has an `owns` flag, which defaults to `true` and covers its items: disposing the source disposes each item that is `IDisposable`. In the sample the provider owns the static source and the source owns its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item. Pass `owns: false` when the caller still uses the items.
+
+```cs snippet=OwnedItems
+```
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Expecting `AsDataSource()` to dispose the wrapped provider.**
+  - *You write* `outer = Create(items => items.ToList(), inner.AsDataSource())` and dispose only `outer`.
+  - *What happens:* the adapter disposes nothing, so `inner` and its own source stay open.
+  - *Write instead:* dispose `inner` yourself, and pass `owns: false` to the outer provider.
+
+- **A static source disposing items the caller still uses.**
+  - *You write* `CreateStatic(connections)` with the default `owns`, then keep using the connections after the source is disposed.
+  - *What happens:* disposing the source disposes every `IDisposable` item.
+  - *Write instead:* pass `owns: false` when the caller keeps the items.
+
+- **Reading after disposal.**
+  - *You write* `dataSource.Collection` after the source, or the provider that owns it, is disposed.
+  - *What happens:* it throws `ObjectDisposedException`, except on the static source, which keeps serving its copy.
+  - *Write instead:* read only while the owner is alive, and dispose in the owner's own shutdown.
+
+</Pitfalls>
