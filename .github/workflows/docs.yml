@@ -1,6 +1,6 @@
 name: Documentation site
 
-# Builds this library's documentation site, https://livecollections.ncode.io/ (ADR-1003), from docs/site/ with the
+# Builds this library's documentation site, https://livecollections.ncode.io/ (ADR-1013), from docs/site/ with the
 # shared toolchain in NCodeGroup/docs, and publishes it to GitHub Pages from the default branch. A pull request builds
 # the site and keeps it as the github-pages artifact; nothing is deployed for one. The toolchain is pinned by commit:
 # Dependabot moves the pin.

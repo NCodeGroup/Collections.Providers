@@ -29,9 +29,11 @@ Everyone with write access submits only work they have the right to submit under
 Versions follow Semantic Versioning. Each release is tagged and published as its pull request merges, as
 [ADR-0016](docs/decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
 and [ADR-1000](docs/decisions/1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md) record.
-Packages reach nuget.org from a release tag whose commit the default branch holds, through `.github/workflows/publish.yml`
-and the `nuget` environment, which takes release tags only and waits for no approval
-([ADR-1001](docs/decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)).
+Packages reach nuget.org from a release tag whose commit the default branch or a protected release line holds, a branch
+whose rulesets require a pull request and refuse force pushes and deletion, through `.github/workflows/publish.yml` and
+the `nuget` environment, which takes release tags only and waits for no approval
+([ADR-1001](docs/decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md),
+the template's [ADR-0074](docs/decisions/project-template/0074-images-publish-from-protected-release-lines-and-only-where-releases-publish-and-their-check-caches-layers.md)).
 [SECURITY.md](SECURITY.md) says how to verify a package.
 
 ## Continuity
