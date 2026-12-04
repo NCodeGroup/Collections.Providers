@@ -60,10 +60,9 @@ override in `AGENTS.md`.
 
 ## Index
 
-This project has no decision records of its own yet. Records are numbered from 1000.
-
 One row per record of NCode.Collections.Providers's own, numbered from 1000; an empty table means it has none. The template's
 records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
+| [ADR-1000](1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md) | Each release is tagged and published through `release: tag+release` as its pull request merges | Accepted |
