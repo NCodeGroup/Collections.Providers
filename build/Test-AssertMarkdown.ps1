@@ -10,7 +10,7 @@
     README.md that names it, and runs build/Assert-Markdown.ps1 against it: -Fix copies the sample in, the check then
     passes, fails once the snippet's code changes and leaves README.md as it was, and fails for a snippet no source file
     defines. The same cases hold for a README.md with CRLF line endings, and the check fails for an empty root and
-    for a root whose Markdown files hold no snippet marker, naming the root. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
+    for a root whose Markdown files hold no snippet marker, naming the root, and for a snippet line that sits inside a code fence. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
     exits 1. Deletes the fixture either way.
 
 .EXAMPLE
@@ -83,6 +83,14 @@ try {
     $result = Invoke-Assert @() -Root $plain
     if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker') -or -not $result.Output.Contains($plain)) {
         $failures += "A root with no snippet marker fails and names it: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $fenced = Join-Path $fixture 'fenced'
+    New-Item -ItemType Directory -Path $fenced | Out-Null
+    Set-Content -LiteralPath (Join-Path $fenced 'README.md') -Value "# Fenced`n`n``````md`nsnippet: Sample`n```````n" -NoNewline
+    $result = Invoke-Assert @() -Root $fenced
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
+        $failures += "A snippet line inside a code fence is no marker: exit $($result.ExitCode)`n$($result.Output)"
     }
 }
 finally { Remove-Item -LiteralPath $fixture -Recurse -Force }

@@ -53,7 +53,8 @@ if ($files.Count -eq 0) {
 }
 $hasMarker = $false
 foreach ($file in $files) {
-    if ((Get-Text $before[$file.FullName]) -match '(?m)^\s*(<!-- )?snippet: \S') { $hasMarker = $true; break }
+    $text = (Get-Text $before[$file.FullName]) -replace '(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\r\n]*$', ''
+    if ($text -match '(?m)^[ \t]*(<!-- )?snippet:[ \t]+\S') { $hasMarker = $true; break }
 }
 if (-not $hasMarker) {
     "Assert-Markdown: no snippet marker (a 'snippet: <Name>' line) found in the Markdown under $Root."
