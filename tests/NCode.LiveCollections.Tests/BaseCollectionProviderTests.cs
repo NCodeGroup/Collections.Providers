@@ -551,6 +551,41 @@ public class BaseCollectionProviderTests
         Assert.All(results, r => Assert.Same(firstToken, r));
     }
 
+    [Fact]
+    public async Task Collection_WhenSourceSignalsDuringConcurrentReads_ReturnsWholeCollections()
+    {
+        const int signalCount = 500;
+        int[] expected = [1, 2, 3, 4, 5];
+        var dataSource = new StaticCollectionDataSource<int>(expected);
+        using var producer = new TestChangeTokenProducer();
+        await using var provider = new TestCollectionProvider(dataSource, [producer]);
+        _ = provider.Collection;
+
+        var stop = false;
+        var partialReads = 0;
+        var readers = Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
+        {
+            while (!Volatile.Read(ref stop))
+            {
+                var collection = provider.Collection;
+                if (collection is null || !collection.SequenceEqual(expected))
+                    Interlocked.Increment(ref partialReads);
+            }
+        })).ToArray();
+
+        for (var i = 0; i < signalCount; i++)
+        {
+            producer.TriggerChange();
+        }
+
+        Volatile.Write(ref stop, true);
+        await Task.WhenAll(readers).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(0, partialReads);
+        Assert.True(provider.CreateCollectionCallCount > 1);
+        Assert.Equal(expected, provider.Collection);
+    }
+
     #endregion
 
     #region Edge Cases Tests
