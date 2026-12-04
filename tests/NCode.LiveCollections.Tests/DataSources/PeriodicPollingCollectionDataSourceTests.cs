@@ -500,14 +500,7 @@ public class PeriodicPollingCollectionDataSourceTests
 
         Assert.Equal(1, Volatile.Read(ref refreshCount));
 
-        try
-        {
-            await dataSource.DisposeAsync();
-        }
-        catch (InvalidOperationException)
-        {
-            // the default handler rethrows the refresh failure, which the polling task surfaces on disposal
-        }
+        await dataSource.DisposeAsync();
     }
 
     #endregion
