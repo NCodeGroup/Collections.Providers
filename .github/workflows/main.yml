@@ -8,6 +8,8 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # The merge queue requires the build and test checks on each merge group it builds.
+  merge_group:
   release:
     types: ["published"]
 
