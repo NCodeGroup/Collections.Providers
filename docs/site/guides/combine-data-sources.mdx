@@ -1,0 +1,58 @@
+---
+title: Combine data sources
+description: Combine static, observable and other data sources into one provider, choose how they combine, and feed one provider into another.
+sidebar:
+  order: 1
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A provider reads one or more data sources and builds its collection from them. When any source signals, the provider rebuilds. How the rebuild works is on [how a provider rebuilds](/concepts/how-a-provider-rebuilds/), and who disposes what is on [data sources and ownership](/concepts/data-sources-and-ownership/).
+
+## Several sources, one provider
+
+Pass the sources as `dataSources`. The collection factory receives their items concatenated in source order, and it runs again after any source changes.
+
+```cs snippet=CombineDataSources
+```
+
+The static sources never signal. The observable source signals on every `CollectionChanged`, so adding `"delta"` rebuilds the collection. A provider made from several sources does not dispose them, so the sample disposes the observable source itself.
+
+## Choose how they combine
+
+`CompositeCollectionDataSource<T>` combines its sources with `CombineFunc`. The default concatenates them in source order. Set your own to merge them another way, such as removing duplicates.
+
+```cs snippet=CustomCombineFunc
+```
+
+`Owns = true` makes the composite dispose its sources when it is disposed. It defaults to `false`.
+
+## A provider as a source
+
+A provider is itself a data source, and `AsDataSource()` wraps an `ICollectionProvider<TItem, IEnumerable<TItem>>` as one. A change to the inner source rebuilds the inner provider, which signals the outer one.
+
+```cs snippet=ProviderAsDataSource
+```
+
+The adapter disposes nothing, so the inner provider stays yours to dispose. The sample passes `owns: false` to the outer provider for the same reason.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Returning the items as given.**
+  - *You write* `items => items` as the `collectionFactory`.
+  - *What happens:* the default `CombineFunc` is a deferred query that reads each source when it is enumerated, so the collection can change under a reader, and an observable source's live collection is not thread-safe.
+  - *Write instead:* copy the items, as the samples do with `items.ToList()`.
+
+- **Passing `owns: true` for sources the container owns.**
+  - *You write* `Create(items => items.ToList(), dataSources: sources, owns: true)` with sources resolved from DI.
+  - *What happens:* the provider disposes them, and the container disposes them again or hands out a disposed source.
+  - *Write instead:* leave `owns` at its default of `false` for several sources, and let their owner dispose them.
+
+- **Expecting the composite to dispose its sources.**
+  - *You write* `new CompositeCollectionDataSource<string>([a, b])` and dispose only the composite.
+  - *What happens:* `Owns` defaults to `false`, so `a` and `b` stay open.
+  - *Write instead:* set `Owns = true`, or dispose the sources yourself.
+
+</Pitfalls>

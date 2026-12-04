@@ -1,0 +1,90 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Collections.ObjectModel;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace NCode.LiveCollections.Site.Tests;
+
+public sealed class OwnershipSamples
+{
+    [Fact]
+    public async Task OwnsSingleSource_WhenTheProviderIsDisposed_DisposesTheSource()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        // begin-snippet: OwnsSingleSource
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var observable = new ObservableCollection<string> { "alpha" };
+        var dataSource = dataSourceFactory.CreateObservable(observable);
+
+        // A single source defaults to owns: true, so the provider disposes it.
+        var provider = providerFactory.Create(items => items.ToList(), dataSource);
+
+        await provider.DisposeAsync();
+        // end-snippet
+
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task SharedSourcesStayOpen_WhenTheProviderIsDisposed_LeavesTheSourcesReadable()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        // begin-snippet: SharedSourcesStayOpen
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var firstItems = new ObservableCollection<string> { "alpha" };
+        var secondItems = new ObservableCollection<string> { "beta" };
+        using var first = dataSourceFactory.CreateObservable(firstItems);
+        using var second = dataSourceFactory.CreateObservable(secondItems);
+
+        // Several sources default to owns: false, so you dispose them.
+        var provider = providerFactory.Create(items => items.ToList(), dataSources: [first, second]);
+
+        await provider.DisposeAsync();
+
+        var stillReadable = first.Collection.Concat(second.Collection).ToList();
+        // end-snippet
+
+        Assert.Equal(["alpha", "beta"], stillReadable);
+    }
+
+    [Fact]
+    public async Task OwnedItems_WhenTheProviderIsDisposed_DisposesTheItems()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        // begin-snippet: OwnedItems
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var connection = new Connection();
+
+        // The static source owns its items by default, and the provider owns the source.
+        var dataSource = dataSourceFactory.CreateStatic([connection]);
+        var provider = providerFactory.Create(items => items.ToList(), dataSource);
+
+        await provider.DisposeAsync();
+        // end-snippet
+
+        Assert.True(connection.IsDisposed);
+    }
+
+    private sealed class Connection : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+
+        public void Dispose() => IsDisposed = true;
+    }
+}

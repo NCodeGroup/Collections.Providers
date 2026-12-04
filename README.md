@@ -23,6 +23,8 @@ Issues and discussion are welcome, and code is by invitation while the design se
 
 A collection provider gives consumers one collection built from several data sources, and an `IChangeToken` that signals when any of them changes, so the collection is rebuilt only when its data does. Data sources can be static, wrap an `ObservableCollection<T>`, combine other sources, or poll an external system such as an API, a database or a file.
 
+The guides, concepts and API map are at [livecollections.ncode.io](https://livecollections.ncode.io/).
+
 ## Installation
 
 ```shell

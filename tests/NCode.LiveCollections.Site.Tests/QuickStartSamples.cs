@@ -1,0 +1,48 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Collections.ObjectModel;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
+
+namespace NCode.LiveCollections.Site.Tests;
+
+public sealed class QuickStartSamples
+{
+    [Fact]
+    public async Task LiveQuickStart_WhenTheSourceChanges_RebuildsTheCollection()
+    {
+        var services = new ServiceCollection();
+
+        // begin-snippet: LiveQuickStart
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var observable = new ObservableCollection<string> { "alpha" };
+        using var dataSource = dataSourceFactory.CreateObservable(observable);
+
+        await using var provider = providerFactory.Create(
+            collectionFactory: items => items.ToList(),
+            dataSource: dataSource,
+            owns: false
+        );
+
+        var current = provider.Collection;
+
+        IReadOnlyList<string>? rebuilt = null;
+        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+        {
+            rebuilt = provider.Collection;
+        });
+
+        observable.Add("beta");
+        // end-snippet
+
+        Assert.Equal(["alpha"], current);
+        Assert.Equal(["alpha", "beta"], provider.Collection);
+        Assert.Equal(["alpha", "beta"], rebuilt);
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
+  "title": "NCode.LiveCollections",
+  "description": "A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.",
+  "product": "LiveCollections",
+  "version": "v2",
+  "repository": {
+    "url": "https://github.com/NCodeGroup/Collections.Providers",
+    "branch": "main"
+  },
+  "site": {
+    "url": "https://livecollections.ncode.io"
+  },
+  "sidebar": [
+    { "label": "Start here", "items": [{ "slug": "index", "label": "Overview" }, "quick-start"] },
+    { "label": "Guides", "collapsed": true, "items": [{ "autogenerate": { "directory": "guides" } }] },
+    { "label": "Concepts", "collapsed": true, "items": [{ "autogenerate": { "directory": "concepts" } }] },
+    {
+      "label": "Reference",
+      "items": [
+        { "slug": "reference/api-map", "label": "API map" },
+        { "label": "Changelog", "link": "https://github.com/NCodeGroup/Collections.Providers/blob/main/CHANGELOG.md" }
+      ]
+    }
+  ],
+  "samples": ["tests/NCode.LiveCollections.Site.Tests/**/*.cs"],
+  "requiredHeadings": [{ "pages": ["guides/*"], "headings": ["## Pitfalls"] }]
+}

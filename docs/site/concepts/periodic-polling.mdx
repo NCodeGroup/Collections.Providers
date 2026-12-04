@@ -1,0 +1,40 @@
+---
+title: Periodic polling
+description: How a polling source schedules refreshes, reports changed or unchanged, handles failures and stops.
+sidebar:
+  order: 3
+---
+
+Some data offers nothing to subscribe to, such as a REST API or a database. A polling source asks on a timer. It serves its initial collection until a refresh reports a change. Where polling sits among the other sources is on [data sources and ownership](/concepts/data-sources-and-ownership/).
+
+## The timer
+
+The source makes a `PeriodicTimer` in its constructor, and it ticks every `refreshInterval`. The first refresh follows the first tick.
+
+Refreshes run one after another on one thread-pool task and never overlap. A tick that falls during a refresh is kept, so a refresh slower than the interval is followed at once by the next.
+
+## The refresh callback
+
+The callback receives three things: the `state` passed to the constructor, `current`, the collection last stored (the initial one, or the last changed one), and a cancellation token that `DisposeAsync` cancels.
+
+It returns one of two results:
+
+- `RefreshCollectionResultFactory.Changed(...)` stores the new collection as given and signals. The source does not compare it with `current`, so a Changed result with the same items still signals and rebuilds.
+- `RefreshCollectionResultFactory.Unchanged<TItem>()` keeps the collection and signals nothing. It is the default value.
+
+Only your code knows what equality means, such as an ETag or a version column, so the comparison is yours.
+
+## Failures
+
+Each exception the refresh throws goes to `HandleExceptionCallback`, as an `ExceptionDispatchInfo`, with the same token.
+
+- A handler that returns keeps the collection, and polling goes on.
+- A handler that throws ends polling. The exception is swallowed.
+- With no handler, the default rethrows, so the first failure ends polling.
+- An `OperationCanceledException` for the disposal token ends polling.
+
+Once polling ends, consumers see no signal and no exception, and the collection stays as last stored. A caller that wants retries passes a handler that logs and returns.
+
+## Stopping
+
+`DisposeAsync` cancels the token, awaits the polling task and empties the collection.
