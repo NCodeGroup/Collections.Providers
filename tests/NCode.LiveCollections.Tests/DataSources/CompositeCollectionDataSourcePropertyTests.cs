@@ -27,24 +27,29 @@ public class CompositeCollectionDataSourcePropertyTests
     #region Collection Property Tests
 
     [Property(Replay = "1234567,7654321")]
-    public async Task<bool> Collection_ConcatenatesSourcesInOrder(int[][] sources)
+    public async Task<bool> Collection_WhenSourcesAreCombinedByDefault_ConcatenatesInSourceOrder(int[][] sources)
     {
         var dataSources = sources.Select(items => new StaticCollectionDataSource<int>(items));
         await using var composite = new CompositeCollectionDataSource<int>(dataSources);
 
-        return composite.Collection.SequenceEqual(sources.SelectMany(items => items));
+        var expected = sources.SelectMany(items => items);
+
+        return composite.Collection.SequenceEqual(expected);
     }
 
     [Property(Replay = "2345678,8765433")]
-    public async Task<bool> Collection_WithCustomCombineFunc_UsesIt(int[][] sources)
+    public async Task<bool> Collection_WhenCombineFuncDeduplicates_ContainsEachSourceValueOnce(int[][] sources)
     {
         var dataSources = sources.Select(items => new StaticCollectionDataSource<int>(items));
         await using var composite = new CompositeCollectionDataSource<int>(dataSources)
         {
-            CombineFunc = collections => collections.SelectMany(items => items).Distinct()
+            CombineFunc = collections => collections.SelectMany(items => items).Distinct(),
         };
 
-        return composite.Collection.SequenceEqual(sources.SelectMany(items => items).Distinct());
+        var result = composite.Collection.ToList();
+        var sourceValues = sources.SelectMany(items => items).ToHashSet();
+
+        return result.Count == result.Distinct().Count() && sourceValues.SetEquals(result);
     }
 
     #endregion
