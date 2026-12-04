@@ -1,6 +1,6 @@
 # Documentation
 
-The documents that describe NCode.Collections.Providers: what it decided, how larger work is designed, and
+The documents that describe NCode.LiveCollections: what it decided, how larger work is designed, and
 the contracts it offers. Every document in `docs/` has a line here.
 
 ## What Lives Where

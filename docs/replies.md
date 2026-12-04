@@ -1,6 +1,6 @@
 # Standard Replies
 
-The replies the maintainers of NCode.Collections.Providers post to people outside the project, so each of them hears the same
+The replies the maintainers of NCode.LiveCollections post to people outside the project, so each of them hears the same
 thing. Post a reply word for word: fill in only the part in angle brackets, such as `<reason>`. A reply changes here,
 in a pull request, never in the comment that posts it. A workflow that posts a reply reads the text in the one fenced
 block under its heading, so keep each heading and its single block.

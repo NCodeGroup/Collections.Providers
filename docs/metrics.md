@@ -1,6 +1,6 @@
-# NCode.Collections.Providers Metrics and Traces
+# NCode.LiveCollections Metrics and Traces
 
-This catalog is the contract for every metric and span NCode.Collections.Providers defines. Dashboards and alerts are built
+This catalog is the contract for every metric and span NCode.LiveCollections defines. Dashboards and alerts are built
 against it, so a change that adds, renames or removes a meter, an instrument, an attribute, an attribute value, an
 activity source or a span updates this file in the same pull request. The reasons behind the rules are in
 [ADR-0113](decisions/project-template/0113-metrics-have-one-owner-per-signal-and-bounded-dimensions.md) and
@@ -30,18 +30,18 @@ Built-in instruments and spans of .NET and ASP.NET Core are not listed unless th
 
 ## Meters and Instruments
 
-One row per instrument; an empty table means NCode.Collections.Providers defines none.
+One row per instrument; an empty table means NCode.LiveCollections defines none.
 
 | Name | Type | Unit | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
 
-NCode.Collections.Providers defines no meters, instruments, activity sources or spans yet.
+NCode.LiveCollections defines no meters, instruments, activity sources or spans yet.
 
 ## Activity Sources and Spans
 
-One row per span; an empty table means NCode.Collections.Providers starts none.
+One row per span; an empty table means NCode.LiveCollections starts none.
 
 | Activity source | Span | Mirrors histogram | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
 
-NCode.Collections.Providers defines no meters, instruments, activity sources or spans yet.
+NCode.LiveCollections defines no meters, instruments, activity sources or spans yet.
