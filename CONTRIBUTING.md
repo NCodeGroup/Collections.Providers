@@ -24,8 +24,11 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | The local gate before a push | `./build/gate.ps1 -Fast` |
 | Only the tests a filter matches | `./build/gate.ps1 -Fast -Filter 'FullyQualifiedName~OrderStore'` |
 | Copy the readme samples from their tests | `./build/Assert-Markdown.ps1 -Fix` |
+| Check the site's API map against the public API | `./build/Assert-ApiMap.ps1` |
 
-The gate checks that every C# sample in the readmes matches its test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs`, then runs the Definition of Done, `./build/dod.ps1`, which checks the decision index, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. CI runs `./build/gate.ps1` on every pull request.
+The gate checks that every C# sample in the readmes matches its test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs`, then runs the Definition of Done, `./build/dod.ps1`, which checks the decision index, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. CI runs `./build/gate.ps1` on every pull request. The gate also checks that `docs/site/reference/api-map.mdx` lists exactly the public API.
+
+Site pages live in `docs/site/`, and each C# sample on them is a region of a test in `tests/NCode.LiveCollections.Site.Tests`. `.github/workflows/docs.yml` builds the site on every pull request, and `node build/site.mjs dev` previews it with NCodeGroup/docs cloned as `docs` beside the main checkout.
 
 ## Make a Change
 
