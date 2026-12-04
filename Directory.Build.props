@@ -3,9 +3,4 @@
 
   <!-- Shared settings from the project template; this file's own settings, after the import, override them. -->
   <Import Project="$(MSBuildThisFileDirectory)build/ProjectTemplate.props" />
-
-  <PropertyGroup>
-    <!-- Package validation compares each pack with the last published package (ADR-0147 in docs/decisions/project-template/). -->
-    <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
-  </PropertyGroup>
 </Project>
