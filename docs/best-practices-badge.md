@@ -11,8 +11,8 @@ three levels to the answer to expect and its evidence, and holds the prompt that
 ## The Badge
 
 ```html
-<a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img alt="OpenSSF Best Practices"
-  src="https://www.bestpractices.dev/projects/PROJECT_ID/badge"></a>
+<a href="https://www.bestpractices.dev/projects/17486"><img alt="OpenSSF Best Practices"
+  src="https://www.bestpractices.dev/projects/17486/badge"></a>
 ```
 
 OpenSSF Scorecard's CII-Best-Practices check scores the badge level: in progress 2, passing 5, silver 7, gold 10
