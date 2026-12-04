@@ -1,6 +1,6 @@
 # 1012. The documentation site's samples are tests, and its API map is checked against the public API
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1013)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
@@ -29,8 +29,9 @@ reading while it is complete.
   [ADR-0021](project-template/0021-tooling-is-written-in-nodejs-then-go-then-powershell.md)'s Node.js choice is not
   open to it, and the checks sit in the gate beside those of
   [ADR-1006](1006-readme-samples-are-tests-copied-into-the-readmes.md).
-- `repository.url` in `site.config.json` is `https://github.com/NCodeGroup/LiveCollections`, the repository's name under
-  [ADR-1005](1005-the-library-is-named-ncode-livecollections.md). `site.url` is also each package's project URL
+- `repository.url` in `site.config.json` is `https://github.com/NCodeGroup/Collections.Providers`, the repository's
+  current name, which GitHub redirects after the rename [ADR-1005](1005-the-library-is-named-ncode-livecollections.md)
+  plans. `site.url` is also each package's project URL
   ([ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md)).
 
 ## Options considered

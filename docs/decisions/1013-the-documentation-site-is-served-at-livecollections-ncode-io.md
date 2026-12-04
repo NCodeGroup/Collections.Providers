@@ -4,6 +4,7 @@
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 - **Supersedes:** 1003
+- **Amends:** 1012
 
 ## Context
 
@@ -25,6 +26,10 @@ default branch.
 - `site.url` in `docs/site/site.config.json` is `https://livecollections.ncode.io`, which makes the site each package's
   project page
   ([ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md)).
+- `repository.url` in `docs/site/site.config.json` is `https://github.com/NCodeGroup/LiveCollections`, the repository's
+  name under [ADR-1005](1005-the-library-is-named-ncode-livecollections.md). This amends
+  [ADR-1012](1012-the-documentation-sites-samples-are-tests-and-its-api-map-is-checked-against-the-public-api.md),
+  whose decision gives the repository as `NCodeGroup/Collections.Providers`.
 
 ## Options considered
 
