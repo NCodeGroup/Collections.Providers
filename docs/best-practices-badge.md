@@ -49,7 +49,8 @@ Gold needs silver first, and isn't earned while these are Unmet:
 - `bus_factor`, `two_person_review`, `contributors_unassociated` and `require_2FA` (MUSTs) and `secure_2FA` (SHOULD),
   which need people: a second maintainer, a significant contributor from another organization, and an owner who
   confirms the organization's two-factor settings.
-- `security_review` (MUST): no security review is recorded yet ([assurance-case.md](assurance-case.md#security-reviews)).
+- `security_review` (MUST): no security review is recorded yet
+  ([assurance-case.md](assurance-case.md#security-reviews)).
 - `small_tasks` (MUST): the project takes no outside code yet, so it offers no small tasks for new contributors.
 - `license_per_file` (MUST): the C# source files carry the Apache license header but no `SPDX-License-Identifier` line.
 - `hardened_site` (MUST): the documentation site, <https://livecollections.ncode.io/> on GitHub Pages, sends no
