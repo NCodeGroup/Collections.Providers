@@ -584,10 +584,10 @@ public class BaseCollectionProviderTests
             ReadOnce();
             readySignals[index].SetResult();
 
-            while (!Volatile.Read(ref stop))
+            do
             {
                 ReadOnce();
-            }
+            } while (!Volatile.Read(ref stop));
 
             readCounts[index] = reads;
         })).ToArray();
