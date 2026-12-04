@@ -77,12 +77,17 @@ public sealed class ReactToChangesSamples
         {
             Prefix = prefix;
 
-            var previous = Interlocked.Exchange(ref _changes, new CancellationTokenSource());
+            var next = new CancellationTokenSource();
+            var previous = Interlocked.Exchange(ref _changes, next);
             previous.Cancel();
             previous.Dispose();
         }
 
-        public IChangeToken GetChangeToken() => new CancellationChangeToken(Volatile.Read(ref _changes).Token);
+        public IChangeToken GetChangeToken()
+        {
+            var source = Volatile.Read(ref _changes);
+            return new CancellationChangeToken(source.Token);
+        }
 
         public void Dispose() => _changes.Dispose();
     }

@@ -85,9 +85,11 @@ public sealed class CombineDataSourcesSamples
             source
         );
 
+        var innerSource = inner.AsDataSource();
+
         await using var outer = providerFactory.Create(
             items => items.ToList(),
-            inner.AsDataSource(),
+            innerSource,
             owns: false
         );
 

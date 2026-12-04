@@ -48,7 +48,8 @@ public sealed class PollingSamples
         using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () => changed.TrySetResult());
 
         directory.Users = ["ada", "grace"];
-        await changed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var timeout = TimeSpan.FromSeconds(5);
+        await changed.Task.WaitAsync(timeout);
 
         Assert.Equal(["ada", "grace"], provider.Collection);
     }

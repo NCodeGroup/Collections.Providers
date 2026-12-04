@@ -32,7 +32,10 @@ public sealed partial class SitePagesTests
 
         foreach (var page in PageFiles(root))
         {
-            foreach (var key in SnippetKeyRegex().Matches(File.ReadAllText(page)).Select(match => match.Groups[1].Value))
+            var text = File.ReadAllText(page);
+            var keys = SnippetKeyRegex().Matches(text).Select(match => match.Groups[1].Value);
+
+            foreach (var key in keys)
             {
                 if (!defined.Contains(key))
                 {
@@ -41,7 +44,8 @@ public sealed partial class SitePagesTests
             }
         }
 
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        var message = string.Join(Environment.NewLine, failures);
+        Assert.True(failures.Count == 0, message);
     }
 
     [Fact]
@@ -49,7 +53,7 @@ public sealed partial class SitePagesTests
     {
         var root = RepositoryRoot();
         var used = PageFiles(root)
-            .SelectMany(page => SnippetKeyRegex().Matches(File.ReadAllText(page)).Select(match => match.Groups[1].Value))
+            .SelectMany(SnippetKeysOf)
             .ToHashSet(StringComparer.Ordinal);
 
         var failures = DefinedKeys(root)
@@ -57,7 +61,8 @@ public sealed partial class SitePagesTests
             .Select(key => $"The sample '{key}' is defined but no page shows it.")
             .ToList();
 
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        var message = string.Join(Environment.NewLine, failures);
+        Assert.True(failures.Count == 0, message);
     }
 
     [Fact]
@@ -85,7 +90,8 @@ public sealed partial class SitePagesTests
             }
         }
 
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        var message = string.Join(Environment.NewLine, failures);
+        Assert.True(failures.Count == 0, message);
     }
 
     [Fact]
@@ -98,9 +104,12 @@ public sealed partial class SitePagesTests
         foreach (var page in PageFiles(root))
         {
             var text = File.ReadAllText(page);
-            var targets = MarkdownLinkRegex().Matches(text)
-                .Concat(HrefRegex().Matches(text))
-                .Concat(FrontmatterLinkRegex().Matches(text))
+            var markdownLinks = MarkdownLinkRegex().Matches(text);
+            var hrefs = HrefRegex().Matches(text);
+            var frontmatterLinks = FrontmatterLinkRegex().Matches(text);
+            var targets = markdownLinks
+                .Concat(hrefs)
+                .Concat(frontmatterLinks)
                 .Select(match => match.Groups[1].Value);
 
             foreach (var target in targets)
@@ -115,10 +124,12 @@ public sealed partial class SitePagesTests
                 }
 
                 var relative = path.Trim('/');
+                var rootIndex = Path.Combine(siteRoot, "index.mdx");
+                var pageFile = Path.Combine(siteRoot, relative + ".mdx");
+                var pageIndex = Path.Combine(siteRoot, relative, "index.mdx");
                 var exists = relative.Length == 0
-                    ? File.Exists(Path.Combine(siteRoot, "index.mdx"))
-                    : File.Exists(Path.Combine(siteRoot, relative + ".mdx")) ||
-                      File.Exists(Path.Combine(siteRoot, relative, "index.mdx"));
+                    ? File.Exists(rootIndex)
+                    : File.Exists(pageFile) || File.Exists(pageIndex);
 
                 if (!exists)
                 {
@@ -127,7 +138,8 @@ public sealed partial class SitePagesTests
             }
         }
 
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        var message = string.Join(Environment.NewLine, failures);
+        Assert.True(failures.Count == 0, message);
     }
 
     private static string RepositoryRoot()
@@ -136,7 +148,8 @@ public sealed partial class SitePagesTests
 
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, SolutionFileName)))
+            var solutionFile = Path.Combine(directory.FullName, SolutionFileName);
+            if (File.Exists(solutionFile))
             {
                 return directory.FullName;
             }
@@ -145,6 +158,12 @@ public sealed partial class SitePagesTests
         }
 
         throw new InvalidOperationException($"No folder above '{AppContext.BaseDirectory}' holds {SolutionFileName}.");
+    }
+
+    private static IEnumerable<string> SnippetKeysOf(string page)
+    {
+        var text = File.ReadAllText(page);
+        return SnippetKeyRegex().Matches(text).Select(match => match.Groups[1].Value);
     }
 
     private static string RelativePath(string root, string path) =>
@@ -177,7 +196,8 @@ public sealed partial class SitePagesTests
                 var trimmed = line.Trim();
                 if (trimmed.StartsWith(BeginMarker, StringComparison.Ordinal))
                 {
-                    keys.Add(trimmed[BeginMarker.Length..].Trim());
+                    var key = trimmed[BeginMarker.Length..].Trim();
+                    keys.Add(key);
                 }
             }
         }

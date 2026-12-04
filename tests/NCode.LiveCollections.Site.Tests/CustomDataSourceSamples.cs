@@ -37,14 +37,20 @@ public sealed class CustomDataSourceSamples
         public void Replace(IEnumerable<string> items)
         {
             // Store the new items first, so a callback that runs on the signal reads them.
-            Volatile.Write(ref _items, items.ToArray());
+            var snapshot = items.ToArray();
+            Volatile.Write(ref _items, snapshot);
 
-            var previous = Interlocked.Exchange(ref _changes, new CancellationTokenSource());
+            var next = new CancellationTokenSource();
+            var previous = Interlocked.Exchange(ref _changes, next);
             previous.Cancel();
             previous.Dispose();
         }
 
-        public IChangeToken GetChangeToken() => new CancellationChangeToken(Volatile.Read(ref _changes).Token);
+        public IChangeToken GetChangeToken()
+        {
+            var source = Volatile.Read(ref _changes);
+            return new CancellationChangeToken(source.Token);
+        }
 
         public void Dispose() => _changes.Dispose();
     }
