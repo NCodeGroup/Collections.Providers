@@ -17,6 +17,7 @@
 #endregion
 
 using System.Collections.ObjectModel;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
@@ -33,6 +34,14 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
 
         Assert.NotNull(factory);
+    }
+
+    [Fact]
+    public void Constructor_WhenTimeProviderIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new DefaultCollectionDataSourceFactory(null!));
+
+        Assert.Equal("timeProvider", exception.ParamName);
     }
 
     #endregion
@@ -530,25 +539,26 @@ public class DefaultCollectionDataSourceFactoryTests
     [Fact]
     public async Task CreatePeriodicPolling_WithState_PassesStateToRefreshDelegate()
     {
-        var factory = new DefaultCollectionDataSourceFactory();
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var factory = new DefaultCollectionDataSourceFactory(time);
         const string expectedState = "test-state";
-        string? receivedState = null;
+        var received = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         string[] initialCollection = ["item1"];
 
         await using var result = factory.CreatePeriodicPolling(
             state: expectedState,
             initialCollection: initialCollection,
-            refreshInterval: TimeSpan.FromMilliseconds(50),
+            refreshInterval: TimeSpan.FromMinutes(1),
             refreshCollectionAsync: (state, _, _) =>
             {
-                receivedState = state;
+                received.TrySetResult(state);
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>());
             }
         );
 
-        await Task.Delay(100);
+        time.Advance(TimeSpan.FromMinutes(1));
 
-        Assert.Equal(expectedState, receivedState);
+        Assert.Equal(expectedState, await received.Task.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]
@@ -588,25 +598,22 @@ public class DefaultCollectionDataSourceFactoryTests
     [Fact]
     public async Task CreatePeriodicPolling_RefreshUpdatesCollection()
     {
-        var factory = new DefaultCollectionDataSourceFactory();
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var factory = new DefaultCollectionDataSourceFactory(time);
         string[] initialCollection = ["item1"];
         string[] updatedCollection = ["item1", "item2", "item3"];
-        var refreshCount = 0;
 
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
-            refreshInterval: TimeSpan.FromMilliseconds(50),
-            refreshCollectionAsync: (_, _, _) =>
-            {
-                refreshCount++;
-                return refreshCount == 1
-                    ? ValueTask.FromResult(RefreshCollectionResultFactory.Changed(updatedCollection))
-                    : ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>());
-            }
+            refreshInterval: TimeSpan.FromMinutes(1),
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed(updatedCollection))
         );
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = result.GetChangeToken().RegisterChangeCallback(_ => changed.TrySetResult(), null);
 
-        await Task.Delay(150);
+        time.Advance(TimeSpan.FromMinutes(1));
+        await changed.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal(updatedCollection, result.Collection);
     }
@@ -614,34 +621,26 @@ public class DefaultCollectionDataSourceFactoryTests
     [Fact]
     public async Task CreatePeriodicPolling_WithCustomExceptionHandler_HandlesExceptions()
     {
-        var factory = new DefaultCollectionDataSourceFactory();
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var factory = new DefaultCollectionDataSourceFactory(time);
         string[] initialCollection = ["item1"];
-        var exceptionHandled = false;
-        var refreshCount = 0;
+        var exceptionHandled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
-            refreshInterval: TimeSpan.FromMilliseconds(50),
-            refreshCollectionAsync: (_, _, _) =>
-            {
-                refreshCount++;
-                if (refreshCount == 1)
-                {
-                    throw new InvalidOperationException("Test exception");
-                }
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<string>());
-            },
+            refreshInterval: TimeSpan.FromMinutes(1),
+            refreshCollectionAsync: (_, _, _) => throw new InvalidOperationException("Test exception"),
             handleExceptionAsync: (_, _) =>
             {
-                exceptionHandled = true;
+                exceptionHandled.TrySetResult();
                 return ValueTask.CompletedTask;
             }
         );
 
-        await Task.Delay(150);
+        time.Advance(TimeSpan.FromMinutes(1));
 
-        Assert.True(exceptionHandled);
+        await exceptionHandled.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     #endregion
