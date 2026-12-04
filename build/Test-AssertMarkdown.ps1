@@ -11,8 +11,10 @@
     fails once the snippet's code changes and leaves README.md as it was, and fails for a snippet no source file
     defines. The same cases hold for a README.md with CRLF line endings, and the check fails for an empty root and for a
     root whose Markdown files hold no snippet marker, naming the root, and for a snippet line that sits inside a code
-    fence, inside a longer fence after a shorter backtick run, or inside a fence that never closes. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
-    exits 1. Deletes the fixture either way.
+    fence, inside a longer fence after a shorter backtick run, inside a fence that never closes, inside a tilde fence,
+    or after a fence line with text after its run, which closes no fence. A snippet line after a backtick run whose
+    info string holds a backtick, which opens no fence, counts as a marker. Prints "Test-AssertMarkdown: PASSED" and
+    exits 0 when every case holds, else names each failed case and exits 1. Deletes the fixture either way.
 
 .EXAMPLE
     ./build/Test-AssertMarkdown.ps1
@@ -110,6 +112,30 @@ try {
     $result = Invoke-Assert @() -Root $openFence
     if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
         $failures += "An unclosed fence runs to the end of the file: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $tildeFence = Join-Path $fixture 'tilde-fence'
+    New-Item -ItemType Directory -Path $tildeFence | Out-Null
+    Set-Content -LiteralPath (Join-Path $tildeFence 'README.md') -Value "# Tilde`n`n~~~md`nsnippet: Sample`n~~~`n" -NoNewline
+    $result = Invoke-Assert @() -Root $tildeFence
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
+        $failures += "A snippet line inside a tilde fence is no marker: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $textCloser = Join-Path $fixture 'text-closer'
+    New-Item -ItemType Directory -Path $textCloser | Out-Null
+    Set-Content -LiteralPath (Join-Path $textCloser 'README.md') -Value "# Text`n`n${three}md`n${three} x`nsnippet: Sample`n" -NoNewline
+    $result = Invoke-Assert @() -Root $textCloser
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
+        $failures += "A fence line with text after its run closes no fence: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $inlineRun = Join-Path $fixture 'inline-run'
+    New-Item -ItemType Directory -Path $inlineRun | Out-Null
+    Set-Content -LiteralPath (Join-Path $inlineRun 'README.md') -Value "# Inline`n`n${three}a``b`nsnippet: Sample`n" -NoNewline
+    $result = Invoke-Assert @() -Root $inlineRun
+    if ($result.Output.Contains('no snippet marker')) {
+        $failures += "A backtick run whose info string holds a backtick opens no fence: exit $($result.ExitCode)`n$($result.Output)"
     }
 }
 finally { Remove-Item -LiteralPath $fixture -Recurse -Force }
