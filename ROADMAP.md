@@ -1,22 +1,22 @@
 # Roadmap
 
-What NCode.Collections.Providers intends to do over the next year. Open issues hold the detail and the current state; this page
+What NCode.LiveCollections intends to do over the next year. Open issues hold the detail and the current state; this page
 is the direction. It is reviewed at least once a year and when a release changes it.
 
 ## Scope
 
-NCode.Collections.Providers covers what [README.md](README.md) describes. A feature outside that starts as an issue, where the
+NCode.LiveCollections covers what [README.md](README.md) describes. A feature outside that starts as an issue, where the
 maintainers say whether it fits.
 
 ## Next Twelve Months
 
 - **Supported .NET only.** Drop the target framework of the older LTS, which is past its end of support, so every
   target is an LTS release Microsoft supports
-  ([#31](https://github.com/NCodeGroup/Collections.Providers/issues/31)), and move to each new LTS before the one it
+  ([#31](https://github.com/NCodeGroup/LiveCollections/issues/31)), and move to each new LTS before the one it
   replaces reaches its end of support
   ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 - **Decisions left from the template upgrade.** Settle the decisions
-  [#24](https://github.com/NCodeGroup/Collections.Providers/issues/24) lists, among them how the packages reach
+  [#24](https://github.com/NCodeGroup/LiveCollections/issues/24) lists, among them how the packages reach
   nuget.org.
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)), with each new
@@ -25,7 +25,7 @@ maintainers say whether it fits.
   Scorecard score where the repository controls it
   ([ADR-0020](docs/decisions/project-template/0020-github-projects-are-scored-by-openssf-scorecard.md)).
 - **OpenSSF Best Practices.** Register the project and earn the passing level
-  ([#36](https://github.com/NCodeGroup/Collections.Providers/issues/36)), then reach silver, which needs a second owner
+  ([#36](https://github.com/NCodeGroup/LiveCollections/issues/36)), then reach silver, which needs a second owner
   for continuity ([GOVERNANCE.md](GOVERNANCE.md#continuity), [docs/best-practices-badge.md](docs/best-practices-badge.md)).
 
 ## Not Planned

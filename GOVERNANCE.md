@@ -1,6 +1,6 @@
 # Governance
 
-NCode.Collections.Providers belongs to NCode Group, under `Apache-2.0`. This page says who does
+NCode.LiveCollections belongs to NCode Group, under `Apache-2.0`. This page says who does
 what and how decisions are made.
 
 ## Roles

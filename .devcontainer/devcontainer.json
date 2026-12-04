@@ -1,5 +1,5 @@
 {
-  "name": "NCode.Collections.Providers",
+  "name": "NCode.LiveCollections",
   "build": {
     "dockerfile": "Dockerfile"
   },
