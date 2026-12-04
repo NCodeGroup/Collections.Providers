@@ -1,8 +1,8 @@
 # OpenSSF Best Practices Badge
 
-A maintainer registers NCode.LiveCollections at [bestpractices.dev](https://www.bestpractices.dev) and answers the criteria
-there, which is the source of truth; this page doesn't copy the answers. It maps the criteria that need a document to
-the evidence this repository holds, so registering is answering, not researching.
+NCode.LiveCollections is registered at [bestpractices.dev](https://www.bestpractices.dev/projects/17486) as project
+17486, and a maintainer answers the criteria there, which is the source of truth; this page doesn't copy the answers.
+It maps the criteria that need a document to the evidence this repository holds, so answering them needs no research.
 [best-practices-criteria.md](best-practices-criteria.md), which the template keeps current, maps every criterion of the
 three levels to the answer to expect and its evidence, and holds the prompt that registers the project.
 
@@ -62,9 +62,9 @@ Gold needs silver first, and isn't earned while these are Unmet:
 - `bus_factor` (silver SHOULD, gold MUST): a bus factor of 2 or more, which the same second owner gives.
 - `two_person_review` (gold MUST): a second maintainer.
 - `contributors_unassociated` (gold MUST): two significant contributors from different organizations.
-- `secure_2FA` (gold SHOULD): the GitHub organization allows secure two-factor methods only, which only an owner can
-  set and confirm. `require_2FA` (gold MUST) is met: the organization requires two-factor authentication (checked
-  2026-11-29).
+- `require_2FA` (gold MUST) and `secure_2FA` (gold SHOULD): the GitHub organization requires two-factor
+  authentication and allows secure methods only, which only an owner can set and confirm; the site's answers stay
+  Unmet until an owner does.
 - `security_review` (gold MUST): a security review in the last five years, recorded in
   [assurance-case.md](assurance-case.md#security-reviews).
 - `dco` (silver SHOULD): unmet by choice. The project asks for `Signed-off-by` only once its `contributions` answer is
