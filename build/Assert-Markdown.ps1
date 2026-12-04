@@ -42,6 +42,30 @@ function Get-Text([byte[]]$Bytes) {
     [Text.Encoding]::UTF8.GetString($Bytes) -replace "`r`n", "`n"
 }
 
+function Remove-CodeFence([string]$Text) {
+    $kept = [Collections.Generic.List[string]]::new()
+    $character = $null
+    $length = 0
+    foreach ($line in $Text -split "`n") {
+        if ($null -eq $character) {
+            if ($line -match '^ {0,3}(`{3,}|~{3,})(.*)$') {
+                $run = $Matches[1]
+                $rest = $Matches[2]
+                if (-not ($run[0] -eq '`' -and $rest.Contains('`'))) {
+                    $character = [string]$run[0]
+                    $length = $run.Length
+                    continue
+                }
+            }
+            $kept.Add($line)
+        }
+        elseif ($line -match "^ {0,3}($([regex]::Escape($character)){$length,})[ \t]*$") {
+            $character = $null
+        }
+    }
+    $kept -join "`n"
+}
+
 $files = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Filter '*.md' |
     Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(\.git|\.claude|artifacts|bin|obj|node_modules)[\\/]' })
 $before = @{}
@@ -53,7 +77,7 @@ if ($files.Count -eq 0) {
 }
 $hasMarker = $false
 foreach ($file in $files) {
-    $text = (Get-Text $before[$file.FullName]) -replace '(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\r\n]*$', ''
+    $text = Remove-CodeFence (Get-Text $before[$file.FullName])
     if ($text -match '(?m)^[ \t]*(<!-- )?snippet:[ \t]+\S') { $hasMarker = $true; break }
 }
 if (-not $hasMarker) {

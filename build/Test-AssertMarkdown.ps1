@@ -11,7 +11,7 @@
     fails once the snippet's code changes and leaves README.md as it was, and fails for a snippet no source file
     defines. The same cases hold for a README.md with CRLF line endings, and the check fails for an empty root and for a
     root whose Markdown files hold no snippet marker, naming the root, and for a snippet line that sits inside a code
-    fence. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
+    fence, inside a longer fence after a shorter backtick run, or inside a fence that never closes. Prints "Test-AssertMarkdown: PASSED" and exits 0 when every case holds, else names each failed case and
     exits 1. Deletes the fixture either way.
 
 .EXAMPLE
@@ -92,6 +92,24 @@ try {
     $result = Invoke-Assert @() -Root $fenced
     if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
         $failures += "A snippet line inside a code fence is no marker: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $three = '`' * 3
+    $four = '`' * 4
+    $longFence = Join-Path $fixture 'long-fence'
+    New-Item -ItemType Directory -Path $longFence | Out-Null
+    Set-Content -LiteralPath (Join-Path $longFence 'README.md') -Value "# Long`n`n${four}md`n${three}`nsnippet: Sample`n${four}`n" -NoNewline
+    $result = Invoke-Assert @() -Root $longFence
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
+        $failures += "A longer fence isn't closed by a shorter run: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $openFence = Join-Path $fixture 'open-fence'
+    New-Item -ItemType Directory -Path $openFence | Out-Null
+    Set-Content -LiteralPath (Join-Path $openFence 'README.md') -Value "# Open`n`n${three}md`nsnippet: Sample`n" -NoNewline
+    $result = Invoke-Assert @() -Root $openFence
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('no snippet marker')) {
+        $failures += "An unclosed fence runs to the end of the file: exit $($result.ExitCode)`n$($result.Output)"
     }
 }
 finally { Remove-Item -LiteralPath $fixture -Recurse -Force }
