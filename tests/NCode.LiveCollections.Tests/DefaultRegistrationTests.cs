@@ -24,6 +24,8 @@ namespace NCode.LiveCollections.Tests;
 
 public class DefaultRegistrationTests
 {
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
+
     #region AddLiveCollections Tests
 
     [Fact]
@@ -33,7 +35,9 @@ public class DefaultRegistrationTests
         services.AddLiveCollections();
         await using var provider = services.BuildServiceProvider();
 
-        Assert.Same(TimeProvider.System, provider.GetRequiredService<TimeProvider>());
+        var resolved = provider.GetRequiredService<TimeProvider>();
+
+        Assert.Same(TimeProvider.System, resolved);
     }
 
     [Fact]
@@ -45,7 +49,9 @@ public class DefaultRegistrationTests
         services.AddLiveCollections();
         await using var provider = services.BuildServiceProvider();
 
-        Assert.Same(time, provider.GetRequiredService<TimeProvider>());
+        var resolved = provider.GetRequiredService<TimeProvider>();
+
+        Assert.Same(time, resolved);
     }
 
     [Fact]
@@ -58,11 +64,12 @@ public class DefaultRegistrationTests
         await using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<ICollectionDataSourceFactory>();
         using var refreshed = new SemaphoreSlim(0);
+        var refreshInterval = TimeSpan.FromHours(1);
 
         await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: [],
-            refreshInterval: TimeSpan.FromHours(1),
+            refreshInterval: refreshInterval,
             refreshCollectionAsync: (_, _, _) =>
             {
                 refreshed.Release();
@@ -70,9 +77,11 @@ public class DefaultRegistrationTests
             }
         );
 
-        time.Advance(TimeSpan.FromHours(1));
+        time.Advance(refreshInterval);
 
-        Assert.True(await refreshed.WaitAsync(TimeSpan.FromSeconds(5)));
+        var signaled = await refreshed.WaitAsync(Deadline);
+
+        Assert.True(signaled);
     }
 
     #endregion

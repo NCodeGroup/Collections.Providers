@@ -235,9 +235,11 @@ public class PeriodicPollingCollectionDataSourceTests
             timeProvider: time);
 
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
 
         Assert.Equal([1, 2, 3], dataSource.Collection);
     }
@@ -314,11 +316,14 @@ public class PeriodicPollingCollectionDataSourceTests
             timeProvider: time);
 
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
 
         Assert.Equal(3, refreshCount);
     }
@@ -378,9 +383,11 @@ public class PeriodicPollingCollectionDataSourceTests
         var token = dataSource.GetChangeToken();
 
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
 
         Assert.False(token.HasChanged);
     }
@@ -474,11 +481,14 @@ public class PeriodicPollingCollectionDataSourceTests
             time);
 
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
 
         Assert.Equal(3, refreshCount);
     }
@@ -532,7 +542,8 @@ public class PeriodicPollingCollectionDataSourceTests
         await dataSource.PollingTask.WaitAsync(Deadline);
         time.Advance(RefreshInterval);
 
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var count = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, count);
 
         await dataSource.DisposeAsync();
     }
@@ -561,11 +572,13 @@ public class PeriodicPollingCollectionDataSourceTests
             timeProvider: time);
 
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
         await dataSource.DisposeAsync();
         time.Advance(RefreshInterval);
 
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var count = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, count);
     }
 
     [Fact]

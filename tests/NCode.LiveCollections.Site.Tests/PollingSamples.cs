@@ -81,8 +81,9 @@ public sealed class PollingSamples
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = ChangeToken.OnChange(dataSource.GetChangeToken, () => changed.TrySetResult());
 
+        var timeout = TimeSpan.FromSeconds(5);
         time.Advance(refreshInterval);
-        await changed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await changed.Task.WaitAsync(timeout);
         // end-snippet
 
         Assert.Equal(["ada"], dataSource.Collection);
