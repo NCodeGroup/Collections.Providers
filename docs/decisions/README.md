@@ -60,10 +60,13 @@ override in `AGENTS.md`.
 
 ## Index
 
-This project has no decision records of its own yet. Records are numbered from 1000.
-
 One row per record of NCode.Collections.Providers's own, numbered from 1000; an empty table means it has none. The template's
 records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
+| [ADR-1000](1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md) | Each release is tagged and published through `release: tag+release` as its pull request merges | Accepted |
+| [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md) | Packages reach nuget.org through the template's `publish.yml` and trusted publishing; `main.yml` and its API key go | Accepted |
+| [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md) | 2.0.0 drops the older LTS's target framework, renames the polling delegates to `HandleExceptionCallback` and `RefreshCollectionCallback`, and carries assembly version 2.0.0.0 | Accepted |
+| [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md) | Narrative guides built by the NCodeGroup/docs toolchain are served from GitHub Pages at collections-providers.ncode.io | Accepted |
+| [ADR-1004](1004-the-ncode-review-pin-bump-keeps-its-auto-merge-exception.md) | Dependabot's NCode Review pin bump keeps its auto-merge exception to "a person merges every pull request" | Accepted |
