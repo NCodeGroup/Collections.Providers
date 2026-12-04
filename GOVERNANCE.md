@@ -9,7 +9,7 @@ what and how decisions are made.
 | --- | --- | --- |
 | Maintainer | [@polewskm](https://github.com/polewskm) | Sets direction, triages issues, reviews and merges pull requests, answers vulnerability reports, owns the repository's settings and the nuget.org packages |
 | Contributor | Anyone | Opens issues, and a pull request a maintainer asked for on its issue, under [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) |
-| Automation | `ncode-review[bot]`, `ncode-review-approver[bot]`, Dependabot, GitHub Actions | Reviews and approves a clean pull request, as `ncode-review-approver[bot]` where NCode Review's approver is set up, whose approval meets the ruleset's required approval ([ADR-0036](docs/decisions/project-template/0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)), proposes dependency updates, runs CI, tags and publishes releases where `AGENTS.md`'s Landing section sets `release: tag+release`; never merges a pull request except the pin bump `code-review-auto-merge.yml` merges once the required checks pass and, where the ruleset requires an approval, it is approved: by `ncode-review-approver[bot]` after a clean review where NCode Review's approver is set up ([ADR-0041](docs/decisions/project-template/0041-ncode-review-reviews-and-approves-dependabots-pull-requests.md)), else by a maintainer |
+| Automation | `ncode-review[bot]`, `ncode-review-approver[bot]`, Dependabot, GitHub Actions | Reviews and approves a clean pull request, as `ncode-review-approver[bot]` where NCode Review's approver is set up, whose approval meets the ruleset's required approval ([ADR-0036](docs/decisions/project-template/0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)), proposes dependency updates, runs CI, tags and publishes releases; never merges a pull request except the pin bump `code-review-auto-merge.yml` merges once the required checks pass and, where the ruleset requires an approval, it is approved: by `ncode-review-approver[bot]` after a clean review where NCode Review's approver is set up ([ADR-0041](docs/decisions/project-template/0041-ncode-review-reviews-and-approves-dependabots-pull-requests.md)), else by a maintainer |
 
 Only a maintainer has write access. A contributor who keeps contributing reviewed, merged work can be invited to become
 a maintainer; the existing maintainers decide, and the change is recorded in this file.
@@ -26,17 +26,20 @@ Everyone with write access submits only work they have the right to submit under
 
 ## Releases
 
-Versions follow Semantic Versioning. Releases are tagged when `AGENTS.md`'s Landing section sets `release: tag`, and published too with
-`tag+release`, as
+Versions follow Semantic Versioning. Each release is tagged and published as its pull request merges, as
 [ADR-0016](docs/decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
-records. The project's own workflow, `.github/workflows/main.yml`, publishes the packages to nuget.org. [SECURITY.md](SECURITY.md) says how to verify a package.
+and [ADR-1000](docs/decisions/1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md) record.
+Packages reach nuget.org from a release tag whose commit the default branch holds, through `.github/workflows/publish.yml`
+and the `nuget` environment, which takes release tags only and waits for no approval
+([ADR-1001](docs/decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)).
+[SECURITY.md](SECURITY.md) says how to verify a package.
 
 ## Continuity
 
 The repository, its issues, decision records, build, release automation and documentation are all in the
 GitHub organization that owns it, so anyone given access can carry
 on with no knowledge held elsewhere. The organization's owners can administer every repository it holds, so they can step in
-when the repository's maintainers can't. nuget.org publishing runs in `.github/workflows/main.yml`: hand over whatever credential it uses with the repository.
+when the repository's maintainers can't. nuget.org publishing uses trusted publishing, with no stored API key to hand over.
 
 Owners as of 2026-11-29, from GitHub's organization and repository settings and the packages' nuget.org pages:
 [@polewskm](https://github.com/polewskm), the one owner of the NCodeGroup organization and the one admin of this
