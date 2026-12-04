@@ -25,7 +25,7 @@ From 2.0.0 the library is NCode.LiveCollections.
    describes raises it after each release.
 7. Once 2.0.0 is published, both old IDs are deprecated on nuget.org as legacy, each naming its `NCode.LiveCollections` counterpart as the alternate package.
 8. The documentation site is served at `https://livecollections.ncode.io/`, the host
-   [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md)'s rule gives for the new package
+   [ADR-1013](1013-the-documentation-site-is-served-at-livecollections-ncode-io.md)'s rule gives for the new package
    ID, and its `site.url` is `https://livecollections.ncode.io`.
 
 ## Options considered
