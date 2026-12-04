@@ -543,7 +543,7 @@ public class ObservableCollectionDataSourceTests
     #region Edge Cases
 
     [Fact]
-    public async Task ChangeNotification_DoesNotFire_WhenDisposed()
+    public void ChangeNotification_DoesNotFire_WhenDisposed()
     {
         var observableCollection = new ObservableCollection<int>([1, 2, 3]);
         var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
@@ -555,7 +555,6 @@ public class ObservableCollectionDataSourceTests
         dataSource.Dispose();
 
         observableCollection.Add(4);
-        await Task.Delay(50);
 
         Assert.False(callbackFired);
     }

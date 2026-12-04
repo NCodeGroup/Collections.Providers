@@ -42,9 +42,9 @@ namespace NCode.LiveCollections.DataSources;
 /// </typeparam>
 /// <remarks>
 /// <para>
-/// This data source uses a <see cref="PeriodicTimer"/> to periodically invoke a refresh delegate
-/// that fetches updated data from an external source. If the refresh indicates changes occurred,
-/// the collection is updated and the change token is signaled.
+/// This data source uses a <see cref="PeriodicTimer"/>, created on the constructor's <see cref="TimeProvider"/>,
+/// to periodically invoke a refresh delegate that fetches updated data from an external source. If the
+/// refresh indicates changes occurred, the collection is updated and the change token is signaled.
 /// </para>
 /// <para>
 /// The timer ticks on a fixed period, and refreshes run one after another and never overlap.
@@ -81,6 +81,12 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private CancellationTokenSource PeriodicCancellationSource { get; } = new();
     private PeriodicTimer PeriodicTimer { get; }
     private Task PeriodicTimerTask { get; }
+
+    /// <summary>
+    /// Gets the polling loop, which completes once polling ends. It exists for tests, which await it to prove
+    /// that polling ended; nothing in the library reads it.
+    /// </summary>
+    internal Task PollingTask => PeriodicTimerTask;
 
     /// <inheritdoc />
     /// <remarks>
@@ -130,6 +136,11 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// which stops the periodic polling. A handler that throws also stops it. Provide a handler
     /// that returns to log errors and continue polling.
     /// </param>
+    /// <param name="timeProvider">
+    /// The clock the polling timer ticks on. If not provided (or set to <c>null</c>),
+    /// <see cref="TimeProvider.System"/> is used. Pass a fake clock, such as <c>FakeTimeProvider</c>,
+    /// to fire ticks from a test.
+    /// </param>
     /// <remarks>
     /// <para>
     /// The polling timer starts immediately upon construction. The first refresh occurs after
@@ -141,7 +152,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
         RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
-        HandleExceptionCallback? handleExceptionAsync = null
+        HandleExceptionCallback? handleExceptionAsync = null,
+        TimeProvider? timeProvider = null
     )
     {
         State = state;
@@ -149,7 +161,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         RefreshCollectionAsync = refreshCollectionAsync;
         HandleExceptionAsync = handleExceptionAsync ?? DefaultHandleExceptionAsync;
 
-        PeriodicTimer = new PeriodicTimer(refreshInterval);
+        PeriodicTimer = new PeriodicTimer(refreshInterval, timeProvider ?? TimeProvider.System);
         PeriodicTimerTask = Task.Run(async () => await PeriodicTimerAsync());
     }
 
