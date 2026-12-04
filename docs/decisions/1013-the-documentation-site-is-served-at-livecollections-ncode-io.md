@@ -38,7 +38,9 @@ default branch.
 - The DNS record `livecollections.ncode.io CNAME ncodegroup.github.io` and the Pages custom domain, with HTTPS
   enforced, are a maintainer's one-time setup.
 - `README.md` links the site by its absolute URL.
-- Records and workflows cite this record for the site's address.
+- Records and workflows cite this record for the site's address, such as `.github/workflows/docs.yml` and
+  [ADR-1012](1012-the-documentation-sites-samples-are-tests-and-its-api-map-is-checked-against-the-public-api.md),
+  whose site checks run on the pages served there.
 
 ## References
 
