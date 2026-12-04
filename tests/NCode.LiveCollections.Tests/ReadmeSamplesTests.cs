@@ -29,7 +29,7 @@ public class ReadmeSamplesTests
     #region QuickStart Tests
 
     [Fact]
-    public async Task QuickStart_BuildsTheCollectionFromTheStaticDataSource()
+    public async Task QuickStart_WhenDataSourceIsStatic_BuildsTheCollection()
     {
         var services = new ServiceCollection();
 
@@ -62,7 +62,7 @@ public class ReadmeSamplesTests
     #region RegisterServices Tests
 
     [Fact]
-    public async Task RegisterServices_RegistersTheFactories()
+    public async Task RegisterServices_WhenAddLiveCollectionsIsCalled_RegistersSingletonFactories()
     {
         var services = new ServiceCollection();
 
@@ -71,8 +71,15 @@ public class ReadmeSamplesTests
         // end-snippet
 
         await using var serviceProvider = services.BuildServiceProvider();
-        Assert.IsType<DefaultCollectionDataSourceFactory>(serviceProvider.GetRequiredService<ICollectionDataSourceFactory>());
-        Assert.IsType<DefaultCollectionProviderFactory>(serviceProvider.GetRequiredService<ICollectionProviderFactory>());
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+        var secondDataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var secondProviderFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        Assert.IsType<DefaultCollectionDataSourceFactory>(dataSourceFactory);
+        Assert.IsType<DefaultCollectionProviderFactory>(providerFactory);
+        Assert.Same(dataSourceFactory, secondDataSourceFactory);
+        Assert.Same(providerFactory, secondProviderFactory);
     }
 
     #endregion
@@ -80,7 +87,7 @@ public class ReadmeSamplesTests
     #region CreateStatic Tests
 
     [Fact]
-    public async Task CreateStatic_HoldsTheGivenItems()
+    public async Task CreateStatic_WhenGivenItems_HoldsThem()
     {
         await using var serviceProvider = new ServiceCollection().AddLiveCollections().BuildServiceProvider();
 
@@ -119,16 +126,18 @@ public class ReadmeSamplesTests
     #region CreatePeriodicPolling Tests
 
     [Fact]
-    public async Task CreatePeriodicPolling_StartsWithTheInitialCollection()
+    public async Task CreatePeriodicPolling_WhenStarted_HoldsTheInitialCollection()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         using var httpClient = new HttpClient();
 
         // begin-snippet: CreatePeriodicPollingDataSource
+        IReadOnlyCollection<User> initialCollection = [];
+        var refreshInterval = TimeSpan.FromMinutes(5);
         await using var dataSource = factory.CreatePeriodicPolling(
             state: httpClient,
-            initialCollection: Array.Empty<User>(),
-            refreshInterval: TimeSpan.FromMinutes(5),
+            initialCollection: initialCollection,
+            refreshInterval: refreshInterval,
             refreshCollectionAsync: async (client, current, ct) =>
             {
                 var users = await client.GetFromJsonAsync<List<User>>("/api/users", ct);
@@ -152,20 +161,23 @@ public class ReadmeSamplesTests
     #region CreateCollectionProvider Tests
 
     [Fact]
-    public async Task CreateCollectionProvider_AggregatesTheRegisteredDataSources()
+    public async Task CreateCollectionProvider_WhenDataSourcesAreRegistered_AggregatesThem()
     {
         var factory = new DefaultCollectionDataSourceFactory();
+        var adaDataSource = factory.CreateStatic<User>([new User(1, "Ada")]);
+        var graceDataSource = factory.CreateStatic<User>([new User(2, "Grace")]);
         await using var serviceProvider = new ServiceCollection()
             .AddLiveCollections()
-            .AddSingleton(factory.CreateStatic<User>([new User(1, "Ada")]))
-            .AddSingleton(factory.CreateStatic<User>([new User(2, "Grace")]))
+            .AddSingleton(adaDataSource)
+            .AddSingleton(graceDataSource)
             .BuildServiceProvider();
 
         // begin-snippet: CreateCollectionProvider
         var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+        var dataSources = serviceProvider.GetServices<ICollectionDataSource<User>>();
         await using var provider = providerFactory.Create(
             collectionFactory: items => items.ToList(),
-            dataSources: serviceProvider.GetServices<ICollectionDataSource<User>>()
+            dataSources: dataSources
         );
 
         // Access the aggregated collection
@@ -187,7 +199,7 @@ public class ReadmeSamplesTests
     #region ImplementDataSource Tests
 
     [Fact]
-    public void ImplementDataSource_ReturnsItsItems()
+    public void ImplementDataSource_WhenCreated_ReturnsItsItems()
     {
         using var dataSource = new MyDataSource();
 
@@ -197,7 +209,7 @@ public class ReadmeSamplesTests
 
     #endregion
 
-    public sealed record User(int Id, string Name);
+    private sealed record User(int Id, string Name);
 }
 
 // begin-snippet: ImplementDataSource

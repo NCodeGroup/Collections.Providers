@@ -130,10 +130,12 @@ observableCollection.Add("new item");
 
 <!-- snippet: CreatePeriodicPollingDataSource -->
 ```cs
+IReadOnlyCollection<User> initialCollection = [];
+var refreshInterval = TimeSpan.FromMinutes(5);
 await using var dataSource = factory.CreatePeriodicPolling(
     state: httpClient,
-    initialCollection: Array.Empty<User>(),
-    refreshInterval: TimeSpan.FromMinutes(5),
+    initialCollection: initialCollection,
+    refreshInterval: refreshInterval,
     refreshCollectionAsync: async (client, current, ct) =>
     {
         var users = await client.GetFromJsonAsync<List<User>>("/api/users", ct);
@@ -155,9 +157,10 @@ await using var dataSource = factory.CreatePeriodicPolling(
 <!-- snippet: CreateCollectionProvider -->
 ```cs
 var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+var dataSources = serviceProvider.GetServices<ICollectionDataSource<User>>();
 await using var provider = providerFactory.Create(
     collectionFactory: items => items.ToList(),
-    dataSources: serviceProvider.GetServices<ICollectionDataSource<User>>()
+    dataSources: dataSources
 );
 
 // Access the aggregated collection
