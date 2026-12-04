@@ -1,0 +1,55 @@
+---
+title: Poll a remote source
+description: Poll a source that offers nothing to subscribe to, report each refresh as changed or unchanged, and keep polling through failures.
+sidebar:
+  order: 3
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A REST API or a database has no change token to subscribe to, so a polling source asks on a timer and signals when the answer differs. How the timer, the refresh and failures behave is on [periodic polling](/concepts/periodic-polling/).
+
+## Create the polling source
+
+Give the factory the `state` your refresh needs, such as an API client, the collection to serve until the first refresh, the interval and the refresh callback. The first refresh follows the first tick, so the initial collection is what readers see until then. Dispose the source when you are done with it.
+
+```cs snippet=PollRemoteSource
+```
+
+The sample serves an empty collection and asks a `UserDirectory`, a stand-in for a remote service, on each tick. Use an interval that suits the remote service.
+
+## Report changed or unchanged
+
+The refresh callback gets the `state`, the collection last stored and a cancellation token, and it returns a result. `Unchanged<string>()` keeps the collection and signals nothing. `Changed(users)` stores the new collection and signals, so a provider over the source rebuilds.
+
+The source never compares the new collection with the old one. The sample returns `Unchanged` when the answer is `null` or equal to `current`, and your code decides what equal means, such as an ETag or a version.
+
+## Handle failures
+
+An exception from the refresh goes to the handler, which here writes the message to `Console.Error`. A handler that returns keeps the collection and polling goes on, so the next tick tries again. See [failures](/concepts/periodic-polling/#failures) for what ends polling.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Passing no exception handler.**
+  - *You write* `CreatePeriodicPolling` without `handleExceptionAsync`.
+  - *What happens:* the default rethrows, so the first failure ends polling. Nobody sees an exception or a signal, and the collection stays as last stored.
+  - *Write instead:* pass a handler that logs and returns.
+
+- **Returning Changed with the same items.**
+  - *You write* `Changed(users)` after every refresh, whether or not the data differs.
+  - *What happens:* the source does not compare, so each refresh signals and each signal rebuilds the provider's collection.
+  - *Write instead:* return `Unchanged<TItem>()` when the data is the same.
+
+- **Ignoring the cancellation token.**
+  - *You write* a refresh that calls the remote service without passing the token on.
+  - *What happens:* `DisposeAsync` cancels the token and awaits the polling task, so disposal waits for the refresh to finish.
+  - *Write instead:* pass the token to every call the refresh makes.
+
+- **Not disposing the source.**
+  - *You write* a polling source that nothing disposes.
+  - *What happens:* the timer and the polling task keep running and keep calling the remote service.
+  - *Write instead:* dispose it with `await using`, or let a provider that owns it dispose it, which is the default for a single source.
+
+</Pitfalls>
