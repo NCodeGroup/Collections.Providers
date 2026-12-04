@@ -9,7 +9,9 @@ Some data offers nothing to subscribe to, such as a REST API or a database. A po
 
 ## The timer
 
-The source makes a `PeriodicTimer` in its constructor, and it ticks every `refreshInterval`. The first refresh follows the first tick.
+The source makes a `PeriodicTimer` in its constructor, on the `TimeProvider` it is given, `TimeProvider.System` by default, and it ticks every `refreshInterval`. The first refresh follows the first tick.
+
+`DefaultCollectionDataSourceFactory` passes the `TimeProvider` it was constructed with, and `AddLiveCollections()` registers `TimeProvider.System` unless the container has a `TimeProvider` already, so a `FakeTimeProvider` registered first drives every polling source, as [poll a remote source](/guides/poll-a-remote-source/#test-code-that-polls) shows.
 
 Refreshes run one after another on one thread-pool task and never overlap. A tick that falls during a refresh is kept, so a refresh slower than the interval is followed at once by the next.
 
