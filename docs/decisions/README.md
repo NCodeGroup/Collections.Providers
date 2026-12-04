@@ -51,6 +51,8 @@ deviation.
 - Give a volatile fact (a price, a quota, a limit, a supported version) its source and the date it was read, and mark
   an estimate as an estimate.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
+- Cite every entry under References in the Context, Decision or Consequences, and drop an entry the body doesn't
+  cite.
 
 ## The Template's Decisions
 
