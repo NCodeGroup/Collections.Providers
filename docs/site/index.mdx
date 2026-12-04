@@ -16,7 +16,7 @@ hero:
       variant: secondary
 ---
 
-import { Card, CardGrid } from '@ncodegroup/docs/components';
+import { Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
 
 ```sh
 dotnet add package NCode.LiveCollections
@@ -32,4 +32,17 @@ dotnet add package NCode.LiveCollections
   <Card title="Safe to read." icon="approve-check">
     Reads take no lock and never see a half-built collection.
   </Card>
+</CardGrid>
+
+## Where to go next
+
+<CardGrid>
+  <LinkCard title="Quick start" description="Install the package and watch a collection rebuild." href="/quick-start/" />
+  <LinkCard title="Combine data sources" description="Merge static, observable and polling sources into one provider." href="/guides/combine-data-sources/" />
+  <LinkCard title="React to changes" description="Subscribe to a provider's change token and read the new collection." href="/guides/react-to-changes/" />
+  <LinkCard title="Poll a remote source" description="Refresh a collection from a remote source on a schedule." href="/guides/poll-a-remote-source/" />
+  <LinkCard title="Own and dispose" description="Who disposes a data source, and when." href="/guides/own-and-dispose/" />
+  <LinkCard title="Implement a data source" description="Write your own data source for a provider." href="/guides/implement-a-data-source/" />
+  <LinkCard title="How a provider rebuilds" description="What happens between a change signal and the new collection." href="/concepts/how-a-provider-rebuilds/" />
+  <LinkCard title="API map" description="Every public type and member, in one list." href="/reference/api-map/" />
 </CardGrid>
