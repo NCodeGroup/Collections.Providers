@@ -638,25 +638,26 @@ public class DefaultCollectionDataSourceFactoryTests
         var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
         var factory = new DefaultCollectionDataSourceFactory(time);
         string[] initialCollection = ["item1"];
-        var exceptionHandled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exceptionHandled = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: RefreshInterval,
             refreshCollectionAsync: (_, _, _) => throw new InvalidOperationException("Test exception"),
-            handleExceptionAsync: (_, _) =>
+            handleExceptionAsync: (exception, _) =>
             {
-                exceptionHandled.TrySetResult();
+                exceptionHandled.TrySetResult(exception.SourceException);
                 return ValueTask.CompletedTask;
             }
         );
 
         time.Advance(RefreshInterval);
 
-        await exceptionHandled.Task.WaitAsync(Deadline);
+        var handled = await exceptionHandled.Task.WaitAsync(Deadline);
 
-        Assert.True(exceptionHandled.Task.IsCompletedSuccessfully);
+        var thrown = Assert.IsType<InvalidOperationException>(handled);
+        Assert.Equal("Test exception", thrown.Message);
     }
 
     #endregion

@@ -15,23 +15,30 @@ template's test conventions forbid: such a test is slow and fails when the machi
 
 The polling timer ticks on a `TimeProvider` that the composition root supplies, `TimeProvider.System` by default.
 
-- `PeriodicPollingCollectionDataSource<TItem, TState>` takes an optional trailing `TimeProvider? timeProvider = null`
-  and builds its `PeriodicTimer` on it, through the
+- `PeriodicPollingCollectionDataSource<TItem, TState>`
+  ([PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs))
+  takes an optional trailing `TimeProvider? timeProvider = null` and builds its `PeriodicTimer` on it, through the
   [`PeriodicTimer(TimeSpan, TimeProvider)`](https://learn.microsoft.com/dotnet/api/system.threading.periodictimer.-ctor)
   constructor; `null` means `TimeProvider.System`.
-- `DefaultCollectionDataSourceFactory` has a constructor `DefaultCollectionDataSourceFactory(TimeProvider timeProvider)`
-  beside the parameterless one, which uses `TimeProvider.System`. The constructor rejects `null` with
-  `ArgumentNullException`, and `CreatePeriodicPolling` passes the clock to each source it creates.
-- `AddLiveCollections()` calls `TryAddSingleton(TimeProvider.System)`, so a `TimeProvider` registered first wins, and
-  the container picks the factory's `TimeProvider` constructor.
+- `DefaultCollectionDataSourceFactory`
+  ([DefaultCollectionDataSourceFactory.cs](../../src/NCode.LiveCollections/DefaultCollectionDataSourceFactory.cs)) has a
+  constructor `DefaultCollectionDataSourceFactory(TimeProvider timeProvider)` beside the parameterless one, which uses
+  `TimeProvider.System`. The constructor rejects `null` with `ArgumentNullException`, and `CreatePeriodicPolling` passes
+  the clock to each source it creates.
+- `AddLiveCollections()` ([DefaultRegistration.cs](../../src/NCode.LiveCollections/DefaultRegistration.cs)) calls
+  `TryAddSingleton(TimeProvider.System)`, so a `TimeProvider` registered first wins, and the container picks the
+  factory's `TimeProvider` constructor.
 - `ICollectionDataSourceFactory.CreatePeriodicPolling` keeps its signature: the clock is application-wide.
 - The tick, refresh and failure rules of
   [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md) hold on
   any clock.
 - Tests drive ticks with
-  [`FakeTimeProvider.Advance`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.time.testing.faketimeprovider), one interval per awaited refresh, because two ticks the loop
-  hasn't taken yet collapse into one (`DefaultExceptionHandler_WhenRefreshThrows_EndsPolling`,
-  `AddLiveCollections_WhenTimeProviderIsRegistered_PollingSourcesTickOnIt`).
+  [`FakeTimeProvider.Advance`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.time.testing.faketimeprovider),
+  one interval per awaited refresh, because two ticks the loop hasn't taken yet collapse into one
+  (`DefaultExceptionHandler_WhenRefreshThrows_EndsPolling` in
+  [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs),
+  `AddLiveCollections_WhenTimeProviderIsRegistered_PollingSourcesTickOnIt` in
+  [DefaultRegistrationTests.cs](../../tests/NCode.LiveCollections.Tests/DefaultRegistrationTests.cs)).
 
 ## Options considered
 
