@@ -6,8 +6,6 @@ the evidence this repository holds, so registering is answering, not researching
 [best-practices-criteria.md](best-practices-criteria.md), which the template keeps current, maps every criterion of the
 three levels to the answer to expect and its evidence, and holds the prompt that registers the project.
 
-[//]: # "Maintainers: once registered, name the project's number here and in the badge below, in place of PROJECT_ID."
-
 ## The Badge
 
 ```html
