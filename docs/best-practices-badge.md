@@ -34,11 +34,26 @@ The silver criteria that need a document point to these:
 
 ## Where It Stands
 
-[//]: # "Maintainers: once registered, say which level the site shows and what keeps the next one from being earned, naming the criteria, not a percentage."
+As of 2026-12-04, [bestpractices.dev](https://www.bestpractices.dev/projects/17486) shows the **passing** badge for
+project 17486, with passing at 100%, silver at 98% and gold at 61%
+([projects/17486.json](https://www.bestpractices.dev/projects/17486.json)).
 
-Not registered yet: [#36](https://github.com/NCodeGroup/LiveCollections/issues/36) tracks registering, which needs a
-maintainer signed in at bestpractices.dev. With one maintainer, silver stops below 100%: `access_continuity` is a MUST
-that only a second owner meets.
+Silver isn't earned while these are Unmet:
+
+- `access_continuity` (MUST): a second person who can administer the GitHub organization and the nuget.org packages.
+- `bus_factor` (SHOULD): a bus factor of 2 or more, which the same second person gives.
+- `dco` (SHOULD): unmet by choice while the contribution policy is `curated`.
+
+Gold needs silver first, and isn't earned while these are Unmet:
+
+- `bus_factor`, `two_person_review`, `contributors_unassociated` and `require_2FA` (MUSTs) and `secure_2FA` (SHOULD),
+  which need people: a second maintainer, a significant contributor from another organization, and an owner who
+  confirms the organization's two-factor settings.
+- `security_review` (MUST): no security review is recorded yet ([assurance-case.md](assurance-case.md#security-reviews)).
+- `small_tasks` (MUST): the project takes no outside code yet, so it offers no small tasks for new contributors.
+- `license_per_file` (MUST): the C# source files carry the Apache license header but no `SPDX-License-Identifier` line.
+- `hardened_site` (MUST): the documentation site, <https://livecollections.ncode.io/> on GitHub Pages, sends no
+  hardening headers, and GitHub Pages doesn't let a project set them.
 
 ## Needs a Person
 
