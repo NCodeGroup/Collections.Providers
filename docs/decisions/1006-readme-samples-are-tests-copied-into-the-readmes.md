@@ -6,16 +6,18 @@
 
 ## Context
 
-The C# samples in `README.md` and the package readmes, which nuget.org shows, were written by hand, and two of them
-didn't compile against the API: the polling sample had an `async` handler without `await` and passed a nullable list,
-and the data source sample left its `CancellationTokenSource` undisposed.
+The C# samples in `README.md` and the package readmes, which nuget.org shows, are code a reader copies, and nothing
+checks that they compile or match the code.
 [#50](https://github.com/NCodeGroup/Collections.Providers/issues/50) asks for samples that build.
 
 ## Decision
 
 - Each sample is a passing xUnit test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs`, between
   `// begin-snippet: <Name>` and `// end-snippet`.
-- MarkdownSnippets.Tool, pinned in `.config/dotnet-tools.json`, copies each sample into the readme in place.
+- MarkdownSnippets.Tool, pinned in `.config/dotnet-tools.json`, copies each sample into the readme in place. The
+  manifest sits there, with `"rollForward": false`, because `build/dod.ps1`, CI's cache key and
+  `copilot-setup-steps.yml` look there
+  ([ADR-0148](project-template/0148-csharp-is-formatted-in-the-gate-and-files-carry-the-spdx-header.md)).
   `mdsnippets.json` sets `InPlaceOverwrite`, no header, no snippet links, and excludes `.claude/worktrees` and
   `artifacts`. Its markers are HTML comments, which nuget.org doesn't show
   ([ADR-0061](project-template/0061-a-librarys-package-readmes-and-project-list-are-template-owned-blocks.md)).
