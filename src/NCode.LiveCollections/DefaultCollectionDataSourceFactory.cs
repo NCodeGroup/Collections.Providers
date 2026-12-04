@@ -45,6 +45,27 @@ namespace NCode.LiveCollections;
 [PublicAPI]
 public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
 {
+    private TimeProvider TimeProvider { get; }
+
+    /// <summary>
+    /// Initializes a new instance that creates polling data sources on <see cref="TimeProvider.System"/>.
+    /// </summary>
+    public DefaultCollectionDataSourceFactory() : this(TimeProvider.System)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance that creates polling data sources whose timers tick on <paramref name="timeProvider"/>.
+    /// </summary>
+    /// <param name="timeProvider">The clock the polling timers tick on.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider"/> is <c>null</c>.</exception>
+    public DefaultCollectionDataSourceFactory(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        TimeProvider = timeProvider;
+    }
+
     /// <inheritdoc />
     /// <remarks>
     /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources.
@@ -96,6 +117,7 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// <remarks>
     /// Creates a <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> that periodically
     /// invokes the refresh delegate to fetch updated data. The polling timer starts immediately.
+    /// The source's timer ticks on the <see cref="TimeProvider"/> this factory was constructed with.
     /// </remarks>
     public IAsyncDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
@@ -110,7 +132,8 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
             initialCollection,
             refreshInterval,
             refreshCollectionAsync,
-            handleExceptionAsync
+            handleExceptionAsync,
+            TimeProvider
         );
     }
 }
