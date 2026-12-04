@@ -569,7 +569,7 @@ public class BaseCollectionProviderTests
             .Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously))
             .ToArray();
 
-        var readers = Enumerable.Range(0, readerCount).Select(index => Task.Run(() =>
+        var readers = Enumerable.Range(0, readerCount).Select(index => Task.Factory.StartNew(() =>
         {
             var reads = 0;
 
@@ -590,7 +590,7 @@ public class BaseCollectionProviderTests
             } while (!Volatile.Read(ref stop));
 
             readCounts[index] = reads;
-        })).ToArray();
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
 
         await Task.WhenAll(readySignals.Select(x => x.Task)).WaitAsync(TimeSpan.FromSeconds(30));
 
