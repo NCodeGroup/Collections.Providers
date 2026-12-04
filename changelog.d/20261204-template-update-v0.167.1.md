@@ -1,0 +1,3 @@
+### Changed
+
+- Updated from project-template v0.166.0 to v0.167.1: agent workflow commands and decision records ADR-0088 and ADR-0089; `/run-epic` asks once whether to run one pass or run on autopilot, which `mode:pass` or `mode:autopilot` answers up front ([ADR-0088](docs/decisions/project-template/0088-the-epic-runner-asks-once-whether-to-run-one-pass-or-run-on-autopilot.md)), and a pull request that a renumber or merge step merged the default branch into lands with a merge commit or a squash, never by rebasing ([ADR-0089](docs/decisions/project-template/0089-a-pull-request-holding-a-merge-of-the-default-branch-never-lands-by-rebasing.md)).
