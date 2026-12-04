@@ -3,19 +3,19 @@
   <img src="NCodeGroup.png" alt="NCode Group" width="96" height="96">
 </p>
 
-<h1 align="center">NCode.Collections.Providers</h1>
+<h1 align="center">NCode.LiveCollections</h1>
 
 <p align="center">
-  A .NET library for building dynamic, change-aware collection providers that aggregate multiple data sources with automatic change notifications.
+  A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.
 </p>
 
 <p align="center">
-  <a href="https://www.nuget.org/packages/NCode.Collections.Providers/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.Collections.Providers?logo=nuget"></a>
-  <a href="https://www.nuget.org/packages/NCode.Collections.Providers/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.Collections.Providers?logo=nuget"></a>
-  <a href="https://github.com/NCodeGroup/Collections.Providers/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/Collections.Providers/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://www.nuget.org/packages/NCode.Collections.Providers#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FCollections.Providers%2Fmain%2FNCode.Collections.Providers%2FNCode.Collections.Providers.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
-  <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/Collections.Providers"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Collections.Providers"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Collections.Providers/badge"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.LiveCollections?logo=nuget"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.LiveCollections?logo=nuget"></a>
+  <a href="https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/LiveCollections"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/LiveCollections"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/LiveCollections/badge"></a>
 </p>
 <!-- /template:readme-header -->
 
@@ -160,7 +160,7 @@ The packages target the .NET LTS releases listed in each project file's `TargetF
 ## Project
 
 <!-- template:readme-project -->
-- [Issues](https://github.com/NCodeGroup/Collections.Providers/issues): report a bug or ask for a feature.
+- [Issues](https://github.com/NCodeGroup/LiveCollections/issues): report a bug or ask for a feature.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md) and [ROADMAP.md](ROADMAP.md): how we work together, who decides, and where the project is going.

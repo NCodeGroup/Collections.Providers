@@ -1,7 +1,7 @@
 <!-- template:package-header -->
-# NCode.Collections.Providers
+# NCode.LiveCollections
 
-[![CI](https://github.com/NCodeGroup/Collections.Providers/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Collections.Providers/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FCollections.Providers%2Fmain%2FNCode.Collections.Providers%2FNCode.Collections.Providers.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Collections.Providers#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/Collections.Providers)](https://github.com/NCodeGroup/Collections.Providers/blob/main/LICENSE.txt)
+[![CI](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/LiveCollections)](https://github.com/NCodeGroup/LiveCollections/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
 Default implementations for dynamic, change-aware collection providers: static, observable, composite and periodic polling data sources with automatic change notifications through `IChangeToken`, and dependency injection integration with Microsoft.Extensions.DependencyInjection.

@@ -18,7 +18,7 @@
     <!-- Minimal-API request delegates are generated at compile time; only the Web SDK reads this. -->
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
-    <Product>NCode.Collections.Providers</Product>
+    <Product>NCode.LiveCollections</Product>
     <Authors>NCode Group</Authors>
     <Company>NCode Group</Company>
     <Copyright>Copyright © NCode Group</Copyright>
