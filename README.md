@@ -26,13 +26,13 @@ A collection provider gives consumers one collection built from several data sou
 ## Installation
 
 ```shell
-dotnet add package NCode.Collections.Providers
+dotnet add package NCode.LiveCollections
 ```
 
 Or for abstractions only:
 
 ```shell
-dotnet add package NCode.Collections.Providers.Abstractions
+dotnet add package NCode.LiveCollections.Abstractions
 ```
 
 ## Quick start
@@ -40,7 +40,7 @@ dotnet add package NCode.Collections.Providers.Abstractions
 Register the factories, create a data source and aggregate it in a provider:
 
 ```csharp
-services.AddCollectionProviders();
+services.AddLiveCollections();
 
 var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
 var dataSource = dataSourceFactory.CreateStatic(new[] { "item1", "item2", "item3" });
@@ -56,14 +56,14 @@ var items = provider.Collection;
 
 ## Usage
 
-### Core Abstractions (`NCode.Collections.Providers.Abstractions`)
+### Core Abstractions (`NCode.LiveCollections.Abstractions`)
 
 - **`ICollectionDataSource<T>`** - Interface for data sources that provide a collection of items with change token support
 - **`ICollectionProvider<TItem, TCollection>`** - Interface for providers that aggregate multiple data sources into a unified collection
 - **`ISupportChangeToken`** - Interface for objects that support change notification via `IChangeToken`
 - **`INullChangeToken`** - Marker interface for change tokens that never signal changes
 
-### Data Source Implementations (`NCode.Collections.Providers`)
+### Data Source Implementations (`NCode.LiveCollections`)
 
 - **Static Data Source** - Wraps an immutable collection that never changes
 - **Observable Data Source** - Wraps an `ObservableCollection<T>` with automatic change notifications when items are added, removed, or modified
@@ -84,14 +84,14 @@ var items = provider.Collection;
 
 ### Dependency Injection Integration
 
-- `AddCollectionProviders()` extension method for `IServiceCollection`
+- `AddLiveCollections()` extension method for `IServiceCollection`
 - Singleton registration of factories for optimal performance
 - Support for DI-managed data source lifetimes
 
 ### Register Services
 
 ```csharp
-services.AddCollectionProviders();
+services.AddLiveCollections();
 ```
 
 ### Create a Static Data Source
