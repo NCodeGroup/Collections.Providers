@@ -424,6 +424,7 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task RefreshException_IsPassedToExceptionHandler()
     {
+        var time = CreateTimeProvider();
         var expectedException = new InvalidOperationException("Test exception");
         Exception? receivedException = null;
         var exceptionTcs = new TaskCompletionSource();
@@ -431,16 +432,18 @@ public class PeriodicPollingCollectionDataSourceTests
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) => throw expectedException,
             (exceptionInfo, _) =>
             {
                 receivedException = exceptionInfo.SourceException;
                 exceptionTcs.TrySetResult();
                 return ValueTask.CompletedTask;
-            });
+            },
+            time);
 
-        await exceptionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await exceptionTcs.Task.WaitAsync(Deadline);
 
         Assert.Same(expectedException, receivedException);
     }
@@ -448,54 +451,59 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow()
     {
+        var time = CreateTimeProvider();
         var refreshCount = 0;
-        var postErrorRefreshTcs = new TaskCompletionSource();
+        using var refreshed = new SemaphoreSlim(0);
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 refreshCount++;
+                refreshed.Release();
                 if (refreshCount == 1)
                 {
                     throw new InvalidOperationException("Test exception");
                 }
 
-                if (refreshCount >= 3)
-                {
-                    postErrorRefreshTcs.TrySetResult();
-                }
-
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            (exceptionInfo, _) => ValueTask.CompletedTask);
+            (exceptionInfo, _) => ValueTask.CompletedTask,
+            time);
 
-        await postErrorRefreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
 
-        Assert.True(refreshCount >= 3);
+        Assert.Equal(3, refreshCount);
     }
 
     [Fact]
     public async Task RefreshException_PreservesCollection_WhenExceptionOccurs()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
-        var refreshTcs = new TaskCompletionSource();
+        var handledTcs = new TaskCompletionSource();
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
-            (_, current, _) =>
+            RefreshInterval,
+            (_, current, _) => throw new InvalidOperationException("Test exception"),
+            (exceptionInfo, _) =>
             {
-                refreshTcs.TrySetResult();
-                throw new InvalidOperationException("Test exception");
+                handledTcs.TrySetResult();
+                return ValueTask.CompletedTask;
             },
-            (exceptionInfo, _) => ValueTask.CompletedTask);
+            time);
 
-        await refreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(50);
+        time.Advance(RefreshInterval);
+        await handledTcs.Task.WaitAsync(Deadline);
 
         Assert.Equal([1, 2, 3], dataSource.Collection);
     }
@@ -503,22 +511,26 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task DefaultExceptionHandler_WhenRefreshThrows_EndsPolling()
     {
+        var time = CreateTimeProvider();
         var refreshCount = 0;
         var refreshTcs = new TaskCompletionSource();
 
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 Interlocked.Increment(ref refreshCount);
                 refreshTcs.TrySetResult();
                 throw new InvalidOperationException("Test exception");
-            });
+            },
+            timeProvider: time);
 
-        await refreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(100);
+        time.Advance(RefreshInterval);
+        await refreshTcs.Task.WaitAsync(Deadline);
+        await dataSource.PollingTask.WaitAsync(Deadline);
+        time.Advance(RefreshInterval);
 
         Assert.Equal(1, Volatile.Read(ref refreshCount));
 
@@ -532,24 +544,28 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task DisposeAsync_StopsPeriodicPolling()
     {
+        var time = CreateTimeProvider();
         var refreshCount = 0;
+        using var refreshed = new SemaphoreSlim(0);
 
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 Interlocked.Increment(ref refreshCount);
+                refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await Task.Delay(50);
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
         await dataSource.DisposeAsync();
-        var countAfterDispose = refreshCount;
-        await Task.Delay(100);
+        time.Advance(RefreshInterval);
 
-        Assert.Equal(countAfterDispose, refreshCount);
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
     }
 
     [Fact]
@@ -587,19 +603,20 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task DisposeAsync_CancelsRefreshDelegate()
     {
+        var time = CreateTimeProvider();
         var cancellationReceived = false;
         var refreshStarted = new TaskCompletionSource();
 
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             async (_, current, cancellationToken) =>
             {
                 refreshStarted.TrySetResult();
                 try
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
                 }
                 catch (OperationCanceledException)
                 {
@@ -608,9 +625,11 @@ public class PeriodicPollingCollectionDataSourceTests
                 }
 
                 return RefreshCollectionResultFactory.Unchanged<int>();
-            });
+            },
+            timeProvider: time);
 
-        await refreshStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await refreshStarted.Task.WaitAsync(Deadline);
         await dataSource.DisposeAsync();
 
         Assert.True(cancellationReceived);
@@ -736,6 +755,7 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task DataSource_WorksWithComplexStateType()
     {
+        var time = CreateTimeProvider();
         var state = new TestState("api-key", 100);
         TestState? receivedState = null;
         var tcs = new TaskCompletionSource();
@@ -743,15 +763,17 @@ public class PeriodicPollingCollectionDataSourceTests
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, TestState>(
             state,
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (s, current, _) =>
             {
                 receivedState = s;
                 tcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await tcs.Task.WaitAsync(Deadline);
 
         Assert.Same(state, receivedState);
         Assert.Equal("api-key", receivedState?.ApiKey);
@@ -769,50 +791,53 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task PeriodicRefresh_UpdatesCollection_MultipleTimesSequentially()
     {
+        var time = CreateTimeProvider();
         var refreshCount = 0;
-        var thirdRefreshTcs = new TaskCompletionSource();
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [0],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 refreshCount++;
-                if (refreshCount >= 3)
-                {
-                    thirdRefreshTcs.TrySetResult();
-                }
-
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([refreshCount]));
-            });
+            },
+            timeProvider: time);
 
-        await thirdRefreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(50);
+        for (var round = 0; round < 3; round++)
+        {
+            var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            dataSource.GetChangeToken().RegisterChangeCallback(_ => changed.TrySetResult(), null);
 
-        var collection = dataSource.Collection.ToList();
+            time.Advance(RefreshInterval);
+            await changed.Task.WaitAsync(Deadline);
+        }
 
-        Assert.True(collection[0] >= 3);
+        Assert.Equal([3], dataSource.Collection);
     }
 
     [Fact]
     public async Task ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh()
     {
+        var time = CreateTimeProvider();
         var refreshStarted = new TaskCompletionSource();
         var continueRefresh = new TaskCompletionSource();
 
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             async (_, current, cancellationToken) =>
             {
                 refreshStarted.TrySetResult();
                 await continueRefresh.Task.WaitAsync(cancellationToken);
                 return RefreshCollectionResultFactory.Changed([4, 5, 6]);
-            });
+            },
+            timeProvider: time);
 
-        await refreshStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await refreshStarted.Task.WaitAsync(Deadline);
 
         await dataSource.DisposeAsync();
 
