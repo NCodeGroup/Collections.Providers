@@ -1,0 +1,46 @@
+---
+title: Implement a data source
+description: Write your own ICollectionDataSource that a provider can rebuild from, and signal its changes correctly.
+sidebar:
+  order: 5
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+The built-in sources cover static lists, observable collections, several sources at once and polling. Implement `ICollectionDataSource<T>` when your items come from somewhere else, such as a file watcher or a message queue. To use a provider as a source instead, see [a provider as a source](/guides/combine-data-sources/#a-provider-as-a-source).
+
+## The contract
+
+`ICollectionDataSource<T>` has two members. `Collection` returns the current items. `GetChangeToken()`, from `ISupportChangeToken`, returns a token that signals when the items change. A token signals once, so the source hands out a fresh one for each change, and a provider asks again after each signal.
+
+Make `Collection` safe to read from any thread, and treat a collection you have returned as immutable. A change replaces the whole collection, so a reader that is enumerating keeps a consistent snapshot.
+
+## Signal a change
+
+The sample keeps its items in a field and its current token in a `CancellationTokenSource`. `Replace` stores the new items, then swaps in a new source and cancels the old one. Cancelling signals every token handed out before the swap, and a callback that runs on that signal reads the new items.
+
+```cs snippet=CustomDataSource
+```
+
+The source implements `IDisposable` because it owns a `CancellationTokenSource`. A provider disposes a single source it is given unless you pass `owns: false`. See [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Returning a token that is already signalled, or never a new one.**
+  - *You write* a `GetChangeToken()` that returns the same `CancellationChangeToken` after it has been cancelled.
+  - *What happens:* a token signals once. A source that never replaces its token goes silent after the first change, and a token that is already signalled makes a subscriber react at once, again and again.
+  - *Write instead:* swap in a new `CancellationTokenSource` on each change, and return a token built from the current one.
+
+- **Mutating the list readers enumerate.**
+  - *You write* a source that keeps one `List<string>` and calls `Add` or `Clear` on it before it signals.
+  - *What happens:* a reader that is enumerating the list when it changes throws, and `CreateCollection` can see a half-edited list.
+  - *Write instead:* build a new array or list, store its reference, and then signal. Readers keep the old collection until they ask again.
+
+- **Signalling before storing the new items.**
+  - *You write* a `Replace` that cancels the token first and assigns the new items after.
+  - *What happens:* the callbacks run on the signal, so the provider rebuilds from the old items and no later signal arrives to correct it.
+  - *Write instead:* store the new items first, then cancel the old token.
+
+</Pitfalls>

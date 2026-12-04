@@ -1,0 +1,52 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
+
+namespace NCode.LiveCollections.Site.Tests;
+
+public sealed class CustomDataSourceSamples
+{
+    [Fact]
+    public async Task CustomDataSource_WhenItemsAreReplaced_RebuildsTheProviderCollection()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var dataSource = new InMemoryDataSource();
+        await using var provider = providerFactory.Create(items => items.ToList(), dataSource);
+
+        Assert.Equal(["a"], provider.Collection);
+
+        dataSource.Replace(["b"]);
+
+        Assert.Equal(["b"], provider.Collection);
+    }
+
+    // begin-snippet: CustomDataSource
+    private sealed class InMemoryDataSource : ICollectionDataSource<string>, IDisposable
+    {
+        private IReadOnlyList<string> _items = ["a"];
+        private CancellationTokenSource _changes = new();
+
+        public IEnumerable<string> Collection => Volatile.Read(ref _items);
+
+        public void Replace(IEnumerable<string> items)
+        {
+            // Store the new items first, so a callback that runs on the signal reads them.
+            Volatile.Write(ref _items, items.ToArray());
+
+            var previous = Interlocked.Exchange(ref _changes, new CancellationTokenSource());
+            previous.Cancel();
+            previous.Dispose();
+        }
+
+        public IChangeToken GetChangeToken() => new CancellationChangeToken(Volatile.Read(ref _changes).Token);
+
+        public void Dispose() => _changes.Dispose();
+    }
+    // end-snippet
+}
