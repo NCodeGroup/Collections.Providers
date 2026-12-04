@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
-- **Amends:** 1001, 1002
+- **Amends:** 1001, 1002, 1003
 
 ## Context
 
@@ -20,6 +20,9 @@ From 2.0.0 the library is NCode.LiveCollections.
 5. The README, the package readmes and the package descriptions open with what the name leaves out: the library combines several data sources into one collection and rebuilds it whenever their `IChangeToken`s signal.
 6. The new package IDs have no package validation baseline until nuget.org lists 2.0.0, which then becomes the baseline ([ADR-0147](project-template/0147-packages-are-validated-against-the-last-published-package.md)).
 7. Once 2.0.0 is published, both old IDs are deprecated on nuget.org as legacy, each naming its `NCode.LiveCollections` counterpart as the alternate package.
+8. The documentation site is served at `https://livecollections.ncode.io/`, the host
+   [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md)'s rule gives for the new package
+   ID, and its `site.url` is `https://livecollections.ncode.io`.
 
 ## Options considered
 
@@ -36,6 +39,6 @@ From 2.0.0 the library is NCode.LiveCollections.
 ## References
 
 - [#55](https://github.com/NCodeGroup/LiveCollections/issues/55)
-- [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md), [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md)
+- [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md), [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md), [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md)
 - [ADR-0147](project-template/0147-packages-are-validated-against-the-last-published-package.md), [ADR-0150](project-template/0150-a-workflow-raises-the-package-validation-baseline-after-each-release.md)
 - [Deprecating packages on nuget.org](https://learn.microsoft.com/nuget/nuget-org/deprecate-packages)
