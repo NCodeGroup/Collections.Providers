@@ -16,9 +16,9 @@
 
 #endregion
 
-using NCode.Collections.Providers.DataSources;
+using NCode.LiveCollections.DataSources;
 
-namespace NCode.Collections.Providers.Tests.DataSources;
+namespace NCode.LiveCollections.Tests.DataSources;
 
 public class StaticCollectionDataSourceTests
 {

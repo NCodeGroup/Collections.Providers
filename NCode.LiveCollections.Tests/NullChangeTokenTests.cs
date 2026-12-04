@@ -18,7 +18,7 @@
 
 using Microsoft.Extensions.Primitives;
 
-namespace NCode.Collections.Providers.Tests;
+namespace NCode.LiveCollections.Tests;
 
 public class NullChangeTokenTests
 {

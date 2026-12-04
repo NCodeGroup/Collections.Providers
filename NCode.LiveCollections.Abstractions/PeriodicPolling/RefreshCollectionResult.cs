@@ -19,7 +19,7 @@
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers.PeriodicPolling;
+namespace NCode.LiveCollections.PeriodicPolling;
 
 /// <summary>
 /// Represents the result of a collection refresh operation for periodic polling data sources.

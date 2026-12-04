@@ -28,7 +28,7 @@ using LockAlias = System.Threading.Lock;
 using LockAlias = object;
 #endif
 
-namespace NCode.Collections.Providers.DataSources;
+namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
 /// Provides an implementation of <see cref="ICollectionDataSource{T}"/> that aggregates multiple

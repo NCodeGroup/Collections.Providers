@@ -21,7 +21,7 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides a singleton implementation of <see cref="INullChangeToken"/> that never generates any change notifications.

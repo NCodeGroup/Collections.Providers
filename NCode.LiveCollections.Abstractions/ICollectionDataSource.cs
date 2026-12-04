@@ -18,7 +18,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides a collection of <typeparamref name="T"/> instances and notifications when changes occur.

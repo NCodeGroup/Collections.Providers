@@ -20,7 +20,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
-using NCode.Collections.Providers.PeriodicPolling;
+using NCode.LiveCollections.PeriodicPolling;
 using NCode.Disposables;
 
 #if NET10_0_OR_GREATER
@@ -29,7 +29,7 @@ using LockAlias = System.Threading.Lock;
 using LockAlias = object;
 #endif
 
-namespace NCode.Collections.Providers.DataSources;
+namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
 /// Provides an implementation of <see cref="ICollectionDataSource{T}"/> that periodically polls

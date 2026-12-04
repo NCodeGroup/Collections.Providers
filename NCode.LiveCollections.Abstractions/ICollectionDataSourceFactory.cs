@@ -18,9 +18,9 @@
 
 using System.Collections.ObjectModel;
 using JetBrains.Annotations;
-using NCode.Collections.Providers.PeriodicPolling;
+using NCode.LiveCollections.PeriodicPolling;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides the ability to create instances of <see cref="ICollectionDataSource{T}"/>.

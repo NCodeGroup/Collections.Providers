@@ -19,7 +19,7 @@
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers.PeriodicPolling;
+namespace NCode.LiveCollections.PeriodicPolling;
 
 /// <summary>
 /// Represents an asynchronous method that is periodically invoked to refresh a collection from a remote source.

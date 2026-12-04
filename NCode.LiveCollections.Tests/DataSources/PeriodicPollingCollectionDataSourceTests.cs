@@ -16,10 +16,10 @@
 
 #endregion
 
-using NCode.Collections.Providers.DataSources;
-using NCode.Collections.Providers.PeriodicPolling;
+using NCode.LiveCollections.DataSources;
+using NCode.LiveCollections.PeriodicPolling;
 
-namespace NCode.Collections.Providers.Tests.DataSources;
+namespace NCode.LiveCollections.Tests.DataSources;
 
 public class PeriodicPollingCollectionDataSourceTests
 {

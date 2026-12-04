@@ -19,9 +19,9 @@
 using System.Collections.ObjectModel;
 using Microsoft.Extensions.Primitives;
 using Moq;
-using NCode.Collections.Providers.DataSources;
+using NCode.LiveCollections.DataSources;
 
-namespace NCode.Collections.Providers.Tests;
+namespace NCode.LiveCollections.Tests;
 
 public class BaseCollectionProviderTests
 {

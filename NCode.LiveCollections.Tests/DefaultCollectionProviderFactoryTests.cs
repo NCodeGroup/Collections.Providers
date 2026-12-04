@@ -18,7 +18,7 @@
 
 using Moq;
 
-namespace NCode.Collections.Providers.Tests;
+namespace NCode.LiveCollections.Tests;
 
 public class DefaultCollectionProviderFactoryTests
 {

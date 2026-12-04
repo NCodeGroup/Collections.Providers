@@ -18,7 +18,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides a default implementation for the <see cref="ICollectionProvider{TItem,TCollection}"/> abstraction

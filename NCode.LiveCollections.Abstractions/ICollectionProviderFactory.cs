@@ -18,7 +18,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides the ability to create instances of <see cref="ICollectionProvider{TItem,TCollection}"/>.

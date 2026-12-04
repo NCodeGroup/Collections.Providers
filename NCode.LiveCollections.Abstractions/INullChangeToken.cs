@@ -19,7 +19,7 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Represents a change token that never generates any change notifications.

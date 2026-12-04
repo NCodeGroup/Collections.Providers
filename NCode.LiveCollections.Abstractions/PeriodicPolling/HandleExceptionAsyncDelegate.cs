@@ -20,7 +20,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers.PeriodicPolling;
+namespace NCode.LiveCollections.PeriodicPolling;
 
 /// <summary>
 /// Represents an asynchronous method that handles exceptions thrown during periodic collection refresh operations.

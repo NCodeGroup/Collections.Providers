@@ -19,7 +19,7 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Defines an interface for objects that support change notification via <see cref="IChangeToken"/>.

@@ -20,7 +20,7 @@
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
-using NCode.Collections.Providers.DataSources;
+using NCode.LiveCollections.DataSources;
 using NCode.Disposables;
 
 #if NET10_0_OR_GREATER
@@ -29,7 +29,7 @@ using LockAlias = System.Threading.Lock;
 using LockAlias = object;
 #endif
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides a base implementation for the <see cref="ICollectionProvider{TItem,TCollection}"/> abstraction.

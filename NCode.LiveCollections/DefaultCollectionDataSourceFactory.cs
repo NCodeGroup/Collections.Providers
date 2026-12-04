@@ -18,10 +18,10 @@
 
 using System.Collections.ObjectModel;
 using JetBrains.Annotations;
-using NCode.Collections.Providers.DataSources;
-using NCode.Collections.Providers.PeriodicPolling;
+using NCode.LiveCollections.DataSources;
+using NCode.LiveCollections.PeriodicPolling;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides the default implementation of the <see cref="ICollectionDataSourceFactory"/> abstraction.

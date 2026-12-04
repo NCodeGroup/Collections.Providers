@@ -18,7 +18,7 @@
 
 using Microsoft.Extensions.Primitives;
 
-namespace NCode.Collections.Providers.DataSources;
+namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
 /// Adapts an <see cref="ICollectionProvider{TItem,TCollection}"/> to the <see cref="ICollectionDataSource{T}"/> interface.

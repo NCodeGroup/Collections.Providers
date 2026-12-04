@@ -21,13 +21,13 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides extension methods for <see cref="IServiceCollection"/> to register the collection provider services.
 /// </summary>
 /// <remarks>
-/// Use the <see cref="AddCollectionProviders"/> extension method to register all required services
+/// Use the <see cref="AddLiveCollections"/> extension method to register all required services
 /// for the collection provider infrastructure.
 /// </remarks>
 /// <seealso cref="ICollectionDataSourceFactory"/>
@@ -59,11 +59,11 @@ public static class DefaultRegistration
         /// </remarks>
         /// <example>
         /// <code>
-        /// services.AddCollectionProviders();
+        /// services.AddLiveCollections();
         /// </code>
         /// </example>
         [PublicAPI]
-        public IServiceCollection AddCollectionProviders()
+        public IServiceCollection AddLiveCollections()
         {
             serviceCollection.TryAddSingleton<INullChangeToken>(NullChangeToken.Singleton);
 

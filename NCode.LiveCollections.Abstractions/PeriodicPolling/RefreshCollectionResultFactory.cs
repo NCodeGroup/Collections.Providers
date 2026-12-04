@@ -18,7 +18,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers.PeriodicPolling;
+namespace NCode.LiveCollections.PeriodicPolling;
 
 /// <summary>
 /// Provides factory methods for creating instances of <see cref="RefreshCollectionResult{TItem}"/>.

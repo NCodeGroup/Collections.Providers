@@ -18,10 +18,10 @@
 
 using System.Collections.ObjectModel;
 using Moq;
-using NCode.Collections.Providers.DataSources;
-using NCode.Collections.Providers.PeriodicPolling;
+using NCode.LiveCollections.DataSources;
+using NCode.LiveCollections.PeriodicPolling;
 
-namespace NCode.Collections.Providers.Tests;
+namespace NCode.LiveCollections.Tests;
 
 public class DefaultCollectionDataSourceFactoryTests
 {

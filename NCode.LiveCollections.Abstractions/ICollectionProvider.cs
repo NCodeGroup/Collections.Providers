@@ -18,7 +18,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides the composition root (i.e. top-level collection) of <typeparamref name="TItem"/> instances by

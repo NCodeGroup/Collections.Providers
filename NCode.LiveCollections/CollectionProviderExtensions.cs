@@ -17,9 +17,9 @@
 #endregion
 
 using JetBrains.Annotations;
-using NCode.Collections.Providers.DataSources;
+using NCode.LiveCollections.DataSources;
 
-namespace NCode.Collections.Providers;
+namespace NCode.LiveCollections;
 
 /// <summary>
 /// Provides extension methods for the <see cref="ICollectionProvider{TItem,TCollection}"/> abstraction.
