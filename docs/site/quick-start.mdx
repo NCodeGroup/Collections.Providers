@@ -1,0 +1,46 @@
+---
+title: Quick start
+description: This page installs the package, combines a source into a provider, and shows the collection rebuilding when the source changes.
+numbered: true
+---
+
+import { TabItem, Tabs } from '@ncodegroup/docs/components';
+
+## Install
+
+<Tabs syncKey="install">
+  <TabItem label=".NET CLI">
+
+    ```sh
+    dotnet add package NCode.LiveCollections
+    ```
+
+  </TabItem>
+  <TabItem label="Project file">
+
+    ```xml title="App.csproj"
+    <PackageReference Include="NCode.LiveCollections" />
+    ```
+
+  </TabItem>
+</Tabs>
+
+`NCode.LiveCollections.Abstractions` alone carries the interfaces.
+
+## Register, create, read
+
+This sample registers the library, wraps an observable collection as a data source, creates a provider over it and reads the collection. It then subscribes to the provider's change token and adds an item.
+
+```cs snippet=LiveQuickStart
+```
+
+## What happened
+
+- The provider builds its collection on the first read.
+- Adding `"beta"` signals the observable source's change token.
+- The provider rebuilds its collection and then signals its own change token.
+- `ChangeToken.OnChange` subscribes again after each signal, so the callback runs for every change.
+
+:::caution
+`collectionFactory` should copy the items, as `items.ToList()` does. An observable source hands out its live collection.
+:::

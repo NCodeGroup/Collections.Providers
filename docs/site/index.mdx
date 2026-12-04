@@ -1,0 +1,35 @@
+---
+title: NCode.LiveCollections
+description: A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.
+tableOfContents: false
+hero:
+  title: One collection, always current.
+  tagline: Combine several sources into one collection that is rebuilt whenever a source's change token signals.
+  actions:
+    - text: Get started
+      link: /quick-start/
+      icon: right-arrow
+      variant: primary
+    - text: View on GitHub
+      link: https://github.com/NCodeGroup/Collections.Providers
+      icon: external
+      variant: secondary
+---
+
+import { Card, CardGrid } from '@ncodegroup/docs/components';
+
+```sh
+dotnet add package NCode.LiveCollections
+```
+
+<CardGrid>
+  <Card title="Several sources." icon="star">
+    Static, observable, composite and polling sources combine into one collection.
+  </Card>
+  <Card title="Rebuilt on change." icon="rocket">
+    Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Start with the [quick start](/quick-start/).
+  </Card>
+  <Card title="Safe to read." icon="approve-check">
+    Reads take no lock and never see a half-built collection.
+  </Card>
+</CardGrid>
