@@ -18,16 +18,20 @@ dotnet add package NCode.LiveCollections.Abstractions
 
 Implement a data source of your own; its change token signals when its collection changes:
 
-```csharp
-public sealed class MyDataSource : ICollectionDataSource<string>
+<!-- snippet: ImplementDataSource -->
+```cs
+public sealed class MyDataSource : ICollectionDataSource<string>, IDisposable
 {
-    private readonly CancellationTokenSource _changed = new();
+    private CancellationTokenSource Changed { get; } = new();
 
-    public IEnumerable<string> Collection { get; } = new[] { "item1", "item2" };
+    public IEnumerable<string> Collection { get; } = ["item1", "item2"];
 
-    public IChangeToken GetChangeToken() => new CancellationChangeToken(_changed.Token);
+    public IChangeToken GetChangeToken() => new CancellationChangeToken(Changed.Token);
+
+    public void Dispose() => Changed.Dispose();
 }
 ```
+<!-- endSnippet -->
 
 ## The Abstractions
 

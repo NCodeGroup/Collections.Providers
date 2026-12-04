@@ -16,25 +16,28 @@ dotnet add package NCode.LiveCollections
 
 Register the factories, create a data source and aggregate it in a provider:
 
-```csharp
+<!-- snippet: QuickStart -->
+```cs
 services.AddLiveCollections();
+await using var serviceProvider = services.BuildServiceProvider();
 
 var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
-var dataSource = dataSourceFactory.CreateStatic(new[] { "item1", "item2", "item3" });
+var dataSource = dataSourceFactory.CreateStatic(["item1", "item2", "item3"]);
 
 var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
-var provider = providerFactory.Create(
+await using var provider = providerFactory.Create(
     collectionFactory: items => items.ToList(),
     dataSource: dataSource
 );
 
 var items = provider.Collection;
 
-ChangeToken.OnChange(provider.GetChangeToken, () =>
+using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 {
     var updatedItems = provider.Collection;
 });
 ```
+<!-- endSnippet -->
 
 ## More
 

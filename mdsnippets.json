@@ -1,0 +1,9 @@
+{
+  "Convention": "InPlaceOverwrite",
+  "WriteHeader": false,
+  "OmitSnippetLinks": true,
+  "ExcludeDirectories": [
+    ".claude/worktrees",
+    "artifacts"
+  ]
+}

@@ -1,0 +1,50 @@
+# Copyright (c) 2026 NCode Group
+# SPDX-License-Identifier: Apache-2.0
+
+<#
+.SYNOPSIS
+    The project's gate: the Markdown sample checks, then the Definition of Done.
+
+.DESCRIPTION
+    Runs build/Assert-Markdown.ps1, which fails when a C# sample in the Markdown differs from the test it is copied
+    from, and build/Test-AssertMarkdown.ps1, which proves that check, then build/dod.ps1 with -Fast and -Filter passed
+    on (ADR-1006, and the template's ADR-0117, which has a project wrap dod.ps1 for a stage of its own). Stops at the
+    first that fails, naming it; ends with dod.ps1's own last line, "Definition of Done: PASSED", and its exit code.
+    CI runs it, and AGENTS.md's Landing section names it as the gate.
+
+.PARAMETER Fast
+    Passed to build/dod.ps1: build in Debug and skip the pack stage.
+
+.PARAMETER Filter
+    Passed to build/dod.ps1: a dotnet test filter expression.
+
+.EXAMPLE
+    ./build/gate.ps1 -Fast
+#>
+[CmdletBinding()]
+param(
+    [switch]$Fast,
+    [string]$Filter
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+Push-Location $root
+try {
+    foreach ($stage in @(
+            @{ Name = 'Markdown samples'; Script = 'build/Assert-Markdown.ps1' },
+            @{ Name = 'Markdown sample check'; Script = 'build/Test-AssertMarkdown.ps1' })) {
+        "== $($stage.Name)"
+        pwsh -NoProfile -File $stage.Script
+        if ($LASTEXITCODE) {
+            ''
+            "Gate: FAILED at $($stage.Name)"
+            exit 1
+        }
+    }
+    $dodArgs = @()
+    if ($Fast) { $dodArgs += '-Fast' }
+    if ($Filter) { $dodArgs += '-Filter', $Filter }
+    pwsh -NoProfile -File build/dod.ps1 @dodArgs
+    exit $LASTEXITCODE
+}
+finally { Pop-Location }

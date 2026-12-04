@@ -39,20 +39,28 @@ dotnet add package NCode.LiveCollections.Abstractions
 
 Register the factories, create a data source and aggregate it in a provider:
 
-```csharp
+<!-- snippet: QuickStart -->
+```cs
 services.AddLiveCollections();
+await using var serviceProvider = services.BuildServiceProvider();
 
 var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
-var dataSource = dataSourceFactory.CreateStatic(new[] { "item1", "item2", "item3" });
+var dataSource = dataSourceFactory.CreateStatic(["item1", "item2", "item3"]);
 
 var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
-var provider = providerFactory.Create(
+await using var provider = providerFactory.Create(
     collectionFactory: items => items.ToList(),
     dataSource: dataSource
 );
 
 var items = provider.Collection;
+
+using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+{
+    var updatedItems = provider.Collection;
+});
 ```
+<!-- endSnippet -->
 
 ## Usage
 
@@ -90,65 +98,82 @@ var items = provider.Collection;
 
 ### Register Services
 
-```csharp
+<!-- snippet: RegisterServices -->
+```cs
 services.AddLiveCollections();
 ```
+<!-- endSnippet -->
 
 ### Create a Static Data Source
 
-```csharp
+<!-- snippet: CreateStaticDataSource -->
+```cs
 var factory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
-var dataSource = factory.CreateStatic(new[] { "item1", "item2", "item3" });
+var dataSource = factory.CreateStatic(["item1", "item2", "item3"]);
 ```
+<!-- endSnippet -->
 
 ### Create an Observable Data Source
 
-```csharp
+<!-- snippet: CreateObservableDataSource -->
+```cs
 var observableCollection = new ObservableCollection<string>();
-var dataSource = factory.CreateObservable(observableCollection);
+using var dataSource = factory.CreateObservable(observableCollection);
 
 // Changes to observableCollection will trigger change notifications
+var changeToken = dataSource.GetChangeToken();
 observableCollection.Add("new item");
 ```
+<!-- endSnippet -->
 
 ### Create a Periodic Polling Data Source
 
-```csharp
-var dataSource = factory.CreatePeriodicPolling(
+<!-- snippet: CreatePeriodicPollingDataSource -->
+```cs
+IReadOnlyCollection<User> initialCollection = [];
+var refreshInterval = TimeSpan.FromMinutes(5);
+await using var dataSource = factory.CreatePeriodicPolling(
     state: httpClient,
-    initialCollection: Array.Empty<User>(),
-    refreshInterval: TimeSpan.FromMinutes(5),
+    initialCollection: initialCollection,
+    refreshInterval: refreshInterval,
     refreshCollectionAsync: async (client, current, ct) =>
     {
         var users = await client.GetFromJsonAsync<List<User>>("/api/users", ct);
-        return RefreshCollectionResultFactory.Changed(users);
+        return users is null
+            ? RefreshCollectionResultFactory.Unchanged<User>()
+            : RefreshCollectionResultFactory.Changed(users);
     },
-    handleExceptionAsync: async (ex, ct) =>
+    handleExceptionAsync: (ex, ct) =>
     {
-        logger.LogError(ex.SourceException, "Failed to refresh users");
+        Console.Error.WriteLine($"Failed to refresh users: {ex.SourceException.Message}");
+        return ValueTask.CompletedTask;
     }
 );
 ```
+<!-- endSnippet -->
 
 ### Create a Collection Provider
 
-```csharp
+<!-- snippet: CreateCollectionProvider -->
+```cs
 var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
-var provider = providerFactory.Create(
+var dataSources = serviceProvider.GetServices<ICollectionDataSource<User>>();
+await using var provider = providerFactory.Create(
     collectionFactory: items => items.ToList(),
-    dataSources: serviceProvider.GetServices<ICollectionDataSource<User>>()
+    dataSources: dataSources
 );
 
 // Access the aggregated collection
 var users = provider.Collection;
 
 // Subscribe to changes
-ChangeToken.OnChange(provider.GetChangeToken, () =>
+using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 {
     Console.WriteLine("Collection changed!");
     var updatedUsers = provider.Collection;
 });
 ```
+<!-- endSnippet -->
 
 ## Target Frameworks
 

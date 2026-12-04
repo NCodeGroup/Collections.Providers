@@ -23,6 +23,7 @@ Run from the repository root in PowerShell 7.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack); it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme sample checks, then `./build/dod.ps1`. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
 
 ## Landing
 
@@ -36,7 +37,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - merge: auto
 - follow-ups: issues
 - follow-up-label: follow-up
-- gate: ./build/dod.ps1 -Fast
+- gate: ./build/gate.ps1 -Fast
 - protect: none
 - pr-format: none
 - review-bots: ncode-review
@@ -52,3 +53,4 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - A pull request that releases has a `Release: <version>` line in its description and sets `version.json`'s `version` to that version: `tag-release.yml` tags and releases it as it merges, and Nerdbank.GitVersioning builds the packages' version from `version.json`, not from the tag ([ADR-1000](docs/decisions/1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md), the template's ADR-0138).
 - This repository accepts the template's ADR-0006 exception for `.github/workflows/code-review-auto-merge.yml`: it auto-merges only a Dependabot pull request whose one change is the NCode Review pin.
 - `draft: no` in the Landing section is this project's existing choice, kept on purpose.
+- Every C# sample in `README.md` and the package readmes is a test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs`, between `// begin-snippet: <Name>` and `// end-snippet`: change the test, then run `./build/Assert-Markdown.ps1 -Fix`; never edit a sample in a readme by hand ([ADR-1006](docs/decisions/1006-readme-samples-are-tests-copied-into-the-readmes.md)).
