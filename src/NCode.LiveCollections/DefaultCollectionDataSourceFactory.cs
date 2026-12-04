@@ -45,6 +45,9 @@ namespace NCode.LiveCollections;
 [PublicAPI]
 public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
 {
+    /// <summary>
+    /// Gets the clock that each polling data source this factory creates ticks on.
+    /// </summary>
     private TimeProvider TimeProvider { get; }
 
     /// <summary>

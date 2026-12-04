@@ -26,6 +26,12 @@ public class DefaultRegistrationTests
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
+    private static readonly ServiceProviderOptions ValidationOptions = new()
+    {
+        ValidateOnBuild = true,
+        ValidateScopes = true,
+    };
+
     #region AddLiveCollections Tests
 
     [Fact]
@@ -33,7 +39,7 @@ public class DefaultRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddLiveCollections();
-        await using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider(ValidationOptions);
 
         var resolved = provider.GetRequiredService<TimeProvider>();
 
@@ -47,7 +53,7 @@ public class DefaultRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(time);
         services.AddLiveCollections();
-        await using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider(ValidationOptions);
 
         var resolved = provider.GetRequiredService<TimeProvider>();
 
@@ -61,7 +67,7 @@ public class DefaultRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(time);
         services.AddLiveCollections();
-        await using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider(ValidationOptions);
         var factory = provider.GetRequiredService<ICollectionDataSourceFactory>();
         using var refreshed = new SemaphoreSlim(0);
         var refreshInterval = TimeSpan.FromHours(1);

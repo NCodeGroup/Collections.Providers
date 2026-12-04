@@ -43,8 +43,8 @@ namespace NCode.LiveCollections.DataSources;
 /// <remarks>
 /// <para>
 /// This data source uses a <see cref="PeriodicTimer"/>, created on the constructor's <see cref="TimeProvider"/>,
-/// to periodically invoke a refresh delegate that fetches updated data from an external source. If the refresh indicates changes occurred,
-/// the collection is updated and the change token is signaled.
+/// to periodically invoke a refresh delegate that fetches updated data from an external source. If the
+/// refresh indicates changes occurred, the collection is updated and the change token is signaled.
 /// </para>
 /// <para>
 /// The timer ticks on a fixed period, and refreshes run one after another and never overlap.
@@ -82,7 +82,10 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private PeriodicTimer PeriodicTimer { get; }
     private Task PeriodicTimerTask { get; }
 
-    /// <summary>The polling loop, which completes once polling ends.</summary>
+    /// <summary>
+    /// Gets the polling loop, which completes once polling ends. It exists for tests, which await it to prove
+    /// that polling ended; nothing in the library reads it.
+    /// </summary>
     internal Task PollingTask => PeriodicTimerTask;
 
     /// <inheritdoc />

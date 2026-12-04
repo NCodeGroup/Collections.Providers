@@ -16,7 +16,9 @@ template's test conventions forbid: such a test is slow and fails when the machi
 The polling timer ticks on a `TimeProvider` that the composition root supplies, `TimeProvider.System` by default.
 
 - `PeriodicPollingCollectionDataSource<TItem, TState>` takes an optional trailing `TimeProvider? timeProvider = null`
-  and builds its `PeriodicTimer` on it; `null` means `TimeProvider.System`.
+  and builds its `PeriodicTimer` on it, through the
+  [`PeriodicTimer(TimeSpan, TimeProvider)`](https://learn.microsoft.com/dotnet/api/system.threading.periodictimer.-ctor)
+  constructor; `null` means `TimeProvider.System`.
 - `DefaultCollectionDataSourceFactory` has a constructor `DefaultCollectionDataSourceFactory(TimeProvider timeProvider)`
   beside the parameterless one, which uses `TimeProvider.System`. The constructor rejects `null` with
   `ArgumentNullException`, and `CreatePeriodicPolling` passes the clock to each source it creates.
@@ -26,7 +28,8 @@ The polling timer ticks on a `TimeProvider` that the composition root supplies, 
 - The tick, refresh and failure rules of
   [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md) hold on
   any clock.
-- Tests drive ticks with `FakeTimeProvider.Advance`, one interval per awaited refresh, because two ticks the loop
+- Tests drive ticks with
+  [`FakeTimeProvider.Advance`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.time.testing.faketimeprovider), one interval per awaited refresh, because two ticks the loop
   hasn't taken yet collapse into one (`DefaultExceptionHandler_WhenRefreshThrows_EndsPolling`,
   `AddLiveCollections_WhenTimeProviderIsRegistered_PollingSourcesTickOnIt`).
 
@@ -42,7 +45,9 @@ The polling timer ticks on a `TimeProvider` that the composition root supplies, 
 
 - An app or test registers a `TimeProvider` before `AddLiveCollections()` to change the clock of every polling source.
 - `AddLiveCollections()` adds a `TimeProvider` registration the container may not have had.
-- The members ship in 2.0.0.
+- The members ship in 2.0.0, the major version
+  [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md) prepares, so a defaulted
+  constructor parameter breaks no released caller.
 
 ## References
 

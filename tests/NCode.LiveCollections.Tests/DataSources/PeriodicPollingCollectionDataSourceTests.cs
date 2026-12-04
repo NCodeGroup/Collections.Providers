@@ -575,9 +575,11 @@ public class PeriodicPollingCollectionDataSourceTests
         var signaled = await refreshed.WaitAsync(Deadline);
         Assert.True(signaled);
         await dataSource.DisposeAsync();
+        var stopped = dataSource.PollingTask.IsCompleted;
         time.Advance(RefreshInterval);
 
         var count = Volatile.Read(ref refreshCount);
+        Assert.True(stopped);
         Assert.Equal(1, count);
     }
 
