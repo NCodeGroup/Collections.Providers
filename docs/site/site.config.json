@@ -5,7 +5,7 @@
   "product": "LiveCollections",
   "version": "v2",
   "repository": {
-    "url": "https://github.com/NCodeGroup/Collections.Providers",
+    "url": "https://github.com/NCodeGroup/LiveCollections",
     "branch": "main"
   },
   "site": {
@@ -19,7 +19,7 @@
       "label": "Reference",
       "items": [
         { "slug": "reference/api-map", "label": "API map" },
-        { "label": "Changelog", "link": "https://github.com/NCodeGroup/Collections.Providers/blob/main/CHANGELOG.md" }
+        { "label": "Changelog", "link": "https://github.com/NCodeGroup/LiveCollections/blob/main/CHANGELOG.md" }
       ]
     }
   ],

@@ -14,7 +14,8 @@
     This script restores the tool, runs mdsnippets over -Root and compares every Markdown file with what it held
     before, ignoring line endings. Without -Fix it puts each file back as it was, names each file that differs, and
     exits 1, as it does when mdsnippets fails, such as for a snippet no source file defines; with -Fix it keeps what
-    mdsnippets wrote. It exits 0 when every sample matches.
+    mdsnippets wrote. It exits 0 when every sample matches. It exits 1, naming -Root, when it finds no Markdown file
+    or no snippet marker, so a wrong -Root can't pass.
 
 .PARAMETER Root
     The folder mdsnippets runs over, which holds its mdsnippets.json. Defaults to the repository root.
@@ -41,10 +42,24 @@ function Get-Text([byte[]]$Bytes) {
     [Text.Encoding]::UTF8.GetString($Bytes) -replace "`r`n", "`n"
 }
 
-$files = Get-ChildItem -LiteralPath $Root -Recurse -File -Filter '*.md' |
-    Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(\.git|\.claude|artifacts|bin|obj|node_modules)[\\/]' }
+$files = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Filter '*.md' |
+    Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(\.git|\.claude|artifacts|bin|obj|node_modules)[\\/]' })
 $before = @{}
 foreach ($file in $files) { $before[$file.FullName] = [IO.File]::ReadAllBytes($file.FullName) }
+
+if ($files.Count -eq 0) {
+    "Assert-Markdown: no Markdown file found under $Root."
+    exit 1
+}
+$hasMarker = $false
+foreach ($file in $files) {
+    $text = (Get-Text $before[$file.FullName]) -replace '(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\r\n]*$', ''
+    if ($text -match '(?m)^[ \t]*(<!-- )?snippet:[ \t]+\S') { $hasMarker = $true; break }
+}
+if (-not $hasMarker) {
+    "Assert-Markdown: no snippet marker (a 'snippet: <Name>' line) found in the Markdown under $Root."
+    exit 1
+}
 
 Push-Location $repository
 try {
