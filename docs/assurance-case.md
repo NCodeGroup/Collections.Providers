@@ -30,27 +30,34 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   job builds them twice and compares them
   ([ADR-0154](decisions/project-template/0154-a-library-build-takes-nothing-from-the-clock-and-ci-builds-it-twice.md));
   each package carries Source Link and a symbol package
-  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `main.yml`'s `publish` job pushes
-  to nuget.org only for a published GitHub release, and refuses a package whose version isn't the release tag's. The
-  `Protect release tags` ruleset refuses deleting or moving a `v*` tag, and nuget.org signs every package it accepts.
+  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `publish.yml` packs only a release
+  tag's commit that the default branch holds, refuses a package whose version isn't the tag's, and pushes to nuget.org
+  through trusted publishing from the `nuget` environment, which takes `v*` tags only
+  ([ADR-1001](decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md));
+  each release carries signed build provenance and an SBOM
+  ([ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md)). The `Protect release tags` ruleset
+  refuses deleting or moving a `v*` tag, and nuget.org signs every package it accepts.
 - **R6.** Dependencies come from nuget.org alone, since `nuget.config` clears every other source, each at the one exact
   version `Directory.Packages.props` pins
   ([ADR-0101](decisions/project-template/0101-central-package-management.md)), and a NuGet advisory of any severity
   against one fails CI's build (NU1901 to NU1904 are errors in CI). The packages' runtime dependencies are
   `Microsoft.Extensions.Primitives`, `Microsoft.Extensions.DependencyInjection.Abstractions` and `NCode.Disposables`.
 - **R7.** CI runs with the least privilege it needs: every workflow's default token permissions are `contents: read`
-  or none, every checkout keeps no credentials except `tag-release.yml`'s `release` job, which pushes the tag and
-  doesn't run while `AGENTS.md`'s Landing section says `release: none`, and every action is pinned to a full commit SHA
+  or none, every checkout keeps no credentials except `tag-release.yml`'s `release` job, which pushes the tag, and every
+  action is pinned to a full commit SHA
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)). The jobs that build
-  and test a pull request hold `contents: read` alone, except `main.yml`'s `test` job, which also holds `checks: write`
-  to publish its test report. A job holds a write permission only for what it writes: `main.yml`'s `publish` job,
-  which runs for a published release alone, holds `contents: write` to attach the packages to the release and is the
-  only job that reads the NuGet API key; `code-review-auto-merge.yml`'s job holds `contents: write` and
-  `pull-requests: write` to turn on auto-merge for a Dependabot pull request that only moves the NCode Review pin, and
-  checks out and runs nothing from it; `codeql.yml` and `scorecard.yml` hold `security-events: write` to upload their
-  findings, and Scorecard `id-token: write` to publish its score; `code-review.yml` holds `id-token: write` in the
-  `code-review` environment; `template-update.yml` holds `issues: write`; and `tag-release.yml`'s `release` job, which
-  holds `contents: write`, `actions: write` and `id-token: write`, doesn't run while `release: none`.
+  and test a pull request hold `contents: read` alone. A job holds a write permission only for what it writes:
+  `publish.yml`'s `publish` job, in the `nuget` environment, holds `id-token: write` alone, to exchange its OIDC token
+  for a short-lived nuget.org key, so no secret holds a nuget.org key; `release-provenance.yml` holds
+  `attestations: write`, `contents: write` and `id-token: write` to attest the packages and attach them, the provenance
+  and an SBOM to the release; `raise-baseline.yml` holds `contents: write` and `issues: write` to push the branch that
+  raises the package validation baseline and open its issue; `code-review-auto-merge.yml`'s job holds
+  `contents: write` and `pull-requests: write` to turn on auto-merge for a Dependabot pull request that only moves the
+  NCode Review pin, and checks out and runs nothing from it; `codeql.yml` and `scorecard.yml` hold
+  `security-events: write` to upload their findings, and Scorecard `id-token: write` to publish its score;
+  `code-review.yml` holds `id-token: write` in the `code-review` environment; `template-update.yml` holds
+  `issues: write`; and `tag-release.yml`'s `release` job holds `contents: write`, `actions: write` and
+  `id-token: write` to push the signed tag, publish the release and start `publish.yml`.
 
 Users must not rely on what these requirements don't say. The packages don't make the collections they are given
 thread-safe: `ObservableCollectionDataSource` and `PeriodicPollingCollectionDataSource` hand out the collection they
@@ -59,10 +66,10 @@ hold, not a copy, and a composite source's collection enumerates its sources' co
 delegate on a thread-pool thread, and a provider's collection factory under the provider's lock; they can't make a
 delegate safe, and nothing limits how hard a refresh calls the external system beyond the interval the application
 chooses. Without a `handleExceptionAsync`, the first refresh that throws ends polling, as the type's documentation
-says, and the collection keeps its last value. As of 2026-11-29 neither the repository nor the organization holds the
-`NUGET_APIKEY` secret `main.yml`'s `publish` job reads, so a release publishes nothing to nuget.org until a maintainer
-stores one or moves to trusted publishing, which
-[#24](https://github.com/NCodeGroup/LiveCollections/issues/24) tracks.
+says, and the collection keeps its last value. A release publishes nothing to nuget.org until the maintainer has set
+up the trusted publishing policy, the `nuget` environment and the `NUGET_USER` variable
+that `publish.yml`'s header names
+([ADR-1001](decisions/1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)).
 
 ## Threat Model
 
