@@ -22,9 +22,10 @@ maintainers say whether it fits.
   ([ADR-0009](docs/decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)), and raise the OpenSSF
   Scorecard score where the repository controls it
   ([ADR-0020](docs/decisions/project-template/0020-github-projects-are-scored-by-openssf-scorecard.md)).
-- **OpenSSF Best Practices.** Register the project and earn the passing level
-  ([#36](https://github.com/NCodeGroup/LiveCollections/issues/36)), then reach silver, which needs a second owner
-  for continuity ([GOVERNANCE.md](GOVERNANCE.md#continuity), [docs/best-practices-badge.md](docs/best-practices-badge.md)).
+- **OpenSSF Best Practices.** Keep the passing level the project holds as
+  [project 17486](https://www.bestpractices.dev/projects/17486), and reach silver, which needs a second owner for
+  continuity ([GOVERNANCE.md](GOVERNANCE.md#continuity),
+  [docs/best-practices-badge.md](docs/best-practices-badge.md#where-it-stands)).
 
 ## Not Planned
 
