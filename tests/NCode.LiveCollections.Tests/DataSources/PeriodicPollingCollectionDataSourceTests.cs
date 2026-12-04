@@ -16,6 +16,7 @@
 
 #endregion
 
+using Microsoft.Extensions.Time.Testing;
 using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
 
@@ -23,6 +24,11 @@ namespace NCode.LiveCollections.Tests.DataSources;
 
 public class PeriodicPollingCollectionDataSourceTests
 {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
+
+    private static FakeTimeProvider CreateTimeProvider() => new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
     #region Constructor Tests
 
     [Fact]
@@ -180,29 +186,32 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task PeriodicRefresh_UpdatesCollection_WhenRefreshReturnsChanged()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
         int[] newCollection = [4, 5, 6];
         var refreshCount = 0;
-        var tcs = new TaskCompletionSource();
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 refreshCount++;
                 if (refreshCount == 1)
                 {
-                    tcs.TrySetResult();
                     return ValueTask.FromResult(RefreshCollectionResultFactory.Changed(newCollection));
                 }
 
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(50);
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        dataSource.GetChangeToken().RegisterChangeCallback(_ => changed.TrySetResult(), null);
+
+        time.Advance(RefreshInterval);
+        await changed.Task.WaitAsync(Deadline);
 
         Assert.Equal([4, 5, 6], dataSource.Collection);
     }
@@ -210,26 +219,25 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task PeriodicRefresh_DoesNotUpdateCollection_WhenRefreshReturnsUnchanged()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
-        var refreshCount = 0;
-        var tcs = new TaskCompletionSource();
+        using var refreshed = new SemaphoreSlim(0);
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
-                refreshCount++;
-                if (refreshCount >= 2)
-                {
-                    tcs.TrySetResult();
-                }
-
+                refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
 
         Assert.Equal([1, 2, 3], dataSource.Collection);
     }
@@ -237,6 +245,7 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task PeriodicRefresh_PassesStateToDelegate()
     {
+        var time = CreateTimeProvider();
         const string expectedState = "test-state";
         var receivedState = string.Empty;
         var tcs = new TaskCompletionSource();
@@ -244,15 +253,17 @@ public class PeriodicPollingCollectionDataSourceTests
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             expectedState,
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (state, current, _) =>
             {
                 receivedState = state;
                 tcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await tcs.Task.WaitAsync(Deadline);
 
         Assert.Equal(expectedState, receivedState);
     }
@@ -260,6 +271,7 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task PeriodicRefresh_PassesCurrentCollectionToDelegate()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
         IReadOnlyCollection<int>? receivedCollection = null;
         var tcs = new TaskCompletionSource();
@@ -267,15 +279,17 @@ public class PeriodicPollingCollectionDataSourceTests
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (state, current, _) =>
             {
                 receivedCollection = current;
                 tcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await tcs.Task.WaitAsync(Deadline);
 
         Assert.Same(initialCollection, receivedCollection);
     }
@@ -283,27 +297,30 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task PeriodicRefresh_RefreshesMultipleTimes()
     {
+        var time = CreateTimeProvider();
         var refreshCount = 0;
-        var tcs = new TaskCompletionSource();
+        using var refreshed = new SemaphoreSlim(0);
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (state, current, _) =>
             {
                 refreshCount++;
-                if (refreshCount >= 3)
-                {
-                    tcs.TrySetResult();
-                }
-
+                refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
 
-        Assert.True(refreshCount >= 3);
+        Assert.Equal(3, refreshCount);
     }
 
     #endregion
@@ -313,6 +330,7 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task ChangeToken_SignalsChange_WhenRefreshReturnsChanged()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
         int[] newCollection = [4, 5, 6];
         var refreshTcs = new TaskCompletionSource();
@@ -320,19 +338,21 @@ public class PeriodicPollingCollectionDataSourceTests
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 refreshTcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed(newCollection));
-            });
+            },
+            timeProvider: time);
 
         var token = dataSource.GetChangeToken();
         var tokenChangedTcs = new TaskCompletionSource();
         token.RegisterChangeCallback(_ => tokenChangedTcs.TrySetResult(), null);
 
-        await refreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await tokenChangedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await refreshTcs.Task.WaitAsync(Deadline);
+        await tokenChangedTcs.Task.WaitAsync(Deadline);
 
         Assert.True(token.HasChanged);
     }
@@ -340,28 +360,27 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task ChangeToken_DoesNotSignal_WhenRefreshReturnsUnchanged()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
-        var refreshCount = 0;
-        var refreshTcs = new TaskCompletionSource();
+        using var refreshed = new SemaphoreSlim(0);
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
-                refreshCount++;
-                if (refreshCount >= 2)
-                {
-                    refreshTcs.TrySetResult();
-                }
-
+                refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
-            });
+            },
+            timeProvider: time);
 
         var token = dataSource.GetChangeToken();
 
-        await refreshTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
 
         Assert.False(token.HasChanged);
     }
@@ -369,24 +388,27 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task GetChangeToken_ReturnsNewToken_AfterChange()
     {
+        var time = CreateTimeProvider();
         int[] initialCollection = [1, 2, 3];
         var refreshCount = 0;
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
-            TimeSpan.FromMilliseconds(10),
+            RefreshInterval,
             (_, current, _) =>
             {
                 refreshCount++;
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([refreshCount]));
-            });
+            },
+            timeProvider: time);
 
         var originalToken = dataSource.GetChangeToken();
         var tcs = new TaskCompletionSource();
         originalToken.RegisterChangeCallback(_ => tcs.TrySetResult(), null);
 
-        await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(RefreshInterval);
+        await tcs.Task.WaitAsync(Deadline);
 
         var newToken = dataSource.GetChangeToken();
 
