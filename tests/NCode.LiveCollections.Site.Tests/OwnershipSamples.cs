@@ -19,7 +19,8 @@ public sealed class OwnershipSamples
         var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
         var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
 
-        var dataSource = dataSourceFactory.CreateObservable(new ObservableCollection<string> { "alpha" });
+        var observable = new ObservableCollection<string> { "alpha" };
+        var dataSource = dataSourceFactory.CreateObservable(observable);
 
         // A single source defaults to owns: true, so the provider disposes it.
         var provider = providerFactory.Create(items => items.ToList(), dataSource);
@@ -41,8 +42,10 @@ public sealed class OwnershipSamples
         var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
         var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
 
-        using var first = dataSourceFactory.CreateObservable(new ObservableCollection<string> { "alpha" });
-        using var second = dataSourceFactory.CreateObservable(new ObservableCollection<string> { "beta" });
+        var firstItems = new ObservableCollection<string> { "alpha" };
+        var secondItems = new ObservableCollection<string> { "beta" };
+        using var first = dataSourceFactory.CreateObservable(firstItems);
+        using var second = dataSourceFactory.CreateObservable(secondItems);
 
         // Several sources default to owns: false, so you dispose them.
         var provider = providerFactory.Create(items => items.ToList(), dataSources: [first, second]);

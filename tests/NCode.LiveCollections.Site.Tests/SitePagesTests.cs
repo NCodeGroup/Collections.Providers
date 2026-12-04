@@ -24,6 +24,26 @@ public sealed partial class SitePagesTests
     private static partial Regex FrontmatterLinkRegex();
 
     [Fact]
+    public void Pages_WhenSearched_AreFound()
+    {
+        var root = RepositoryRoot();
+
+        var pages = PageFiles(root);
+
+        Assert.NotEmpty(pages);
+    }
+
+    [Fact]
+    public void Samples_WhenSearched_AreFound()
+    {
+        var root = RepositoryRoot();
+
+        var keys = DefinedKeys(root);
+
+        Assert.NotEmpty(keys);
+    }
+
+    [Fact]
     public void Pages_WhenTheyIncludeASample_NameARegionOfThisProject()
     {
         var root = RepositoryRoot();
