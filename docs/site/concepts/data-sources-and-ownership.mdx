@@ -32,7 +32,7 @@ A data source can hold a timer, an event subscription or disposable items, and i
 - Its several-source constructors default `owns` to `false`, because such sources usually come from DI. The provider always disposes its internal composite, and the composite's `Owns` decides whether it disposes each source.
 - Extra change-token producers are never disposed.
 - `CompositeCollectionDataSource<T>.Owns` defaults to `false`.
-- On static and observable sources, `owns` defaults to `true` and means the items: disposing the source disposes each item that is `IDisposable`.
+- On static and observable sources, `owns` defaults to `true` and means the items: disposing the source disposes each item when the item type `T` is a reference type that implements `IDisposable`. An item typed as `object`, as an interface without `IDisposable` or as a struct is left alone.
 - A polling source owns neither its state nor its items.
 - The `AsDataSource()` adapter disposes nothing, so the provider it wraps stays its caller's to dispose.
 

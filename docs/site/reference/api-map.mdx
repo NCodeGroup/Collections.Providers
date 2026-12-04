@@ -51,12 +51,12 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `IAsyncDisposableCollectionDataSource<T>`: a data source that is disposed asynchronously.
 - `StaticCollectionDataSource<T>`: a data source over a fixed collection.
   - `Collection`: the items it was given.
-  - `Dispose`: disposes the collection when the source owns it.
+  - `Dispose`: disposes the items when the source owns them.
   - `GetChangeToken`: returns a token that never changes.
   - `StaticCollectionDataSource`: the constructor.
 - `ObservableCollectionDataSource<T>`: a data source over an observable collection.
   - `Collection`: the current items.
-  - `Dispose`: stops listening, and disposes the collection when the source owns it.
+  - `Dispose`: stops listening, and disposes the items when the source owns them.
   - `GetChangeToken`: returns a token that signals the next change.
   - `ObservableCollectionDataSource`: the constructor.
 - `CompositeCollectionDataSource<T>`: a data source that combines several data sources. See [combine data sources](/guides/combine-data-sources/).
