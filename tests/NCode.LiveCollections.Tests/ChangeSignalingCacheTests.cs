@@ -101,11 +101,15 @@ public class ChangeSignalingCacheTests
         var counter = new Counter { Gate = gate };
         var cache = CreateCache(new TestProducer(), counter);
         var reads = Enumerable.Range(0, readers)
-            .Select(_ => Task.Run(() =>
-            {
-                started.Signal();
-                return cache.Value;
-            }))
+            .Select(_ => Task.Factory.StartNew(
+                () =>
+                {
+                    started.Signal();
+                    return cache.Value;
+                },
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default))
             .ToList();
         Assert.True(started.Wait(Deadline));
 
