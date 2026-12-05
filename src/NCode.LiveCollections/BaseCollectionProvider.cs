@@ -17,17 +17,9 @@
 
 #endregion
 
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
-using NCode.LiveCollections.DataSources;
 using NCode.Disposables;
-
-#if NET10_0_OR_GREATER
-using LockAlias = System.Threading.Lock;
-#else
-using LockAlias = object;
-#endif
 
 namespace NCode.LiveCollections;
 
@@ -72,32 +64,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     ICollectionDataSource<TItem>
     where TCollection : IEnumerable<TItem>
 {
-    private LockAlias SyncObj { get; } = new();
-    private bool IsDisposed { get; set; }
-    private CancellationTokenSource? ChangeTokenSource { get; set; }
-    private IChangeToken? ConsumerChangeToken { get; set; }
-    private List<IDisposable>? ChangeTokenRegistrations { get; set; }
-
-    private bool Owns { get; }
-    private ICollectionDataSource<TItem> DataSource { get; }
-    private IReadOnlyCollection<ISupportChangeToken> ChangeTokenProducers { get; }
-    /// <summary>
-    /// Gets or sets the built collection, or <c>null</c> until it is first built and after disposal.
-    /// </summary>
-    private CollectionHolder? CurrentCollection { get; set; }
-
-    /// <summary>
-    /// Holds the built collection by reference, so that "built" is distinguishable from
-    /// <c>default(TCollection)</c> when <typeparamref name="TCollection"/> is a value type.
-    /// </summary>
-    private sealed class CollectionHolder(TCollection value)
-    {
-        /// <summary>
-        /// Gets the built collection.
-        /// </summary>
-        public TCollection Value { get; } = value;
-    }
-
+    private IReadOnlyCollection<object> Owned { get; }
+    private ChangeSignalingCache<TCollection> Cache { get; }
     IEnumerable<TItem> ICollectionDataSource<TItem>.Collection => Collection;
 
     /// <inheritdoc />
@@ -113,7 +81,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <exception cref="ObjectDisposedException">Thrown if the provider has been disposed.</exception>
     public TCollection Collection
     {
-        get => EnsureCollectionInitialized().Value;
+        get => Cache.Value;
     }
 
     /// <summary>
@@ -138,9 +106,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     {
         ArgumentNullException.ThrowIfNull(dataSource);
 
-        Owns = owns;
-        DataSource = dataSource;
-        ChangeTokenProducers = [dataSource];
+        Owned = owns ? [dataSource] : [];
+        Cache = CreateCache(() => dataSource.Collection, [dataSource]);
     }
 
     /// <summary>
@@ -179,9 +146,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
 
-        Owns = owns;
-        DataSource = dataSource;
-        ChangeTokenProducers = [dataSource, ..additionalChangeTokenProducers];
+        Owned = owns ? [dataSource] : [];
+        Cache = CreateCache(() => dataSource.Collection, [dataSource, ..additionalChangeTokenProducers]);
     }
 
     /// <summary>
@@ -199,8 +165,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </param>
     /// <remarks>
     /// <para>
-    /// This constructor creates an internal composite data source to aggregate all provided
-    /// data sources. The provider always owns this internal composite, but ownership of the
+    /// This constructor concatenates the items of all provided data sources, in the order given,
+    /// and subscribes to each of them. Ownership of the
     /// individual data sources is controlled by the <paramref name="owns"/> parameter.
     /// </para>
     /// <para>
@@ -216,14 +182,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     {
         ArgumentNullException.ThrowIfNull(dataSources);
 
-        var dataSource = new CompositeCollectionDataSource<TItem>(dataSources)
-        {
-            Owns = owns
-        };
+        var dataSourcesList = dataSources.ToList();
 
-        Owns = true; // this variant always own the composite data source
-        DataSource = dataSource;
-        ChangeTokenProducers = [dataSource];
+        Owned = owns ? [..dataSourcesList] : [];
+        Cache = CreateCache(() => CombineCollections(dataSourcesList), [..dataSourcesList]);
     }
 
     /// <summary>
@@ -245,8 +207,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </param>
     /// <remarks>
     /// <para>
-    /// This constructor creates an internal composite data source to aggregate all provided
-    /// data sources. The provider always owns this internal composite, but ownership of the
+    /// This constructor concatenates the items of all provided data sources, in the order given,
+    /// and subscribes to each of them. Ownership of the
     /// individual data sources is controlled by the <paramref name="owns"/> parameter.
     /// </para>
     /// <para>
@@ -270,14 +232,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         ArgumentNullException.ThrowIfNull(dataSources);
         ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
 
-        var dataSource = new CompositeCollectionDataSource<TItem>(dataSources)
-        {
-            Owns = owns
-        };
+        var dataSourcesList = dataSources.ToList();
 
-        Owns = true; // this variant always own the composite data source
-        DataSource = dataSource;
-        ChangeTokenProducers = [dataSource, ..additionalChangeTokenProducers];
+        Owned = owns ? [..dataSourcesList] : [];
+        Cache = CreateCache(() => CombineCollections(dataSourcesList), [..dataSourcesList, ..additionalChangeTokenProducers]);
     }
 
     /// <summary>
@@ -315,13 +273,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the provider has been disposed.</exception>
-    public IChangeToken GetChangeToken()
-    {
-        EnsureChangeTokenInitialized();
-        return ConsumerChangeToken;
-    }
-
-    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
+    public IChangeToken GetChangeToken() => Cache.GetChangeToken();
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
@@ -347,172 +299,17 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </remarks>
     protected virtual async ValueTask DisposeAsyncCore()
     {
-        if (IsDisposed) return;
-
-        List<object>? disposables;
-
-        lock (SyncObj)
-        {
-            if (IsDisposed) return;
-            IsDisposed = true;
-
-            disposables = [];
-
-            if (Owns)
-            {
-                disposables.Add(DataSource);
-            }
-
-            if (ChangeTokenRegistrations is { Count: > 0 })
-            {
-                disposables.AddRange(ChangeTokenRegistrations);
-            }
-
-            if (ChangeTokenSource is not null)
-            {
-                disposables.Add(ChangeTokenSource);
-            }
-
-            CurrentCollection = null;
-            ChangeTokenRegistrations = null;
-
-            ChangeTokenSource = null;
-            ConsumerChangeToken = null;
-        }
+        var disposables = Cache.Close(Owned);
+        if (disposables is null) return;
 
         await disposables.DisposeAllAsync();
     }
 
-    /// <summary>
-    /// Returns the built collection, building it and subscribing to the change token producers on the first call.
-    /// </summary>
-    /// <exception cref="ObjectDisposedException">Thrown if the provider has been disposed.</exception>
-    private CollectionHolder EnsureCollectionInitialized()
-    {
-        var holder = CurrentCollection;
-        if (holder is not null) return holder;
-        lock (SyncObj)
-        {
-            holder = CurrentCollection;
-            if (holder is not null) return holder;
+    private ChangeSignalingCache<TCollection> CreateCache(
+        Func<IEnumerable<TItem>> readItems,
+        IReadOnlyCollection<ISupportChangeToken> producers
+    ) => new(this, producers, () => CreateCollection(readItems()));
 
-            ThrowIfDisposed();
-            EnsureChangeTokenInitialized();
-            return RefreshCollection();
-        }
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void EnsureChangeTokenInitialized()
-    {
-        if (ConsumerChangeToken is not null) return;
-        lock (SyncObj)
-        {
-            if (ConsumerChangeToken is not null) return;
-
-            ThrowIfDisposed();
-            SubscribeChangeTokenProducers();
-            RefreshConsumerChangeToken();
-        }
-    }
-
-    private void SubscribeChangeTokenProducers()
-    {
-        ChangeTokenRegistrations ??= [];
-        ChangeTokenRegistrations.AddRange(ChangeTokenProducers.Select(changeTokenProducer =>
-            ChangeToken.OnChange(changeTokenProducer.GetChangeToken, HandleChange)));
-    }
-
-    private void HandleChange()
-    {
-        CancellationTokenSource? oldTokenSource = null;
-
-        if (IsDisposed) return;
-        try
-        {
-            lock (SyncObj)
-            {
-                if (IsDisposed) return;
-
-                // refresh the cached collection first, so a failure leaves the collection and change token as they were
-                var holder = CurrentCollection is not null ? BuildCollection() : null;
-
-                // the build may have disposed this provider, which must not cache a collection or a token afterwards
-                if (IsDisposed) return;
-
-                oldTokenSource = ChangeTokenSource;
-
-                ChangeTokenSource = null;
-                ConsumerChangeToken = null;
-
-                // refresh the cached change token
-                if (oldTokenSource is not null)
-                {
-                    RefreshConsumerChangeToken();
-                }
-
-                if (holder is not null)
-                {
-                    CurrentCollection = holder;
-                }
-            }
-
-            // this will trigger the consumer change token
-            // and most importantly after the collection has been refreshed
-            CancelAndDropConsumerExceptions(oldTokenSource);
-        }
-        finally
-        {
-            oldTokenSource?.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// Cancels the token source, which runs every consumer's change callback, and drops the
-    /// <see cref="AggregateException"/> that holds whatever those callbacks threw (ADR-1016).
-    /// </summary>
-    /// <param name="tokenSource">The token source to cancel, or <c>null</c> to do nothing.</param>
-    private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
-    {
-        try
-        {
-            tokenSource?.Cancel();
-        }
-        catch (AggregateException)
-        {
-            // a consumer's callback threw; the exception is the consumer's to handle, so it is dropped rather
-            // than thrown into the source that signalled this one (ADR-1019, ADR-1016)
-        }
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void RefreshConsumerChangeToken()
-    {
-        ChangeTokenSource = new CancellationTokenSource();
-        ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
-    }
-
-    /// <summary>
-    /// Builds a new collection from the data source and returns it as the current one. Callers hold <see cref="SyncObj"/>.
-    /// </summary>
-    /// <returns>The holder that is now cached.</returns>
-    /// <exception cref="ObjectDisposedException">Thrown if the build disposed the provider, which caches nothing.</exception>
-    private CollectionHolder RefreshCollection()
-    {
-        var holder = BuildCollection();
-        ThrowIfDisposed();
-        CurrentCollection = holder;
-        return holder;
-    }
-
-    /// <summary>
-    /// Builds a new collection from the data source without caching it, so an exception from
-    /// <see cref="CreateCollection"/> leaves the cached collection and change token unchanged. Callers hold <see cref="SyncObj"/>.
-    /// </summary>
-    private CollectionHolder BuildCollection()
-    {
-        var items = DataSource.Collection;
-        var collection = CreateCollection(items);
-        return new CollectionHolder(collection);
-    }
+    private static IEnumerable<TItem> CombineCollections(IEnumerable<ICollectionDataSource<TItem>> dataSources) =>
+        dataSources.SelectMany(dataSource => dataSource.Collection);
 }

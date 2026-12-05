@@ -17,16 +17,9 @@
 
 #endregion
 
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
-
-#if NET10_0_OR_GREATER
-using LockAlias = System.Threading.Lock;
-#else
-using LockAlias = object;
-#endif
 
 namespace NCode.LiveCollections.DataSources;
 
@@ -63,12 +56,6 @@ namespace NCode.LiveCollections.DataSources;
 [PublicAPI]
 public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectionDataSource<T>
 {
-    private LockAlias SyncObj { get; } = new();
-    private bool IsDisposed { get; set; }
-    private CancellationTokenSource? ChangeTokenSource { get; set; }
-    private IChangeToken? ConsumerChangeToken { get; set; }
-    private List<IDisposable>? ChangeTokenRegistrations { get; set; }
-
     /// <summary>
     /// Gets or initializes a value indicating whether this composite owns the individual data sources.
     /// </summary>
@@ -107,8 +94,7 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     public Func<IEnumerable<IEnumerable<T>>, IEnumerable<T>> CombineFunc { get; init; } = DefaultCombineFunc;
 
     private IReadOnlyList<ICollectionDataSource<T>> DataSources { get; }
-    private IReadOnlyCollection<ISupportChangeToken> ChangeTokenProducers { get; }
-    private IEnumerable<T>? CollectionOrNull { get; set; }
+    private ChangeSignalingCache<IEnumerable<T>> Cache { get; }
 
     /// <inheritdoc />
     /// <remarks>
@@ -123,7 +109,7 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
     public IEnumerable<T> Collection
     {
-        get => CollectionOrNull ?? InitializeCollection();
+        get => Cache.Value;
     }
 
     /// <summary>
@@ -146,7 +132,7 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         var dataSourcesList = dataSources.ToList();
 
         DataSources = dataSourcesList;
-        ChangeTokenProducers = dataSourcesList;
+        Cache = new ChangeSignalingCache<IEnumerable<T>>(this, dataSourcesList, CombineCollections);
     }
 
     /// <summary>
@@ -186,7 +172,11 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         var dataSourcesList = dataSources.ToList();
 
         DataSources = dataSourcesList;
-        ChangeTokenProducers = [..dataSourcesList, ..additionalChangeTokenProducers];
+        Cache = new ChangeSignalingCache<IEnumerable<T>>(
+            this,
+            [..dataSourcesList, ..additionalChangeTokenProducers],
+            CombineCollections
+        );
     }
 
     /// <inheritdoc />
@@ -201,180 +191,22 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
-    public IChangeToken GetChangeToken()
-    {
-        EnsureChangeTokenInitialized();
-        return ConsumerChangeToken;
-    }
-
-    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
+    public IChangeToken GetChangeToken() => Cache.GetChangeToken();
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        if (IsDisposed) return;
-
-        List<object>? disposables;
-
-        lock (SyncObj)
-        {
-            if (IsDisposed) return;
-            IsDisposed = true;
-
-            disposables = [];
-
-            if (Owns)
-            {
-                disposables.AddRange(DataSources);
-            }
-
-            if (ChangeTokenRegistrations is { Count: > 0 })
-            {
-                disposables.AddRange(ChangeTokenRegistrations);
-            }
-
-            if (ChangeTokenSource is not null)
-            {
-                disposables.Add(ChangeTokenSource);
-            }
-
-            CollectionOrNull = null;
-            ChangeTokenRegistrations = null;
-
-            ChangeTokenSource = null;
-            ConsumerChangeToken = null;
-        }
+        var disposables = Cache.Close(Owns ? DataSources : []);
+        if (disposables is null) return;
 
         await disposables.DisposeAllAsync();
     }
 
     /// <summary>
-    /// Builds the collection and subscribes to the change token producers on the first read.
-    /// </summary>
-    /// <returns>The collection that is cached, or the one another thread cached first.</returns>
-    /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
-    private IEnumerable<T> InitializeCollection()
-    {
-        lock (SyncObj)
-        {
-            var collection = CollectionOrNull;
-            if (collection is not null) return collection;
-
-            ThrowIfDisposed();
-            EnsureChangeTokenInitialized();
-            return RefreshCollection();
-        }
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void EnsureChangeTokenInitialized()
-    {
-        if (ConsumerChangeToken is not null) return;
-        lock (SyncObj)
-        {
-            if (ConsumerChangeToken is not null) return;
-
-            ThrowIfDisposed();
-            SubscribeChangeTokenProducers();
-            RefreshConsumerChangeToken();
-        }
-    }
-
-    private void SubscribeChangeTokenProducers()
-    {
-        ChangeTokenRegistrations ??= [];
-        ChangeTokenRegistrations.AddRange(ChangeTokenProducers.Select(changeTokenProducer =>
-            ChangeToken.OnChange(changeTokenProducer.GetChangeToken, HandleChange))
-        );
-    }
-
-    private void HandleChange()
-    {
-        if (IsDisposed) return;
-
-        CancellationTokenSource? oldTokenSource = null;
-        try
-        {
-            lock (SyncObj)
-            {
-                if (IsDisposed) return;
-
-                // refresh the cached collection first, so a failure leaves the collection and change token as they were
-                var collection = CollectionOrNull is not null ? CombineCollection() : null;
-
-                // the combine may have disposed this composite, which must not cache a collection or a token afterwards
-                if (IsDisposed) return;
-
-                oldTokenSource = ChangeTokenSource;
-
-                ChangeTokenSource = null;
-                ConsumerChangeToken = null;
-
-                // refresh the cached change token
-                if (oldTokenSource is not null)
-                {
-                    RefreshConsumerChangeToken();
-                }
-
-                if (collection is not null)
-                {
-                    CollectionOrNull = collection;
-                }
-            }
-
-            // this will trigger the consumer change token
-            // and most importantly after the collection has been refreshed
-            CancelAndDropConsumerExceptions(oldTokenSource);
-        }
-        finally
-        {
-            oldTokenSource?.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// Cancels the token source, which runs every consumer's change callback, and drops the
-    /// <see cref="AggregateException"/> that holds whatever those callbacks threw (ADR-1016).
-    /// </summary>
-    /// <param name="tokenSource">The token source to cancel, or <c>null</c> to do nothing.</param>
-    private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
-    {
-        try
-        {
-            tokenSource?.Cancel();
-        }
-        catch (AggregateException)
-        {
-            // a consumer's callback threw; the exception is the consumer's to handle, so it is dropped rather
-            // than thrown into the source that signalled this one (ADR-1019, ADR-1016)
-        }
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void RefreshConsumerChangeToken()
-    {
-        ChangeTokenSource = new CancellationTokenSource();
-        ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
-    }
-
-    /// <summary>
-    /// Combines the data sources' collections and returns the result as the current one. Callers hold <see cref="SyncObj"/>.
-    /// </summary>
-    /// <returns>The collection that is now cached.</returns>
-    /// <exception cref="ObjectDisposedException">Thrown if the combine disposed the composite, which caches nothing.</exception>
-    private IEnumerable<T> RefreshCollection()
-    {
-        var collection = CombineCollection();
-        ThrowIfDisposed();
-        CollectionOrNull = collection;
-        return collection;
-    }
-
-    /// <summary>
     /// Combines the data sources' collections without caching the result, so an exception from
-    /// <see cref="CombineFunc"/> leaves the cached collection and change token unchanged. Callers hold <see cref="SyncObj"/>.
+    /// <see cref="CombineFunc"/> leaves the cached collection and change token unchanged.
     /// </summary>
-    private IEnumerable<T> CombineCollection()
+    private IEnumerable<T> CombineCollections()
     {
         var collections = DataSources.Select(dataSource => dataSource.Collection);
         return CombineFunc(collections);
