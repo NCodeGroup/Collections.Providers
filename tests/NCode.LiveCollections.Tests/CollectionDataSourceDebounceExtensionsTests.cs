@@ -496,6 +496,66 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.Equal(requestsBeforeDispose, source.TokenRequests);
     }
 
+    [Fact]
+    public void Dispose_WhenOwnsIsOmitted_DisposesTheSource()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+
+        debounced.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenOwnsIsTrue_DisposesTheSource()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time, owns: true);
+
+        debounced.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenOwnsIsFalse_LeavesTheSource()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+
+        debounced.Dispose();
+
+        Assert.Equal(0, source.DisposeCount);
+        Assert.Equal(0, source.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenCalledTwice_DisposesTheSourceOnce()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+
+        debounced.Dispose();
+        debounced.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenTheOwnedSourceIsAsyncOnly_ThrowsInvalidOperationException()
+    {
+        var time = CreateTimeProvider();
+        var source = new AsyncOnlyDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+
+        Assert.Throws<InvalidOperationException>(() => debounced.Dispose());
+    }
+
     #endregion
 
     #region DisposeAsync Tests
@@ -553,6 +613,57 @@ public class CollectionDataSourceDebounceExtensionsTests
         inner.Add(4);
 
         Assert.Equal(requestsBeforeDispose, source.TokenRequests);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenOwnsIsOmitted_DisposesTheSourceAsynchronously()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+
+        await debounced.DisposeAsync();
+
+        Assert.Equal(1, source.DisposeAsyncCount);
+        Assert.Equal(0, source.DisposeCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenOwnsIsTrue_DisposesTheSourceAsynchronously()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time, owns: true);
+
+        await debounced.DisposeAsync();
+
+        Assert.Equal(1, source.DisposeAsyncCount);
+        Assert.Equal(0, source.DisposeCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenOwnsIsFalse_LeavesTheSource()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+
+        await debounced.DisposeAsync();
+
+        Assert.Equal(0, source.DisposeCount);
+        Assert.Equal(0, source.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenTheOwnedSourceIsAsyncOnly_DisposesIt()
+    {
+        var time = CreateTimeProvider();
+        var source = new AsyncOnlyDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+
+        await debounced.DisposeAsync();
+
+        Assert.True(source.IsDisposed);
     }
 
     #endregion
