@@ -7,7 +7,9 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 
 ## Registration and factories
 
-- `DefaultRegistration`: registers the default factories in a service collection. See the [quick start](/quick-start/).
+- `DefaultRegistration`: registers the default factories and collection providers in a service collection. See the [quick start](/quick-start/).
+  - `AddCollectionProvider`: registers a provider that a factory delegate builds as a singleton, which the container disposes, and adds the default factories when they are missing; every call adds a registration, and the last one wins a single resolution.
+  - `AddKeyedCollectionProvider`: does what `AddCollectionProvider` does under a service key, which the factory delegate also gets.
   - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered.
 - `ICollectionDataSourceFactory`: creates data sources. See [combine data sources](/guides/combine-data-sources/).
   - `CreateChangeToken`: loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload. See [push or reload items](/guides/push-or-reload-items/#reload-on-a-change-token).

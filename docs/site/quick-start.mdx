@@ -45,6 +45,17 @@ This sample registers the library, wraps an observable collection as a data sour
 `collectionFactory` chooses the collection type the provider hands out, here a `List<string>`. The items it receives are a snapshot, so `items => items` would be safe too.
 :::
 
+## Register a provider in the container
+
+`AddCollectionProvider` registers a provider in one call. Its factory builds the provider from the container's services, and `AddCollectionProvider` adds the library's services that are missing, as `AddLiveCollections()` does, so this sample doesn't call it.
+
+```cs snippet=RegisterProvider
+```
+
+The container builds the provider once, on the first resolution, and hands every reader that instance. When the container is disposed, with `Dispose()` or `DisposeAsync()`, it disposes the provider, and the provider disposes the source it owns. A source the factory resolves from the container goes to the provider with `owns: false`, because the container disposes it.
+
+Every call adds a registration: `GetRequiredService` resolves the last one, and `GetServices` returns them all. `AddKeyedCollectionProvider` registers a provider under a key, resolved with `GetRequiredKeyedService`, and its factory also gets the key.
+
 ## Next steps
 
 - [Combine data sources](/guides/combine-data-sources/) into one provider.

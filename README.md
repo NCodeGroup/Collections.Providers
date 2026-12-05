@@ -99,6 +99,7 @@ using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 ### Dependency Injection Integration
 
 - `AddLiveCollections()` extension method for `IServiceCollection`
+- `AddCollectionProvider<TItem, TCollection>()` and `AddKeyedCollectionProvider<TItem, TCollection>()` register a provider as a singleton, optionally under a key, that the container builds and disposes
 - Singleton registration of factories for optimal performance
 - Support for DI-managed data source lifetimes
 
