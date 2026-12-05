@@ -74,7 +74,7 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
-    public IAsyncDisposableCollectionDataSource<T> CreateComposite<T>(
+    public IDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources,
         bool owns = false
     )
@@ -93,7 +93,7 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// The collection is materialized immediately into a <see cref="List{T}"/>.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> is <c>null</c>.</exception>
-    public ICollectionDataSource<T> CreateStatic<T>(
+    public IDisposableCollectionDataSource<T> CreateStatic<T>(
         IEnumerable<T> collection,
         bool owns = true
     )
@@ -134,7 +134,7 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// <exception cref="ArgumentNullException">
     /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
     /// </exception>
-    public IAsyncDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+    public IDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,

@@ -42,15 +42,23 @@ namespace NCode.LiveCollections;
 /// property to obtain the updated aggregated collection.
 /// </para>
 /// <para>
-/// This interface extends <see cref="IAsyncDisposable"/> to ensure proper cleanup of
-/// subscriptions and any disposable data sources when the provider is no longer needed.
+/// This interface extends <see cref="IDisposable"/> and <see cref="IAsyncDisposable"/> to ensure proper cleanup of
+/// subscriptions and any disposable data sources when the provider is no longer needed, so a provider
+/// can be disposed by a container or a <c>using</c> statement of either kind.
+/// </para>
+/// <para>
+/// Both calls dispose the same things. <see cref="IDisposable.Dispose"/> disposes an owned data source through
+/// <see cref="IDisposable"/>, and an owned data source that implements only <see cref="IAsyncDisposable"/> is not
+/// disposed by it: once everything else is disposed, <see cref="IDisposable.Dispose"/> throws an
+/// <see cref="InvalidOperationException"/> naming it. <see cref="IAsyncDisposable.DisposeAsync"/> prefers
+/// <see cref="IAsyncDisposable"/>.
 /// </para>
 /// </remarks>
 /// <seealso cref="ISupportChangeToken"/>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ICollectionProviderFactory"/>
 [PublicAPI]
-public interface ICollectionProvider<out TItem, out TCollection> : ISupportChangeToken, IAsyncDisposable
+public interface ICollectionProvider<out TItem, out TCollection> : ISupportChangeToken, IDisposable, IAsyncDisposable
     where TCollection : IEnumerable<TItem>
 {
     /// <summary>

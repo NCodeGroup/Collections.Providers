@@ -1,1 +1,13 @@
 #nullable enable
+*REMOVED*NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns = false) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<T>!
+*REMOVED*NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync = null) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<TItem>!
+*REMOVED*NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool owns = true) -> NCode.LiveCollections.ICollectionDataSource<T>!
+NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.Dispose() -> void
+NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Dispose() -> void
+NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
+NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.Dispose() -> void
+NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<TItem>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool owns = true) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
+virtual NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeCore() -> void

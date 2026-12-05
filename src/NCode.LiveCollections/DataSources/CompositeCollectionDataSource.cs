@@ -54,7 +54,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreateComposite{T}"/>
 [PublicAPI]
-public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectionDataSource<T>
+public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
     /// <summary>
     /// Gets or initializes a value indicating whether this composite owns the individual data sources.
@@ -194,6 +194,26 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     public IChangeToken GetChangeToken() => Cache.GetChangeToken();
 
     /// <inheritdoc />
+    /// <remarks>
+    /// <para>
+    /// Disposes the owned data sources through <see cref="IDisposable"/>. An owned data source that implements only
+    /// <see cref="IAsyncDisposable"/> is not disposed: once everything else is disposed, this method throws an
+    /// <see cref="InvalidOperationException"/> for it. Use <see cref="DisposeAsync"/> for such a data source.
+    /// </para>
+    /// <para>
+    /// This method is idempotent and can be called multiple times safely.
+    /// </para>
+    /// </remarks>
+    public void Dispose()
+    {
+        var disposables = Cache.Close(Owns ? DataSources : []);
+        disposables?.DisposeAll();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Disposes each owned data source through <see cref="IAsyncDisposable"/> when it implements it.
+    /// </remarks>
     public async ValueTask DisposeAsync()
     {
         var disposables = Cache.Close(Owns ? DataSources : []);
