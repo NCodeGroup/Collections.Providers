@@ -118,6 +118,16 @@ public class BaseCollectionProviderTests
             Fail ? throw new InvalidOperationException() : items.ToList();
     }
 
+    private sealed class SelfDisposingCollectionProvider(ICollectionDataSource<int> dataSource)
+        : BaseCollectionProvider<int, IReadOnlyList<int>>(dataSource, owns: false)
+    {
+        protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items)
+        {
+            Assert.True(DisposeAsync().AsTask().IsCompletedSuccessfully);
+            return items.ToList();
+        }
+    }
+
     #endregion
 
     #region Constructor Tests
@@ -352,6 +362,16 @@ public class BaseCollectionProviderTests
 
         await provider.DisposeAsync();
 
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
+    }
+
+    [Fact]
+    public void Collection_WhenCreateCollectionDisposesProviderDuringFirstBuild_ThrowsObjectDisposedException()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var provider = new SelfDisposingCollectionProvider(dataSource);
+
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
         Assert.Throws<ObjectDisposedException>(() => provider.Collection);
     }
 

@@ -293,6 +293,24 @@ public class CompositeCollectionDataSourceTests
         Assert.Throws<ObjectDisposedException>(() => composite.Collection);
     }
 
+    [Fact]
+    public void Collection_WhenCombineFuncDisposesCompositeDuringFirstBuild_ThrowsObjectDisposedException()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        CompositeCollectionDataSource<int>? composite = null;
+        composite = new CompositeCollectionDataSource<int>([dataSource])
+        {
+            CombineFunc = collections =>
+            {
+                Assert.True(composite?.DisposeAsync().AsTask().IsCompletedSuccessfully);
+                return collections.SelectMany(c => c).ToList();
+            }
+        };
+
+        Assert.Throws<ObjectDisposedException>(() => composite.Collection);
+        Assert.Throws<ObjectDisposedException>(() => composite.Collection);
+    }
+
     #endregion
 
     #region GetChangeToken Tests
