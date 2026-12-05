@@ -81,10 +81,10 @@ split each method with an optional `owns` into overloads whose overload without 
   - Disposal is idempotent (`DisposeAsync_IsIdempotent`, `Dispose_IsIdempotent`), and after it `Collection` throws
     `ObjectDisposedException` on every source, the static one included
     (`Dispose_CollectionThrowsObjectDisposedException_AfterDispose`).
-- The change is breaking: a caller that relied on several sources or a composite staying open, or on a static or
-  observable source disposing its items by default, changes behavior, a call that names `owns:` on a static or
-  observable source no longer compiles, and a class derived from `BaseCollectionProvider` that calls `base(dataSources)`
-  now owns them. It ships in 4.0.0 with the other breaking stories of
+- The change is breaking, since it changes what code written against 3.x does: a provider over several sources and a
+  composite dispose their sources unless given `owns: false`, a static or observable source disposes its items only
+  with `disposeItems: true`, a call that names `owns:` on a static or observable source doesn't compile, and a class
+  derived from `BaseCollectionProvider` that calls `base(dataSources)` owns them. It ships in 4.0.0 with the other breaking stories of
   [#105](https://github.com/NCodeGroup/LiveCollections/issues/105), with no `[Obsolete]` 3.x release first, as ADR-1023
   decides, and so departs from the template's
   [ADR-0136](project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)
