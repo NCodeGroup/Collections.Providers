@@ -160,9 +160,11 @@ await using var dataSource = factory.CreatePeriodicPolling(
 ```cs
 var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
 var dataSources = serviceProvider.GetServices<ICollectionDataSource<User>>();
+// The container owns the registered sources, so the provider leaves them open.
 await using var provider = providerFactory.Create(
     collectionFactory: items => items.ToList(),
-    dataSources: dataSources
+    dataSources: dataSources,
+    owns: false
 );
 
 // Access the aggregated collection

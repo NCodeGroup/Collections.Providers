@@ -22,7 +22,7 @@ public sealed class OwnershipSamples
         var observable = new ObservableCollection<string> { "alpha" };
         var dataSource = dataSourceFactory.CreateObservable(observable);
 
-        // A single source defaults to owns: true, so the provider disposes it.
+        // Without owns, a provider owns the sources it is given, so it disposes the source.
         var provider = providerFactory.Create(items => items.ToList(), dataSource);
 
         await provider.DisposeAsync();
