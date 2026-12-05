@@ -125,11 +125,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// Use this constructor when you have a single data source and want the provider to
     /// manage its lifetime.
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSource"/> is <c>null</c>.</exception>
     protected BaseCollectionProvider(
         ICollectionDataSource<TItem> dataSource,
         bool owns = true
     )
     {
+        ArgumentNullException.ThrowIfNull(dataSource);
+
         Owns = owns;
         DataSource = dataSource;
         ChangeTokenProducers = [dataSource];
@@ -159,12 +162,18 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// not be disposed when the provider is disposed.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSource"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
     protected BaseCollectionProvider(
         ICollectionDataSource<TItem> dataSource,
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
         bool owns = true
     )
     {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
+
         Owns = owns;
         DataSource = dataSource;
         ChangeTokenProducers = [dataSource, ..additionalChangeTokenProducers];
@@ -194,11 +203,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// sources are resolved from dependency injection, as the DI container manages their lifetimes.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     protected BaseCollectionProvider(
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
         bool owns = false
     )
     {
+        ArgumentNullException.ThrowIfNull(dataSources);
+
         var dataSource = new CompositeCollectionDataSource<TItem>(dataSources)
         {
             Owns = owns
@@ -241,12 +253,18 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// not be disposed when the provider is disposed.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSources"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
     protected BaseCollectionProvider(
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
         bool owns = false
     )
     {
+        ArgumentNullException.ThrowIfNull(dataSources);
+        ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
+
         var dataSource = new CompositeCollectionDataSource<TItem>(dataSources)
         {
             Owns = owns

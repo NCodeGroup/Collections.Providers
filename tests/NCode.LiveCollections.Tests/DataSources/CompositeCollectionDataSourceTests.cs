@@ -87,6 +87,30 @@ public class CompositeCollectionDataSourceTests
         Assert.NotNull(composite);
     }
 
+    [Fact]
+    public void Constructor_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CompositeCollectionDataSource<int>(null!));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithAdditionalProducers_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CompositeCollectionDataSource<int>(null!, []));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenAdditionalChangeTokenProducersIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CompositeCollectionDataSource<int>([], null!));
+
+        Assert.Equal("additionalChangeTokenProducers", exception.ParamName);
+    }
+
     #endregion
 
     #region Owns Property Tests

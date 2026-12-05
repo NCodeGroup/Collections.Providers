@@ -230,6 +230,27 @@ public class DefaultCollectionProviderFactoryTests
         Assert.Empty(provider.Collection);
     }
 
+    [Fact]
+    public void Create_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, dataSource));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (ICollectionDataSource<int>)null!));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
     #endregion
 
     #region Create Multiple DataSources Tests
@@ -429,6 +450,26 @@ public class DefaultCollectionProviderFactoryTests
         Assert.Contains(4, provider.Collection);
         Assert.Contains(5, provider.Collection);
         Assert.Contains(6, provider.Collection);
+    }
+
+    [Fact]
+    public void Create_WithDataSources_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, (IEnumerable<ICollectionDataSource<int>>)[]));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!));
+
+        Assert.Equal("dataSources", exception.ParamName);
     }
 
     #endregion

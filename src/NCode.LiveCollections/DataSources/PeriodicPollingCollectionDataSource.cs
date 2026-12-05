@@ -152,6 +152,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// the initial <paramref name="refreshInterval"/> elapses.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
+    /// </exception>
     public PeriodicPollingCollectionDataSource(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
@@ -161,6 +164,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         TimeProvider? timeProvider = null
     )
     {
+        ArgumentNullException.ThrowIfNull(initialCollection);
+        ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
+
         State = state;
         CurrentCollection = initialCollection;
         RefreshCollectionAsync = refreshCollectionAsync;

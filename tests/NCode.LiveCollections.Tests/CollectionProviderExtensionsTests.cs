@@ -133,6 +133,14 @@ public class CollectionProviderExtensionsTests
         Assert.False(adaptedDataSource is IAsyncDisposable);
     }
 
+    [Fact]
+    public void AsDataSource_WhenProviderIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => CollectionProviderExtensions.AsDataSource<int>(null!));
+
+        Assert.Equal("provider", exception.ParamName);
+    }
+
     #endregion
 
     #region Hierarchical Composition Tests

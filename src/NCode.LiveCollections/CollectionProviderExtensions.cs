@@ -54,8 +54,11 @@ public static class CollectionProviderExtensions
         /// of the underlying resources. Dispose the provider directly when finished.
         /// </para>
         /// </remarks>
+        /// <exception cref="ArgumentNullException">The provider is <c>null</c>.</exception>
         public ICollectionDataSource<TItem> AsDataSource()
         {
+            ArgumentNullException.ThrowIfNull(provider);
+
             return new CollectionDataSourceAdapter<TItem>(provider);
         }
     }

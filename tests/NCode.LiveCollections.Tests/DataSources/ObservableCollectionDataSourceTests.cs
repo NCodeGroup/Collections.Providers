@@ -70,6 +70,14 @@ public class ObservableCollectionDataSourceTests
         Assert.Empty(dataSource.Collection);
     }
 
+    [Fact]
+    public void Constructor_WhenObservableCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new ObservableCollectionDataSource<int>(null!));
+
+        Assert.Equal("observableCollection", exception.ParamName);
+    }
+
     #endregion
 
     #region Collection Property Tests

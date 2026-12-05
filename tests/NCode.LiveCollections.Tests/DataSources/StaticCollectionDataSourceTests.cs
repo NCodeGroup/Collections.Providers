@@ -99,6 +99,14 @@ public class StaticCollectionDataSourceTests
         Assert.Equal([1, 2, 3], dataSource.Collection);
     }
 
+    [Fact]
+    public void Constructor_WhenCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new StaticCollectionDataSource<int>(null!));
+
+        Assert.Equal("collection", exception.ParamName);
+    }
+
     #endregion
 
     #region Collection Property Tests

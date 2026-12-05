@@ -201,6 +201,16 @@ public class DefaultCollectionDataSourceFactoryTests
         Assert.Equal([1, 2, 3], result.Collection);
     }
 
+    [Fact]
+    public void CreateComposite_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateComposite<int>(null!));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
     #endregion
 
     #region CreateStatic Tests
@@ -345,6 +355,16 @@ public class DefaultCollectionDataSourceFactoryTests
         disposableItem.Verify(x => x.Dispose(), Times.Once);
     }
 
+    [Fact]
+    public void CreateStatic_WhenCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateStatic<int>(null!));
+
+        Assert.Equal("collection", exception.ParamName);
+    }
+
     #endregion
 
     #region CreateObservable Tests
@@ -453,6 +473,16 @@ public class DefaultCollectionDataSourceFactoryTests
         using var result = factory.CreateObservable(observableCollection);
 
         Assert.Equal([1, 2, 3], result.Collection);
+    }
+
+    [Fact]
+    public void CreateObservable_WhenObservableCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateObservable<int>(null!));
+
+        Assert.Equal("observableCollection", exception.ParamName);
     }
 
     #endregion
@@ -658,6 +688,30 @@ public class DefaultCollectionDataSourceFactoryTests
 
         var thrown = Assert.IsType<InvalidOperationException>(handled);
         Assert.Equal("Test exception", thrown.Message);
+    }
+
+    [Fact]
+    public void CreatePeriodicPolling_WhenInitialCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreatePeriodicPolling(
+            "state",
+            (IReadOnlyCollection<int>)null!,
+            TimeSpan.FromHours(1),
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>())));
+
+        Assert.Equal("initialCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreatePeriodicPolling_WhenRefreshCollectionAsyncIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreatePeriodicPolling<int, string>("state", [], TimeSpan.FromHours(1), null!));
+
+        Assert.Equal("refreshCollectionAsync", exception.ParamName);
     }
 
     #endregion

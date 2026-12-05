@@ -62,6 +62,9 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
     /// Defaults to <c>true</c>.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSource"/> is <c>null</c>.
+    /// </exception>
     public CollectionProvider(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         ICollectionDataSource<TItem> dataSource,
@@ -69,6 +72,7 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     )
         : base(dataSource, owns)
     {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         CollectionFactory = collectionFactory;
     }
 
@@ -89,6 +93,9 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// dispose them when the provider is disposed. When <c>false</c>, the caller (typically the
     /// DI container) retains ownership. Defaults to <c>false</c>.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
+    /// </exception>
     public CollectionProvider(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
@@ -96,6 +103,7 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     )
         : base(dataSources, owns)
     {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         CollectionFactory = collectionFactory;
     }
 
