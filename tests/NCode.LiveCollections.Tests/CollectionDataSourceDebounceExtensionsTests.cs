@@ -251,6 +251,104 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.Null(exception);
     }
 
+    [Theory]
+    [InlineData(-1.0)]
+    [InlineData(0.0)]
+    [InlineData(0.999)]
+    [InlineData(4_294_967_295.0)]
+    public void Debounce_WhenQuietPeriodIsOutOfRange_ThrowsArgumentOutOfRangeException(double milliseconds)
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var quietPeriod = TimeSpan.FromMilliseconds(milliseconds);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => source.Debounce(quietPeriod, time));
+
+        Assert.Equal("quietPeriod", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(-1.0)]
+    [InlineData(0.0)]
+    [InlineData(0.999)]
+    [InlineData(4_294_967_295.0)]
+    public void Debounce_WithOwnsWhenQuietPeriodIsOutOfRange_ThrowsArgumentOutOfRangeException(double milliseconds)
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var quietPeriod = TimeSpan.FromMilliseconds(milliseconds);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => source.Debounce(quietPeriod, time, owns: true));
+
+        Assert.Equal("quietPeriod", exception.ParamName);
+    }
+
+    [Fact]
+    public void Debounce_WhenQuietPeriodIsOneMillisecond_ReturnsADataSource()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var quietPeriod = TimeSpan.FromMilliseconds(1);
+
+        using var debounced = source.Debounce(quietPeriod, time, owns: false);
+
+        Assert.NotNull(debounced);
+    }
+
+    [Fact]
+    public void Debounce_WhenQuietPeriodIsTheLongestATimerAccepts_ReturnsADataSource()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var quietPeriod = TimeSpan.FromMilliseconds(4_294_967_294L);
+
+        using var debounced = source.Debounce(quietPeriod, time, owns: false);
+
+        Assert.NotNull(debounced);
+    }
+
+    [Fact]
+    public void Debounce_WhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        var time = CreateTimeProvider();
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Debounce(QuietPeriod, time));
+
+        Assert.Equal("source", exception.ParamName);
+    }
+
+    [Fact]
+    public void Debounce_WithOwnsWhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        var time = CreateTimeProvider();
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Debounce(QuietPeriod, time, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
+    }
+
+    [Fact]
+    public void Debounce_WhenTimeProviderIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Debounce(QuietPeriod, null!));
+
+        Assert.Equal("timeProvider", exception.ParamName);
+    }
+
+    [Fact]
+    public void Debounce_WithOwnsWhenTimeProviderIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Debounce(QuietPeriod, null!, owns: true));
+
+        Assert.Equal("timeProvider", exception.ParamName);
+    }
+
     #endregion
 
     #region Collection Property Tests
