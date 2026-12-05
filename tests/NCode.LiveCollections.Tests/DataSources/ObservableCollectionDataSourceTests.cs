@@ -83,13 +83,41 @@ public class ObservableCollectionDataSourceTests
     #region Collection Property Tests
 
     [Fact]
-    public void Collection_ReturnsUnderlyingObservableCollection()
+    public void Collection_ReturnsACopy_NotTheObservableCollection()
     {
         var observableCollection = new ObservableCollection<int>([1, 2, 3]);
 
         using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
 
-        Assert.Same(observableCollection, dataSource.Collection);
+        Assert.NotSame(observableCollection, dataSource.Collection);
+        Assert.Equal([1, 2, 3], dataSource.Collection);
+    }
+
+    [Fact]
+    public void Collection_DoesNotChange_WhenTheObservableCollectionIsEdited()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        var snapshot = dataSource.Collection;
+
+        observableCollection.Add(4);
+        observableCollection[0] = 10;
+
+        Assert.Equal([1, 2, 3], snapshot);
+        Assert.Equal([10, 2, 3, 4], dataSource.Collection);
+    }
+
+    [Fact]
+    public void Collection_IsReadOnly_RejectsEdits()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+
+        var collection = Assert.IsAssignableFrom<ICollection<int>>(dataSource.Collection);
+
+        Assert.True(collection.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => collection.Add(4));
+        Assert.Equal([1, 2, 3], observableCollection);
     }
 
     [Fact]
@@ -656,6 +684,29 @@ public class ObservableCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task Collection_WhileAnotherThreadEdits_EnumeratesTheSnapshotWithoutThrowing()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        using var enumerator = dataSource.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            observableCollection.RemoveAt(2);
+            observableCollection.Add(4);
+        });
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3], rest);
+    }
+
+    [Fact]
     public async Task GetChangeToken_IsThreadSafe_ForConcurrentAccess()
     {
         var observableCollection = new ObservableCollection<int>([1, 2, 3]);
@@ -769,18 +820,6 @@ public class ObservableCollectionDataSourceTests
         var token = dataSource.GetChangeToken();
 
         Assert.False(token.HasChanged);
-    }
-
-    [Fact]
-    public void Collection_IsMutable_CanBeModifiedDirectly()
-    {
-        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
-        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
-
-        var collection = (ObservableCollection<int>)dataSource.Collection;
-        collection.Add(4);
-
-        Assert.Equal([1, 2, 3, 4], observableCollection);
     }
 
     #endregion
