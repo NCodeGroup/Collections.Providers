@@ -47,7 +47,8 @@ public sealed class CompositeCollectionDataSourceOptions<T>
     /// <para>
     /// Set it to merge the sources another way, such as removing duplicates, sorting or filtering. It runs on each
     /// build of the composite's collection, under the composite's lock, on the thread that signalled, so keep it short
-    /// and free of waits.
+    /// and free of waits. The composite enumerates its result once per build, into an immutable snapshot, so a
+    /// deferred query is fine.
     /// </para>
     /// </remarks>
     public Func<IEnumerable<IEnumerable<T>>, IEnumerable<T>>? CombineFunc { get; init; }

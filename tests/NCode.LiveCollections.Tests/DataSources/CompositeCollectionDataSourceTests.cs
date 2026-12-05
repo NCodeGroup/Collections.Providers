@@ -210,6 +210,31 @@ public class CompositeCollectionDataSourceTests
         Assert.Equal([2, 4, 6], collection);
     }
 
+    [Fact]
+    public async Task CombineFunc_ResultIsEnumeratedOncePerBuild()
+    {
+        var enumerations = 0;
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+
+        await using var composite = new CompositeCollectionDataSource<int>([dataSource])
+        {
+            CombineFunc = collections => CountEnumerations(collections.SelectMany(c => c))
+        };
+
+        Assert.Equal([1, 2, 3], composite.Collection);
+        Assert.Equal([1, 2, 3], composite.Collection);
+        Assert.Equal(1, enumerations);
+
+        IEnumerable<int> CountEnumerations(IEnumerable<int> items)
+        {
+            enumerations++;
+            foreach (var item in items)
+            {
+                yield return item;
+            }
+        }
+    }
+
     #endregion
 
     #region Collection Property Tests
@@ -291,6 +316,23 @@ public class CompositeCollectionDataSourceTests
         await composite.DisposeAsync();
 
         Assert.Throws<ObjectDisposedException>(() => composite.Collection);
+    }
+
+    [Fact]
+    public async Task Collection_DoesNotChange_WhenASourceChanges()
+    {
+        var observableCollection = new ObservableCollection<int>([3, 4]);
+        await using var composite = new CompositeCollectionDataSource<int>(
+            [new StaticCollectionDataSource<int>([1, 2]), new ObservableCollectionDataSource<int>(observableCollection)])
+        {
+            Owns = true
+        };
+        var snapshot = composite.Collection;
+
+        observableCollection.Add(5);
+
+        Assert.Equal([1, 2, 3, 4], snapshot);
+        Assert.Equal([1, 2, 3, 4, 5], composite.Collection);
     }
 
     [Fact]
@@ -876,6 +918,34 @@ public class CompositeCollectionDataSourceTests
         var results = await Task.WhenAll(tasks);
 
         Assert.All(results, r => Assert.Equal([1, 2, 3], r));
+    }
+
+    [Fact]
+    public async Task Collection_WhileAnotherThreadEditsASource_EnumeratesTheSnapshot()
+    {
+        var first = new ObservableCollection<int>([1, 2]);
+        var second = new ObservableCollection<int>([3, 4]);
+        await using var composite = new CompositeCollectionDataSource<int>(
+            [new ObservableCollectionDataSource<int>(first), new ObservableCollectionDataSource<int>(second)])
+        {
+            Owns = true
+        };
+        using var enumerator = composite.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            first.Add(10);
+            second.Add(5);
+        });
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3, 4], rest);
     }
 
     [Fact]

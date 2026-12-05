@@ -17,6 +17,7 @@
 
 #endregion
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
@@ -33,6 +34,11 @@ namespace NCode.LiveCollections.DataSources;
 /// This class combines items from multiple <see cref="ICollectionDataSource{T}"/> instances into
 /// a single collection. By default, items are concatenated in the order the data sources were provided,
 /// but this behavior can be customized via the <see cref="CombineFunc"/> property.
+/// </para>
+/// <para>
+/// On each build, the composite enumerates what <see cref="CombineFunc"/> returns once, under its lock, into an
+/// immutable snapshot. <see cref="Collection"/> returns that snapshot, which is safe to enumerate from any thread
+/// and never changes after it is returned: a change to a data source replaces it, and the change token signals after.
 /// </para>
 /// <para>
 /// The composite data source subscribes to change tokens from all underlying data sources and
@@ -84,6 +90,11 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
     /// Override this property to customize how items from multiple data sources are combined.
     /// For example, you could implement deduplication, sorting, or filtering logic.
     /// </para>
+    /// <para>
+    /// The function runs on each build of the collection, under the composite's lock, on the thread that signalled,
+    /// and the composite enumerates its result once, into an immutable snapshot, so a deferred query is fine: it never
+    /// runs again when a reader enumerates <see cref="Collection"/>.
+    /// </para>
     /// <example>
     /// <code>
     /// // Custom combine function that removes duplicates
@@ -103,7 +114,9 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
     /// when any underlying data source signals a change.
     /// </para>
     /// <para>
-    /// Items are combined using the <see cref="CombineFunc"/> function.
+    /// Items are combined using the <see cref="CombineFunc"/> function, whose result is copied into an immutable
+    /// snapshot on each build. The snapshot is safe to enumerate from any thread and never changes after it is
+    /// returned; read this property again after the change token signals to see a change.
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
@@ -132,7 +145,7 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
         var dataSourcesList = dataSources.ToList();
 
         DataSources = dataSourcesList;
-        Cache = new ChangeSignalingCache<IEnumerable<T>>(this, dataSourcesList, CombineCollections);
+        Cache = new ChangeSignalingCache<IEnumerable<T>>(this, dataSourcesList, () => CombineCollections());
     }
 
     /// <summary>
@@ -175,7 +188,7 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
         Cache = new ChangeSignalingCache<IEnumerable<T>>(
             this,
             [..dataSourcesList, ..additionalChangeTokenProducers],
-            CombineCollections
+            () => CombineCollections()
         );
     }
 
@@ -226,13 +239,14 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
     }
 
     /// <summary>
-    /// Combines the data sources' collections without caching the result, so an exception from
-    /// <see cref="CombineFunc"/> leaves the cached collection and change token unchanged.
+    /// Combines the data sources' collections into an immutable snapshot without caching it, so an exception from
+    /// <see cref="CombineFunc"/>, or from enumerating its result, leaves the cached collection and change token
+    /// unchanged.
     /// </summary>
-    private IEnumerable<T> CombineCollections()
+    private ImmutableArray<T> CombineCollections()
     {
         var collections = DataSources.Select(dataSource => dataSource.Collection);
-        return CombineFunc(collections);
+        return CombineFunc(collections).ToImmutableArray();
     }
 
     internal static IEnumerable<T> DefaultCombineFunc(IEnumerable<IEnumerable<T>> collections) =>
