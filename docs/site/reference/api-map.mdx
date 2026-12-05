@@ -14,14 +14,14 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
   - `CreateMutable`: creates a source your code pushes items into, empty or with a copy of the items given.
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
-  - `CreatePeriodicPolling`: polls a remote source on an interval. See [poll a remote source](/guides/poll-a-remote-source/).
+  - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand. See [poll a remote source](/guides/poll-a-remote-source/).
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
 - `DefaultCollectionDataSourceFactory`: the default implementation of the data source factory, sealed.
   - `CreateChangeToken`: loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload.
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
   - `CreateMutable`: creates a source your code pushes items into, empty or with a copy of the items given.
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
-  - `CreatePeriodicPolling`: polls a remote source on an interval.
+  - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand.
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
   - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, or with the `TimeProvider` its polling sources tick on.
 - `ICollectionProviderFactory`: creates providers. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
@@ -65,6 +65,8 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `Remove`: removes the first equal item, and signals nothing when there is none.
   - `Replace`: swaps in a copy of the items.
   - `Update`: swaps in what a function returns for the current items, running it under the source's lock.
+- `IRefreshableCollectionDataSource<T>`: a disposable data source that refreshes on demand, which `CreatePeriodicPolling` returns. See [poll a remote source](/guides/poll-a-remote-source/#refresh-on-demand).
+  - `RefreshAsync`: refreshes now and completes once the refresh has finished.
 - `StaticCollectionDataSource<T>`: a data source over a fixed collection.
   - `Collection`: the items it was given.
   - `Dispose`: disposes the items when `disposeItems` is `true`.
@@ -109,6 +111,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `DisposeAsync`: stops polling and waits for the polling loop to end.
   - `GetChangeToken`: returns a token that signals the next change.
   - `PeriodicPollingCollectionDataSource`: the constructor, whose optional `timeProvider` is the clock its timer ticks on.
+  - `RefreshAsync`: refreshes now, after a refresh already running, and throws a failure to its caller.
 
 ## Derived data sources
 
@@ -130,6 +133,8 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `RefreshCollectionResultFactory`: creates refresh results.
   - `Changed`: a result that carries a new collection.
   - `Unchanged`: a result that leaves the collection as it was.
+- `RefreshCollectionResults`: compares a poll's items with the current ones. See [poll a remote source](/guides/poll-a-remote-source/#report-changed-or-unchanged).
+  - `ChangedIfDifferent`: `Unchanged` when both hold equal items in the same order, under the default or a given comparer, and `Changed` otherwise.
 
 ## Change tokens
 
