@@ -16,6 +16,7 @@
 
 #endregion
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.LiveCollections;
@@ -37,7 +38,8 @@ namespace NCode.LiveCollections;
 /// </para>
 /// <para>
 /// For most use cases, instances should be created via <see cref="ICollectionProviderFactory"/>
-/// rather than instantiating this class directly.
+/// rather than instantiating this class directly. Its constructors take the same arguments as the factory's
+/// <c>Create</c> methods, the <see cref="CollectionProviderOptions"/> included.
 /// </para>
 /// </remarks>
 /// <seealso cref="BaseCollectionProvider{TItem,TCollection}"/>
@@ -47,6 +49,30 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     where TCollection : IEnumerable<TItem>
 {
     private Func<IEnumerable<TItem>, TCollection> CollectionFactory { get; }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
+    /// with a single data source, which the provider owns.
+    /// </summary>
+    /// <param name="collectionFactory">
+    /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
+    /// This delegate is invoked during initial collection creation and whenever the data source changes.
+    /// </param>
+    /// <param name="dataSource">
+    /// The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection. Disposing the
+    /// provider disposes it.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSource"/> is <c>null</c>.
+    /// </exception>
+    public CollectionProvider(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        ICollectionDataSource<TItem> dataSource
+    )
+        : this(collectionFactory, dataSource, owns: true)
+    {
+        // nothing
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
@@ -60,7 +86,7 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// <param name="owns">
     /// When <c>true</c>, the provider takes ownership of the data source and will dispose it
     /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="collectionFactory"/> or <paramref name="dataSource"/> is <c>null</c>.
@@ -68,12 +94,69 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     public CollectionProvider(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         ICollectionDataSource<TItem> dataSource,
-        bool owns = true
+        bool owns
     )
         : base(dataSource, owns)
     {
         ArgumentNullException.ThrowIfNull(collectionFactory);
         CollectionFactory = collectionFactory;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
+    /// with a single data source and the provider's optional settings.
+    /// </summary>
+    /// <param name="collectionFactory">
+    /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
+    /// This delegate is invoked during initial collection creation and whenever the data source or an extra
+    /// change token producer signals a change.
+    /// </param>
+    /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
+    /// <param name="owns">
+    /// When <c>true</c>, the provider takes ownership of the data source and will dispose it
+    /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
+    /// The constructor without this parameter passes <c>true</c>.
+    /// </param>
+    /// <param name="options">
+    /// The provider's optional settings, such as extra change token producers that make it rebuild.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSource"/> or <paramref name="options"/> is <c>null</c>.
+    /// </exception>
+    public CollectionProvider(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        ICollectionDataSource<TItem> dataSource,
+        bool owns,
+        CollectionProviderOptions options
+    )
+        : base(dataSource, ProducersOf(options), owns)
+    {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
+        CollectionFactory = collectionFactory;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
+    /// with multiple data sources that are aggregated into a single collection, which the caller keeps owning.
+    /// </summary>
+    /// <param name="collectionFactory">
+    /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
+    /// This delegate is invoked during initial collection creation and whenever any data source changes.
+    /// </param>
+    /// <param name="dataSources">
+    /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
+    /// aggregated into a single collection. Disposing the provider disposes none of them.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
+    /// </exception>
+    public CollectionProvider(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        IEnumerable<ICollectionDataSource<TItem>> dataSources
+    )
+        : this(collectionFactory, dataSources, owns: false)
+    {
+        // nothing
     }
 
     /// <summary>
@@ -91,7 +174,7 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// <param name="owns">
     /// When <c>true</c>, the provider takes ownership of the individual data sources and will
     /// dispose them when the provider is disposed. When <c>false</c>, the caller (typically the
-    /// DI container) retains ownership. Defaults to <c>false</c>.
+    /// DI container) retains ownership. The constructor without this parameter passes <c>false</c>.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
@@ -99,9 +182,45 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     public CollectionProvider(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
-        bool owns = false
+        bool owns
     )
         : base(dataSources, owns)
+    {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
+        CollectionFactory = collectionFactory;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
+    /// with multiple data sources that are aggregated into a single collection, and the provider's optional settings.
+    /// </summary>
+    /// <param name="collectionFactory">
+    /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
+    /// This delegate is invoked during initial collection creation and whenever any data source or extra
+    /// change token producer signals a change.
+    /// </param>
+    /// <param name="dataSources">
+    /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
+    /// aggregated into a single collection.
+    /// </param>
+    /// <param name="owns">
+    /// When <c>true</c>, the provider takes ownership of the individual data sources and will
+    /// dispose them when the provider is disposed. When <c>false</c>, the caller retains ownership.
+    /// The constructor without this parameter passes <c>false</c>.
+    /// </param>
+    /// <param name="options">
+    /// The provider's optional settings, such as extra change token producers that make it rebuild.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSources"/> or <paramref name="options"/> is <c>null</c>.
+    /// </exception>
+    public CollectionProvider(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        IEnumerable<ICollectionDataSource<TItem>> dataSources,
+        bool owns,
+        CollectionProviderOptions options
+    )
+        : base(dataSources, ProducersOf(options), owns)
     {
         ArgumentNullException.ThrowIfNull(collectionFactory);
         CollectionFactory = collectionFactory;
@@ -114,5 +233,15 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     protected override TCollection CreateCollection(IEnumerable<TItem> items)
     {
         return CollectionFactory(items);
+    }
+
+    /// <summary>
+    /// Returns the extra change token producers <paramref name="options"/> holds, or none when it holds a default array.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <c>null</c>.</exception>
+    private static ImmutableArray<ISupportChangeToken> ProducersOf(CollectionProviderOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.AdditionalChangeTokenProducers.IsDefault ? [] : options.AdditionalChangeTokenProducers;
     }
 }

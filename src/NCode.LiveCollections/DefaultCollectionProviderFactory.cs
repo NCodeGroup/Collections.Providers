@@ -41,6 +41,20 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
 {
     /// <inheritdoc />
     /// <remarks>
+    /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that wraps a single data source and owns it.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSource"/> is <c>null</c>.
+    /// </exception>
+    public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        ICollectionDataSource<TItem> dataSource
+    )
+        where TCollection : IEnumerable<TItem> =>
+        Create(collectionFactory, dataSource, owns: true);
+
+    /// <inheritdoc />
+    /// <remarks>
     /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that wraps a single data source.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
@@ -49,7 +63,7 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
     public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         ICollectionDataSource<TItem> dataSource,
-        bool owns = true
+        bool owns
     )
         where TCollection : IEnumerable<TItem>
     {
@@ -65,6 +79,49 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
 
     /// <inheritdoc />
     /// <remarks>
+    /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that wraps a single data source and also rebuilds
+    /// when the options' extra change token producers signal.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSource"/> or <paramref name="options"/> is <c>null</c>.
+    /// </exception>
+    public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        ICollectionDataSource<TItem> dataSource,
+        bool owns,
+        CollectionProviderOptions options
+    )
+        where TCollection : IEnumerable<TItem>
+    {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(options);
+
+        return new CollectionProvider<TItem, TCollection>(
+            collectionFactory,
+            dataSource,
+            owns,
+            options
+        );
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that aggregates multiple
+    /// data sources into a single collection with consolidated change notifications, and doesn't own them.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
+    /// </exception>
+    public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        IEnumerable<ICollectionDataSource<TItem>> dataSources
+    )
+        where TCollection : IEnumerable<TItem> =>
+        Create(collectionFactory, dataSources, owns: false);
+
+    /// <inheritdoc />
+    /// <remarks>
     /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that aggregates multiple
     /// data sources into a single collection with consolidated change notifications.
     /// </remarks>
@@ -74,7 +131,7 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
     public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
-        bool owns = false
+        bool owns
     )
         where TCollection : IEnumerable<TItem>
     {
@@ -85,6 +142,34 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
             collectionFactory,
             dataSources,
             owns
+        );
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that aggregates multiple data sources into a
+    /// single collection and also rebuilds when the options' extra change token producers signal.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSources"/> or <paramref name="options"/> is <c>null</c>.
+    /// </exception>
+    public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        IEnumerable<ICollectionDataSource<TItem>> dataSources,
+        bool owns,
+        CollectionProviderOptions options
+    )
+        where TCollection : IEnumerable<TItem>
+    {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
+        ArgumentNullException.ThrowIfNull(dataSources);
+        ArgumentNullException.ThrowIfNull(options);
+
+        return new CollectionProvider<TItem, TCollection>(
+            collectionFactory,
+            dataSources,
+            owns,
+            options
         );
     }
 }

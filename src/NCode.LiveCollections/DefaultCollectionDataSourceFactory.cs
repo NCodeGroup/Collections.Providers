@@ -71,12 +71,23 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
 
     /// <inheritdoc />
     /// <remarks>
+    /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources and doesn't
+    /// own them.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
+    public IDisposableCollectionDataSource<T> CreateComposite<T>(
+        IEnumerable<ICollectionDataSource<T>> dataSources
+    ) =>
+        CreateComposite(dataSources, owns: false);
+
+    /// <inheritdoc />
+    /// <remarks>
     /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     public IDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources,
-        bool owns = false
+        bool owns
     )
     {
         ArgumentNullException.ThrowIfNull(dataSources);
@@ -84,6 +95,31 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
         return new CompositeCollectionDataSource<T>(dataSources)
         {
             Owns = owns
+        };
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that combines the provided data sources with the
+    /// options' <see cref="CompositeCollectionDataSourceOptions{T}.CombineFunc"/>, or concatenates them in source order
+    /// when it is <c>null</c>, and also rebuilds when the options' extra change token producers signal.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> or <paramref name="options"/> is <c>null</c>.</exception>
+    public IDisposableCollectionDataSource<T> CreateComposite<T>(
+        IEnumerable<ICollectionDataSource<T>> dataSources,
+        bool owns,
+        CompositeCollectionDataSourceOptions<T> options
+    )
+    {
+        ArgumentNullException.ThrowIfNull(dataSources);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var producers = options.AdditionalChangeTokenProducers;
+
+        return new CompositeCollectionDataSource<T>(dataSources, producers.IsDefault ? [] : producers)
+        {
+            Owns = owns,
+            CombineFunc = options.CombineFunc ?? CompositeCollectionDataSource<T>.DefaultCombineFunc,
         };
     }
 
