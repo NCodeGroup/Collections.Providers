@@ -71,8 +71,8 @@ public sealed class OwnershipSamples
 
         var connection = new Connection();
 
-        // The static source owns its items by default, and the provider owns the source.
-        var dataSource = dataSourceFactory.CreateStatic([connection]);
+        // With disposeItems: true the static source disposes its items, and the provider owns the source.
+        var dataSource = dataSourceFactory.CreateStatic([connection], disposeItems: true);
         var provider = providerFactory.Create(items => items.ToList(), dataSource);
 
         await provider.DisposeAsync();

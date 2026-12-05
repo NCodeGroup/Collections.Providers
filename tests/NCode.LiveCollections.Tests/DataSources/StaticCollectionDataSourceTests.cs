@@ -63,7 +63,7 @@ public class StaticCollectionDataSourceTests
     }
 
     [Fact]
-    public void Constructor_OwnsDefaultsToTrue()
+    public void Constructor_DisposeItemsDefaultsToFalse()
     {
         var disposableItem = new DisposableItem();
         DisposableItem[] collection = [disposableItem];
@@ -71,19 +71,19 @@ public class StaticCollectionDataSourceTests
         var dataSource = new StaticCollectionDataSource<DisposableItem>(collection);
         dataSource.Dispose();
 
-        Assert.True(disposableItem.IsDisposed);
+        Assert.False(disposableItem.IsDisposed);
     }
 
     [Fact]
-    public void Constructor_WithOwnsFalse_DoesNotDisposeItems()
+    public void Constructor_WithDisposeItemsTrue_DisposesItems()
     {
         var disposableItem = new DisposableItem();
         DisposableItem[] collection = [disposableItem];
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection, owns: false);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection, disposeItems: true);
         dataSource.Dispose();
 
-        Assert.False(disposableItem.IsDisposed);
+        Assert.True(disposableItem.IsDisposed);
     }
 
     [Fact]
@@ -208,22 +208,22 @@ public class StaticCollectionDataSourceTests
     #region Dispose Tests
 
     [Fact]
-    public void Dispose_DisposesOwnedItems()
+    public void Dispose_WithDisposeItems_DisposesItems()
     {
         var disposableItems = new[] { new DisposableItem(), new DisposableItem(), new DisposableItem() };
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, owns: true);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, disposeItems: true);
         dataSource.Dispose();
 
         Assert.All(disposableItems, item => Assert.True(item.IsDisposed));
     }
 
     [Fact]
-    public void Dispose_DoesNotDisposeUnownedItems()
+    public void Dispose_WithoutDisposeItems_DoesNotDisposeItems()
     {
         var disposableItems = new[] { new DisposableItem(), new DisposableItem(), new DisposableItem() };
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, owns: false);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, disposeItems: false);
         dataSource.Dispose();
 
         Assert.All(disposableItems, item => Assert.False(item.IsDisposed));
@@ -236,7 +236,7 @@ public class StaticCollectionDataSourceTests
         var disposableItem = new DisposableItem { OnDispose = () => disposeCount++ };
         DisposableItem[] collection = [disposableItem];
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection, owns: true);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection, disposeItems: true);
 
         dataSource.Dispose();
         dataSource.Dispose();
@@ -250,7 +250,7 @@ public class StaticCollectionDataSourceTests
     {
         int[] collection = [1, 2, 3];
 
-        var dataSource = new StaticCollectionDataSource<int>(collection, owns: true);
+        var dataSource = new StaticCollectionDataSource<int>(collection, disposeItems: true);
 
         var exception = Record.Exception(() => dataSource.Dispose());
 
@@ -262,54 +262,54 @@ public class StaticCollectionDataSourceTests
     {
         int[] collection = [1, 2, 3];
 
-        var dataSource = new StaticCollectionDataSource<int>(collection, owns: true);
+        var dataSource = new StaticCollectionDataSource<int>(collection, disposeItems: true);
         dataSource.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
     }
 
     [Fact]
-    public void Dispose_CollectionThrowsObjectDisposedException_AfterDisposeWhenNotOwned()
+    public void Dispose_CollectionThrowsObjectDisposedException_AfterDisposeWithoutDisposeItems()
     {
         int[] collection = [1, 2, 3];
 
-        var dataSource = new StaticCollectionDataSource<int>(collection, owns: false);
+        var dataSource = new StaticCollectionDataSource<int>(collection, disposeItems: false);
         dataSource.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
     }
 
     [Fact]
-    public void Dispose_DisposesOwnedItems_WhenDeclaredTypeIsObject()
+    public void Dispose_WithDisposeItems_DisposesItems_WhenDeclaredTypeIsObject()
     {
         var disposableItem = new DisposableItem();
         object[] collection = [disposableItem, "text", 42];
 
-        var dataSource = new StaticCollectionDataSource<object>(collection, owns: true);
+        var dataSource = new StaticCollectionDataSource<object>(collection, disposeItems: true);
         dataSource.Dispose();
 
         Assert.True(disposableItem.IsDisposed);
     }
 
     [Fact]
-    public void Dispose_DisposesOwnedItems_WhenItemsAreStructs()
+    public void Dispose_WithDisposeItems_DisposesItems_WhenItemsAreStructs()
     {
         var disposeCount = 0;
         DisposableStruct[] collection = [new(() => disposeCount++), new(() => disposeCount++)];
 
-        var dataSource = new StaticCollectionDataSource<DisposableStruct>(collection, owns: true);
+        var dataSource = new StaticCollectionDataSource<DisposableStruct>(collection, disposeItems: true);
         dataSource.Dispose();
 
         Assert.Equal(2, disposeCount);
     }
 
     [Fact]
-    public void Dispose_DoesNotDisposeUnownedItems_WhenDeclaredTypeIsObject()
+    public void Dispose_WithoutDisposeItems_DoesNotDisposeItems_WhenDeclaredTypeIsObject()
     {
         var disposableItem = new DisposableItem();
         object[] collection = [disposableItem];
 
-        var dataSource = new StaticCollectionDataSource<object>(collection, owns: false);
+        var dataSource = new StaticCollectionDataSource<object>(collection, disposeItems: false);
         dataSource.Dispose();
 
         Assert.False(disposableItem.IsDisposed);
@@ -320,22 +320,22 @@ public class StaticCollectionDataSourceTests
     #region DisposeAsync Tests
 
     [Fact]
-    public async Task DisposeAsync_DisposesOwnedItems()
+    public async Task DisposeAsync_WithDisposeItems_DisposesItems()
     {
         var disposableItems = new[] { new DisposableItem(), new DisposableItem() };
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, owns: true);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, disposeItems: true);
         await dataSource.DisposeAsync();
 
         Assert.All(disposableItems, item => Assert.True(item.IsDisposed));
     }
 
     [Fact]
-    public async Task DisposeAsync_DoesNotDisposeUnownedItems()
+    public async Task DisposeAsync_WithoutDisposeItems_DoesNotDisposeItems()
     {
         var disposableItems = new[] { new DisposableItem(), new DisposableItem() };
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, owns: false);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, disposeItems: false);
         await dataSource.DisposeAsync();
 
         Assert.All(disposableItems, item => Assert.False(item.IsDisposed));
@@ -358,7 +358,7 @@ public class StaticCollectionDataSourceTests
         var disposeCount = 0;
         DisposableItem[] collection = [new() { OnDispose = () => disposeCount++ }];
 
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection, disposeItems: true);
 
         await dataSource.DisposeAsync();
         await dataSource.DisposeAsync();
@@ -368,10 +368,10 @@ public class StaticCollectionDataSourceTests
     }
 
     [Fact]
-    public async Task DisposeAsync_WhenAnOwnedItemThrows_ReturnsAFaultedTaskInsteadOfThrowing()
+    public async Task DisposeAsync_WhenADisposedItemThrows_ReturnsAFaultedTaskInsteadOfThrowing()
     {
         DisposableItem[] collection = [new() { OnDispose = () => throw new InvalidOperationException("boom") }];
-        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection);
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection, disposeItems: true);
         ValueTask task = default;
 
         var synchronousException = Record.Exception(() => task = dataSource.DisposeAsync());

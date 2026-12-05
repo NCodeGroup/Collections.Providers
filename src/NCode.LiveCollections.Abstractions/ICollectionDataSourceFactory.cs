@@ -132,16 +132,15 @@ public interface ICollectionDataSourceFactory
     /// The collection of items to wrap. This collection should not be modified after
     /// being passed to this method.
     /// </param>
-    /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the collection's items (not the collection itself)
-    /// and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
-    /// <typeparamref name="T"/> is declared as, when disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// <param name="disposeItems">
+    /// When <c>true</c>, disposing the created data source disposes each item that implements
+    /// <see cref="IDisposable"/> at run time, whatever <typeparamref name="T"/> is declared as; the collection itself
+    /// is never disposed. When <c>false</c>, the default, the caller keeps owning the items.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that exposes the provided collection.
-    /// The returned data source's change token will never signal changes. Dispose it: with
-    /// <paramref name="owns"/> <c>true</c>, disposing it disposes the items.
+    /// The returned data source's change token will never signal changes. Dispose it: disposing it disposes the items
+    /// only when <paramref name="disposeItems"/> is <c>true</c>.
     /// </returns>
     /// <remarks>
     /// <para>
@@ -152,7 +151,7 @@ public interface ICollectionDataSourceFactory
     /// </remarks>
     IDisposableCollectionDataSource<T> CreateStatic<T>(
         IEnumerable<T> collection,
-        bool owns = true
+        bool disposeItems = false
     );
 
     /// <summary>
@@ -163,11 +162,11 @@ public interface ICollectionDataSourceFactory
     /// The observable collection to wrap. The data source will subscribe to
     /// <see cref="ObservableCollection{T}.CollectionChanged"/> events to detect changes.
     /// </param>
-    /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the observable collection's items (not the
-    /// collection itself) and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
-    /// <typeparamref name="T"/> is declared as, when disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// <param name="disposeItems">
+    /// When <c>true</c>, disposing the created data source disposes each item of the observable collection that
+    /// implements <see cref="IDisposable"/> at run time, whatever <typeparamref name="T"/> is declared as; the
+    /// collection itself is never disposed. When <c>false</c>, the default, the caller, which may still hold the
+    /// observable collection, keeps owning the items.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> whose collection is an immutable copy of the observable
@@ -187,7 +186,7 @@ public interface ICollectionDataSourceFactory
     /// </remarks>
     IDisposableCollectionDataSource<T> CreateObservable<T>(
         ObservableCollection<T> observableCollection,
-        bool owns = true
+        bool disposeItems = false
     );
 
     /// <summary>

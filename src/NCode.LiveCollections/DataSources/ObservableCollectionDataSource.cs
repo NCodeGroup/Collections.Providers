@@ -54,9 +54,10 @@ namespace NCode.LiveCollections.DataSources;
 /// A consumer that wants to observe its own failures catches them in its callback.
 /// </para>
 /// <para>
-/// When <see cref="Dispose"/> is called, the event subscription is removed. If the data source owns
-/// the collection items, each item that implements <see cref="IDisposable"/> at run time is also disposed,
-/// whatever <typeparamref name="T"/> is declared as.
+/// When <see cref="Dispose"/> is called, the event subscription is removed. If the data source was constructed
+/// with <c>disposeItems</c> <c>true</c>, each item that implements <see cref="IDisposable"/> at run time is also
+/// disposed, whatever <typeparamref name="T"/> is declared as. The <see cref="ObservableCollection{T}"/> itself is
+/// never disposed.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -65,7 +66,7 @@ namespace NCode.LiveCollections.DataSources;
 [PublicAPI]
 public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
-    private bool Owns { get; }
+    private bool DisposeItems { get; }
     private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
     private ChangeSignal Signal { get; }
@@ -106,11 +107,10 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// The <see cref="ObservableCollection{T}"/> to wrap. The data source subscribes to its
     /// <see cref="ObservableCollection{T}.CollectionChanged"/> event to detect changes.
     /// </param>
-    /// <param name="owns">
-    /// When <c>true</c>, the data source takes ownership of the collection items (not the collection itself)
-    /// and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
-    /// <typeparamref name="T"/> is declared as, when the data source is disposed.
-    /// When <c>false</c>, the caller retains ownership of the items. Defaults to <c>true</c>.
+    /// <param name="disposeItems">
+    /// When <c>true</c>, disposing the data source disposes each item of the observable collection that implements
+    /// <see cref="IDisposable"/> at run time, whatever <typeparamref name="T"/> is declared as; the collection itself
+    /// is never disposed. When <c>false</c>, the default, the caller keeps owning the items.
     /// </param>
     /// <remarks>
     /// <para>
@@ -119,11 +119,11 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="observableCollection"/> is <c>null</c>.</exception>
-    public ObservableCollectionDataSource(ObservableCollection<T> observableCollection, bool owns = true)
+    public ObservableCollectionDataSource(ObservableCollection<T> observableCollection, bool disposeItems = false)
     {
         ArgumentNullException.ThrowIfNull(observableCollection);
 
-        Owns = owns;
+        DisposeItems = disposeItems;
         Signal = new ChangeSignal(this);
         ObservableCollection = observableCollection;
         Items = observableCollection.ToImmutableArray();
@@ -162,7 +162,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
 
             disposables = [];
 
-            if (Owns)
+            if (DisposeItems)
             {
                 disposables.AddRange(ObservableCollection.OfType<IDisposable>());
             }
