@@ -51,8 +51,8 @@ public interface ICollectionDataSource<out T> : ISupportChangeToken
     /// </summary>
     /// <value>
     /// An <see cref="IEnumerable{T}"/> containing the current items in the data source.
-    /// This collection should be treated as a snapshot and may change when the
-    /// change token signals.
+    /// This collection is a snapshot: it never changes after it is returned, and a change to the
+    /// data source replaces it before the change token signals.
     /// </value>
     /// <remarks>
     /// <para>
@@ -61,8 +61,11 @@ public interface ICollectionDataSource<out T> : ISupportChangeToken
     /// from <see cref="ISupportChangeToken.GetChangeToken"/> to obtain the updated collection.
     /// </para>
     /// <para>
-    /// Implementations should ensure this property is thread-safe for concurrent reads.
-    /// The collection itself should not be modified after being returned.
+    /// Implementations make this property safe to read from any thread, and return a collection that is safe to
+    /// enumerate from any thread and that neither they nor anyone else modifies after it is returned. Every built-in
+    /// data source does: the static, observable and composite sources return immutable snapshots, and the periodic
+    /// polling source returns the collections its caller hands over. A provider's collection factory can then return
+    /// its items as given and still hand out a snapshot.
     /// </para>
     /// </remarks>
     IEnumerable<T> Collection { get; }

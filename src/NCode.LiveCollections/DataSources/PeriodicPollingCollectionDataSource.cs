@@ -48,6 +48,11 @@ namespace NCode.LiveCollections.DataSources;
 /// push notifications, such as REST APIs, databases, or file systems.
 /// </para>
 /// <para>
+/// The data source hands out the initial collection and each changed collection the refresh returns as they are, and
+/// never modifies them. The caller hands each one over: it doesn't modify it afterwards, so every reader, on any
+/// thread, enumerates a snapshot.
+/// </para>
+/// <para>
 /// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>. By default,
 /// exceptions are re-thrown, so the first refresh failure stops the polling. A handler that
 /// throws also stops the polling. Provide a handler that returns to log errors and continue polling.
@@ -95,6 +100,10 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// The collection is available immediately upon construction using the initial collection
     /// provided to the constructor.
     /// </para>
+    /// <para>
+    /// The data source returns each collection as it was given and never modifies it, and the caller doesn't modify
+    /// it after handing it over, so the returned collection is a snapshot that is safe to enumerate from any thread.
+    /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IEnumerable<TItem> Collection
@@ -116,7 +125,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </param>
     /// <param name="initialCollection">
     /// The initial collection of items to use before the first refresh completes. This allows
-    /// the data source to provide data immediately upon construction.
+    /// the data source to provide data immediately upon construction. The data source hands it out as it is and never
+    /// modifies it, so don't modify it after passing it here.
     /// </param>
     /// <param name="refreshInterval">
     /// The fixed period of the timer. A refresh that takes longer than the period is followed
@@ -125,7 +135,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <param name="refreshCollectionAsync">
     /// The delegate invoked periodically to fetch updated data from the external source.
     /// The delegate receives the current collection and state, and returns a result indicating
-    /// whether the data has changed.
+    /// whether the data has changed. The data source hands out a changed collection as it is, so the delegate returns
+    /// one that it doesn't modify afterwards.
     /// </param>
     /// <param name="handleExceptionAsync">
     /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws an exception.

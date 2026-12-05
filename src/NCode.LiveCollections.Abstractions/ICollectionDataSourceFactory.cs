@@ -62,6 +62,10 @@ public interface ICollectionDataSourceFactory
     /// multiple independent data sources into a single unified source.
     /// </para>
     /// <para>
+    /// On each change, the composite copies the combined items into an immutable snapshot, which is what its
+    /// collection returns, so readers on any thread enumerate items that never change under them.
+    /// </para>
+    /// <para>
     /// <c>CreateComposite</c> has three overloads, none with an optional parameter: this one, one that also takes
     /// <c>owns</c>, and one that also takes a <see cref="CompositeCollectionDataSourceOptions{T}"/>, which holds the
     /// composite's optional settings.
@@ -167,14 +171,19 @@ public interface ICollectionDataSourceFactory
     /// Defaults to <c>true</c>.
     /// </param>
     /// <returns>
-    /// A new <see cref="IDisposableCollectionDataSource{T}"/> that exposes the observable
-    /// collection and signals changes when the collection is modified.
+    /// A new <see cref="IDisposableCollectionDataSource{T}"/> whose collection is an immutable copy of the observable
+    /// collection's items, taken on each change, and that signals changes when the collection is modified.
     /// </returns>
     /// <remarks>
     /// <para>
     /// This is ideal for scenarios where the collection is modified through the
     /// <see cref="ObservableCollection{T}"/> API (Add, Remove, Clear, etc.) and consumers
     /// need to be notified of those changes automatically.
+    /// </para>
+    /// <para>
+    /// The data source never hands out the <see cref="ObservableCollection{T}"/> itself: readers on any thread get a
+    /// snapshot that an edit doesn't change. Keep your reference to the observable collection to edit it, or to read
+    /// it live.
     /// </para>
     /// </remarks>
     IDisposableCollectionDataSource<T> CreateObservable<T>(
@@ -196,7 +205,8 @@ public interface ICollectionDataSourceFactory
     /// </param>
     /// <param name="initialCollection">
     /// The initial collection of items to use before the first refresh completes.
-    /// This allows the data source to provide data immediately upon creation.
+    /// This allows the data source to provide data immediately upon creation. The data source hands it out as it is
+    /// and never modifies it, so don't modify it after passing it here.
     /// </param>
     /// <param name="refreshInterval">
     /// The fixed period of the timer. A refresh that takes longer than the period is followed
@@ -205,7 +215,8 @@ public interface ICollectionDataSourceFactory
     /// <param name="refreshCollectionAsync">
     /// The delegate invoked periodically to fetch updated data from the remote source.
     /// The delegate receives the current collection and state, and returns the new collection
-    /// or indicates no changes occurred.
+    /// or indicates no changes occurred. The data source hands out a new collection as it is, so the delegate
+    /// returns one that it doesn't modify afterwards.
     /// </param>
     /// <param name="handleExceptionAsync">
     /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws

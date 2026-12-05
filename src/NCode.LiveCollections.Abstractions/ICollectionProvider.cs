@@ -77,7 +77,7 @@ public interface ICollectionProvider<out TItem, out TCollection> : IDisposableCo
     /// <value>
     /// A <typeparamref name="TCollection"/> containing all items aggregated from the
     /// registered data sources. This collection represents a snapshot of the current
-    /// state and may change when the change token signals.
+    /// state: a change to a data source replaces it before the change token signals.
     /// </value>
     /// <remarks>
     /// <para>
@@ -86,7 +86,10 @@ public interface ICollectionProvider<out TItem, out TCollection> : IDisposableCo
     /// on the order of data source registration and their individual collection orders.
     /// </para>
     /// <para>
-    /// This property is thread-safe for concurrent reads. After receiving a change
+    /// This property is thread-safe for concurrent reads, and the collection it returns is safe to enumerate from any
+    /// thread and never changes after it is returned, as long as the data sources' collections are snapshots, as every
+    /// built-in data source's are: the provider builds it from a snapshot of their items, so this holds even when the
+    /// collection factory returns its items as given. After receiving a change
     /// notification from <see cref="ISupportChangeToken.GetChangeToken"/>, consumers
     /// should re-read this property to obtain the updated collection.
     /// </para>
