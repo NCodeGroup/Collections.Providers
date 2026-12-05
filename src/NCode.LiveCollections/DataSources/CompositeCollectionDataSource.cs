@@ -123,11 +123,7 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
     public IEnumerable<T> Collection
     {
-        get
-        {
-            EnsureCollectionInitialized();
-            return CollectionOrNull;
-        }
+        get => CollectionOrNull ?? InitializeCollection();
     }
 
     /// <summary>
@@ -252,17 +248,21 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         await disposables.DisposeAllAsync();
     }
 
-    [MemberNotNull(nameof(CollectionOrNull))]
-    private void EnsureCollectionInitialized()
+    /// <summary>
+    /// Builds the collection and subscribes to the change token producers on the first read.
+    /// </summary>
+    /// <returns>The collection that is cached, or the one another thread cached first.</returns>
+    /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
+    private IEnumerable<T> InitializeCollection()
     {
-        if (CollectionOrNull is not null) return;
         lock (SyncObj)
         {
-            if (CollectionOrNull is not null) return;
+            var collection = CollectionOrNull;
+            if (collection is not null) return collection;
 
             ThrowIfDisposed();
             EnsureChangeTokenInitialized();
-            RefreshCollection();
+            return RefreshCollection();
         }
     }
 
@@ -301,6 +301,9 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
 
                 // refresh the cached collection first, so a failure leaves the collection and change token as they were
                 var collection = CollectionOrNull is not null ? CombineCollection() : null;
+
+                // the combine may have disposed this composite, which must not cache a collection or a token afterwards
+                if (IsDisposed) return;
 
                 oldTokenSource = ChangeTokenSource;
 
@@ -354,10 +357,17 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
     }
 
-    [MemberNotNull(nameof(CollectionOrNull))]
-    private void RefreshCollection()
+    /// <summary>
+    /// Combines the data sources' collections and returns the result as the current one. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    /// <returns>The collection that is now cached.</returns>
+    /// <exception cref="ObjectDisposedException">Thrown if the combine disposed the composite, which caches nothing.</exception>
+    private IEnumerable<T> RefreshCollection()
     {
-        CollectionOrNull = CombineCollection();
+        var collection = CombineCollection();
+        ThrowIfDisposed();
+        CollectionOrNull = collection;
+        return collection;
     }
 
     /// <summary>

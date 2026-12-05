@@ -437,6 +437,9 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
                 // refresh the cached collection first, so a failure leaves the collection and change token as they were
                 var holder = CurrentCollection is not null ? BuildCollection() : null;
 
+                // the build may have disposed this provider, which must not cache a collection or a token afterwards
+                if (IsDisposed) return;
+
                 oldTokenSource = ChangeTokenSource;
 
                 ChangeTokenSource = null;
@@ -492,9 +495,12 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <summary>
     /// Builds a new collection from the data source and returns it as the current one. Callers hold <see cref="SyncObj"/>.
     /// </summary>
+    /// <returns>The holder that is now cached.</returns>
+    /// <exception cref="ObjectDisposedException">Thrown if the build disposed the provider, which caches nothing.</exception>
     private CollectionHolder RefreshCollection()
     {
         var holder = BuildCollection();
+        ThrowIfDisposed();
         CurrentCollection = holder;
         return holder;
     }
