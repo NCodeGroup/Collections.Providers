@@ -14,8 +14,7 @@ public class CollectionDataSourceDebounceExtensionsTests
     private static RecordingTimeProvider CreateTimeProvider()
     {
         var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var fake = new FakeTimeProvider(start);
-        return new RecordingTimeProvider(fake);
+        return new RecordingTimeProvider(start);
     }
 
     #region Debounce Tests
@@ -240,14 +239,20 @@ public class CollectionDataSourceDebounceExtensionsTests
         using var source = new MutableCollectionDataSource<int>([1, 2]);
         using var debounced = source.Debounce(QuietPeriod, time, owns: false);
         var token = debounced.GetChangeToken();
+        var callbacks = 0;
         using var registration = token.RegisterChangeCallback(
-            _ => throw new InvalidOperationException("The consumer failed."),
+            _ =>
+            {
+                callbacks++;
+                throw new InvalidOperationException("The consumer failed.");
+            },
             null);
 
         source.Add(3);
         var exception = Record.Exception(() => time.Advance(QuietPeriod));
 
         Assert.Null(exception);
+        Assert.Equal(1, callbacks);
     }
 
     [Theory]
@@ -283,27 +288,33 @@ public class CollectionDataSourceDebounceExtensionsTests
     }
 
     [Fact]
-    public void Debounce_WhenQuietPeriodIsOneMillisecond_ReturnsADataSource()
+    public void Debounce_WhenQuietPeriodIsOneMillisecond_DoesNotThrow()
     {
         var time = CreateTimeProvider();
         using var source = new MutableCollectionDataSource<int>([1, 2]);
         var quietPeriod = TimeSpan.FromMilliseconds(1);
 
-        using var debounced = source.Debounce(quietPeriod, time, owns: false);
+        var exception = Record.Exception(() =>
+        {
+            using var debounced = source.Debounce(quietPeriod, time, owns: false);
+        });
 
-        Assert.NotNull(debounced);
+        Assert.Null(exception);
     }
 
     [Fact]
-    public void Debounce_WhenQuietPeriodIsTheLongestATimerAccepts_ReturnsADataSource()
+    public void Debounce_WhenQuietPeriodIsTheLongestATimerAccepts_DoesNotThrow()
     {
         var time = CreateTimeProvider();
         using var source = new MutableCollectionDataSource<int>([1, 2]);
         var quietPeriod = TimeSpan.FromMilliseconds(4_294_967_294L);
 
-        using var debounced = source.Debounce(quietPeriod, time, owns: false);
+        var exception = Record.Exception(() =>
+        {
+            using var debounced = source.Debounce(quietPeriod, time, owns: false);
+        });
 
-        Assert.NotNull(debounced);
+        Assert.Null(exception);
     }
 
     [Fact]
@@ -415,6 +426,24 @@ public class CollectionDataSourceDebounceExtensionsTests
         callback(state);
 
         Assert.Equal(0, signals);
+    }
+
+    [Fact]
+    public void Debounce_WhenAStaleTimerCallbackRanAfterARestart_SignalsOnceAtTheEnd()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        var signals = 0;
+        using var registration = ChangeToken.OnChange(debounced.GetChangeToken, () => signals++);
+        var callback = time.Callback;
+        var state = time.CallbackState;
+        Assert.NotNull(callback);
+        var step = TimeSpan.FromMilliseconds(150);
+        source.Add(3);
+        time.Advance(step);
+        source.Add(4);
+        callback(state);
 
         time.Advance(QuietPeriod);
 
@@ -514,6 +543,33 @@ public class CollectionDataSourceDebounceExtensionsTests
         _ = debounced.Collection;
 
         debounced.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
+    }
+
+    [Fact]
+    public void Collection_WhenTheFirstReadDisposesIt_ThrowsObjectDisposedException()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        source.OnRead = () => debounced.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
+    }
+
+    [Fact]
+    public void Collection_AfterTheFirstReadDisposedIt_ThrowsObjectDisposedException()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        source.OnRead = () => debounced.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
+
+        source.OnRead = null;
 
         Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
     }
@@ -865,7 +921,7 @@ public class CollectionDataSourceDebounceExtensionsTests
 
     #endregion
 
-    private sealed class RecordingTimeProvider(FakeTimeProvider inner) : TimeProvider
+    private sealed class RecordingTimeProvider(DateTimeOffset start) : FakeTimeProvider(start)
     {
         public List<RecordingTimer> Timers { get; } = [];
 
@@ -873,19 +929,11 @@ public class CollectionDataSourceDebounceExtensionsTests
 
         public object? CallbackState { get; private set; }
 
-        public override long TimestampFrequency => inner.TimestampFrequency;
-
-        public void Advance(TimeSpan delta) => inner.Advance(delta);
-
-        public override DateTimeOffset GetUtcNow() => inner.GetUtcNow();
-
-        public override long GetTimestamp() => inner.GetTimestamp();
-
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
             Callback = callback;
             CallbackState = state;
-            var timer = inner.CreateTimer(callback, state, dueTime, period);
+            var timer = base.CreateTimer(callback, state, dueTime, period);
             var recording = new RecordingTimer(timer);
             Timers.Add(recording);
             return recording;
