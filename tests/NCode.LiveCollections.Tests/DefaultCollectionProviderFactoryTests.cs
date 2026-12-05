@@ -16,7 +16,10 @@
 
 #endregion
 
+using System.Collections.Immutable;
+using System.Collections.ObjectModel;
 using Moq;
+using NCode.LiveCollections.DataSources;
 
 namespace NCode.LiveCollections.Tests;
 
@@ -556,6 +559,93 @@ public class DefaultCollectionProviderFactoryTests
         );
 
         Assert.Equal([1, 2, 5, 8, 9], provider.Collection);
+    }
+
+    #endregion
+
+    #region Provider As Data Source Tests
+
+    [Fact]
+    public async Task Create_WhenSourceIsImmutableArrayProvider_RebuildsWhenInnerSourceChanges()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        ICollectionProvider<int, ImmutableArray<int>> inner = factory.Create(
+            items => items.ToImmutableArray(),
+            observableDataSource,
+            owns: false
+        );
+        await using var outer = factory.Create<int, IReadOnlyList<int>>(items => items.ToList(), inner);
+        var before = outer.Collection;
+        var changeToken = outer.GetChangeToken();
+
+        observableCollection.Add(4);
+
+        Assert.Equal([1, 2, 3], before);
+        Assert.True(changeToken.HasChanged);
+        Assert.Equal([1, 2, 3, 4], outer.Collection);
+    }
+
+    [Fact]
+    public async Task Create_WhenOuterOwnsInnerProvider_DisposesInnerProvider()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var inner = factory.Create(items => items.ToImmutableArray(), new StaticCollectionDataSource<int>([1, 2, 3]));
+        var outer = factory.Create<int, IReadOnlyList<int>>(items => items.ToList(), inner);
+        _ = outer.Collection;
+
+        await outer.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => inner.Collection);
+    }
+
+    [Fact]
+    public void Create_WhenOuterOwnsInnerProviderAndIsDisposedSynchronously_DisposesInnerProvider()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var inner = factory.Create(items => items.ToImmutableArray(), new StaticCollectionDataSource<int>([1, 2, 3]));
+        var outer = factory.Create<int, IReadOnlyList<int>>(items => items.ToList(), inner);
+        _ = outer.Collection;
+
+        outer.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => inner.Collection);
+    }
+
+    [Fact]
+    public async Task Create_WhenOuterDoesNotOwnInnerProvider_LeavesInnerProviderOpen()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        await using var inner = factory.Create(
+            items => items.ToImmutableArray(),
+            new StaticCollectionDataSource<int>([1, 2, 3])
+        );
+        var outer = factory.Create<int, IReadOnlyList<int>>(items => items.ToList(), inner, owns: false);
+        _ = outer.Collection;
+
+        await outer.DisposeAsync();
+
+        Assert.Equal<int>([1, 2, 3], inner.Collection.ToArray());
+    }
+
+    [Fact]
+    public async Task Create_WhenInnerProviderIsWrappedInNonOwningComposite_LeavesInnerProviderOpen()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        await using var inner = factory.Create(
+            items => items.ToImmutableArray(),
+            new StaticCollectionDataSource<int>([1, 2, 3])
+        );
+        var outer = factory.Create<int, IReadOnlyList<int>>(
+            items => items.ToList(),
+            new CompositeCollectionDataSource<int>([inner])
+        );
+        _ = outer.Collection;
+
+        await outer.DisposeAsync();
+
+        Assert.Equal<int>([1, 2, 3], inner.Collection.ToArray());
     }
 
     #endregion
