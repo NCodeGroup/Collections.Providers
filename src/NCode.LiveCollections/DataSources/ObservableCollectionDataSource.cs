@@ -100,8 +100,11 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// event upon construction. The subscription is removed when the data source is disposed.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="observableCollection"/> is <c>null</c>.</exception>
     public ObservableCollectionDataSource(ObservableCollection<T> observableCollection, bool owns = true)
     {
+        ArgumentNullException.ThrowIfNull(observableCollection);
+
         Owns = owns;
         ObservableCollection = observableCollection;
         ObservableCollection.CollectionChanged += HandleChange;

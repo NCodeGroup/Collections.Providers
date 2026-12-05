@@ -137,8 +137,11 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     /// The composite subscribes to change tokens from all data sources and consolidates
     /// their change notifications into a single change token.
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     public CompositeCollectionDataSource(IEnumerable<ICollectionDataSource<T>> dataSources)
     {
+        ArgumentNullException.ThrowIfNull(dataSources);
+
         var dataSourcesList = dataSources.ToList();
 
         DataSources = dataSourcesList;
@@ -168,11 +171,17 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     /// not be disposed when the composite is disposed, regardless of the <see cref="Owns"/> setting.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSources"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
     public CompositeCollectionDataSource(
         IEnumerable<ICollectionDataSource<T>> dataSources,
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers
     )
     {
+        ArgumentNullException.ThrowIfNull(dataSources);
+        ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
+
         var dataSourcesList = dataSources.ToList();
 
         DataSources = dataSourcesList;

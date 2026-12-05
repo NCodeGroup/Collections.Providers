@@ -43,6 +43,9 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
     /// <remarks>
     /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that wraps a single data source.
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSource"/> is <c>null</c>.
+    /// </exception>
     public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         ICollectionDataSource<TItem> dataSource,
@@ -50,6 +53,9 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
     )
         where TCollection : IEnumerable<TItem>
     {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
+        ArgumentNullException.ThrowIfNull(dataSource);
+
         return new CollectionProvider<TItem, TCollection>(
             collectionFactory,
             dataSource,
@@ -62,6 +68,9 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
     /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that aggregates multiple
     /// data sources into a single collection with consolidated change notifications.
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
+    /// </exception>
     public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
@@ -69,6 +78,9 @@ public class DefaultCollectionProviderFactory : ICollectionProviderFactory
     )
         where TCollection : IEnumerable<TItem>
     {
+        ArgumentNullException.ThrowIfNull(collectionFactory);
+        ArgumentNullException.ThrowIfNull(dataSources);
+
         return new CollectionProvider<TItem, TCollection>(
             collectionFactory,
             dataSources,

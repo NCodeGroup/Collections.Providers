@@ -73,11 +73,14 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// <remarks>
     /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources.
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     public IAsyncDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources,
         bool owns = false
     )
     {
+        ArgumentNullException.ThrowIfNull(dataSources);
+
         return new CompositeCollectionDataSource<T>(dataSources)
         {
             Owns = owns
@@ -89,11 +92,14 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// Creates a <see cref="StaticCollectionDataSource{T}"/> that wraps the provided collection.
     /// The collection is materialized immediately into a <see cref="List{T}"/>.
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="collection"/> is <c>null</c>.</exception>
     public ICollectionDataSource<T> CreateStatic<T>(
         IEnumerable<T> collection,
         bool owns = true
     )
     {
+        ArgumentNullException.ThrowIfNull(collection);
+
         return new StaticCollectionDataSource<T>(
             collection,
             owns
@@ -105,11 +111,14 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// Creates an <see cref="ObservableCollectionDataSource{T}"/> that wraps the provided
     /// observable collection and subscribes to its <see cref="ObservableCollection{T}.CollectionChanged"/> event.
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="observableCollection"/> is <c>null</c>.</exception>
     public IDisposableCollectionDataSource<T> CreateObservable<T>(
         ObservableCollection<T> observableCollection,
         bool owns = true
     )
     {
+        ArgumentNullException.ThrowIfNull(observableCollection);
+
         return new ObservableCollectionDataSource<T>(
             observableCollection,
             owns
@@ -122,6 +131,9 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
     /// invokes the refresh delegate to fetch updated data. The polling timer starts immediately.
     /// The source's timer ticks on the <see cref="TimeProvider"/> this factory was constructed with.
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
+    /// </exception>
     public IAsyncDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
@@ -130,6 +142,9 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
         HandleExceptionCallback? handleExceptionAsync = default
     )
     {
+        ArgumentNullException.ThrowIfNull(initialCollection);
+        ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
+
         return new PeriodicPollingCollectionDataSource<TItem, TState>(
             state,
             initialCollection,

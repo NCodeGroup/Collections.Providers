@@ -73,8 +73,11 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
     /// when the data source is disposed. When <c>false</c>, the caller retains ownership.
     /// Defaults to <c>true</c>.
     /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="collection"/> is <c>null</c>.</exception>
     public StaticCollectionDataSource(IEnumerable<T> collection, bool owns = true)
     {
+        ArgumentNullException.ThrowIfNull(collection);
+
         Owns = owns;
         Collection = collection.ToList();
     }
