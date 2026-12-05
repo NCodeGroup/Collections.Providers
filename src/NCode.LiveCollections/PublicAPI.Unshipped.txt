@@ -1,4 +1,10 @@
 #nullable enable
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.ChangeTokenCollectionDataSource(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> void
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.Dispose() -> void
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
 NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>
 NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Add(T item) -> void
 NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.AddRange(System.Collections.Generic.IEnumerable<T>! items) -> void
