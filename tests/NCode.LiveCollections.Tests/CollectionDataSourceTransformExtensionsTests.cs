@@ -520,6 +520,73 @@ public class CollectionDataSourceTransformExtensionsTests
     }
 
     [Fact]
+    public async Task DisposeAsync_WhenTheSourceSignalsAfterwards_EndsTheSubscription()
+    {
+        using var inner = new MutableCollectionDataSource<int>([1]);
+        var counting = new CountingDataSource(inner);
+        var derived = counting.Transform(items => items, owns: false);
+        _ = derived.Collection;
+        var requestsBeforeControl = counting.TokenRequests;
+
+        inner.Add(2);
+
+        Assert.True(counting.TokenRequests > requestsBeforeControl);
+
+        var requestsBeforeDispose = counting.TokenRequests;
+
+        await derived.DisposeAsync();
+        inner.Add(3);
+
+        Assert.Equal(requestsBeforeDispose, counting.TokenRequests);
+    }
+
+    [Fact]
+    public void SelectItems_WhenOwnsIsTrue_DisposesTheSource()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.SelectItems(item => item, owns: true);
+
+        derived.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void SelectItems_WhenOwnsIsFalse_LeavesTheSource()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.SelectItems(item => item, owns: false);
+
+        derived.Dispose();
+
+        Assert.Equal(0, source.DisposeCount);
+        Assert.Equal(0, source.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public void WhereItems_WhenOwnsIsTrue_DisposesTheSource()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.WhereItems(item => true, owns: true);
+
+        derived.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void WhereItems_WhenOwnsIsFalse_LeavesTheSource()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.WhereItems(item => true, owns: false);
+
+        derived.Dispose();
+
+        Assert.Equal(0, source.DisposeCount);
+        Assert.Equal(0, source.DisposeAsyncCount);
+    }
+
+    [Fact]
     public void ConcatSources_WhenOwnsIsTrue_DisposesEverySource()
     {
         var first = new RecordingDataSource();
