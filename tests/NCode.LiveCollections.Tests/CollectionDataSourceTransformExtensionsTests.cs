@@ -415,4 +415,164 @@ public class CollectionDataSourceTransformExtensionsTests
     }
 
     #endregion
+
+    #region Dispose Tests
+
+    [Fact]
+    public void Dispose_WhenOwnsIsTrue_DisposesTheSource()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.Transform(items => items);
+
+        derived.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenOwnsIsFalse_LeavesTheSource()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.Transform(items => items, owns: false);
+
+        derived.Dispose();
+
+        Assert.Equal(0, source.DisposeCount);
+        Assert.Equal(0, source.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenCalledTwice_DisposesTheSourceOnce()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.Transform(items => items);
+
+        derived.Dispose();
+        derived.Dispose();
+
+        Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenTheLastLinkOfAChainIsDisposed_DisposesTheWholeChain()
+    {
+        var root = new RecordingDataSource();
+        var evens = root.WhereItems(item => item % 2 == 0);
+        var scaled = evens.SelectItems(item => item * 10);
+
+        scaled.Dispose();
+
+        Assert.Equal(1, root.DisposeCount);
+        Assert.Throws<ObjectDisposedException>(() => evens.Collection);
+    }
+
+    [Fact]
+    public void Dispose_WhenTheSourceSignalsAfterwards_EndsTheSubscription()
+    {
+        using var inner = new MutableCollectionDataSource<int>([1]);
+        var counting = new CountingDataSource(inner);
+        var derived = counting.Transform(items => items, owns: false);
+        _ = derived.Collection;
+        var requestsBeforeControl = counting.TokenRequests;
+
+        inner.Add(2);
+
+        Assert.True(counting.TokenRequests > requestsBeforeControl);
+
+        var requestsBeforeDispose = counting.TokenRequests;
+
+        derived.Dispose();
+        inner.Add(3);
+
+        Assert.Equal(requestsBeforeDispose, counting.TokenRequests);
+    }
+
+    [Fact]
+    public void Dispose_WhenTheOwnedSourceIsAsyncOnly_ThrowsInvalidOperationException()
+    {
+        var source = new AsyncOnlyDataSource();
+        var derived = source.Transform(items => items);
+
+        Assert.Throws<InvalidOperationException>(() => derived.Dispose());
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenOwnsIsTrue_DisposesTheSourceAsynchronously()
+    {
+        var source = new RecordingDataSource();
+        var derived = source.Transform(items => items);
+
+        await derived.DisposeAsync();
+
+        Assert.Equal(1, source.DisposeAsyncCount);
+        Assert.Equal(0, source.DisposeCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenTheOwnedSourceIsAsyncOnly_DisposesIt()
+    {
+        var source = new AsyncOnlyDataSource();
+        var derived = source.Transform(items => items);
+
+        await derived.DisposeAsync();
+
+        Assert.True(source.IsDisposed);
+    }
+
+    [Fact]
+    public void ConcatSources_WhenOwnsIsTrue_DisposesEverySource()
+    {
+        var first = new RecordingDataSource();
+        var second = new RecordingDataSource();
+        var derived = first.ConcatSources([second]);
+
+        derived.Dispose();
+
+        Assert.Equal(1, first.DisposeCount);
+        Assert.Equal(1, second.DisposeCount);
+    }
+
+    [Fact]
+    public void ConcatSources_WhenOwnsIsFalse_LeavesEverySource()
+    {
+        var first = new RecordingDataSource();
+        var second = new RecordingDataSource();
+        var derived = first.ConcatSources([second], owns: false);
+
+        derived.Dispose();
+
+        Assert.Equal(0, first.DisposeCount);
+        Assert.Equal(0, second.DisposeCount);
+    }
+
+    #endregion
+
+    #region Collection Property Tests
+
+    [Fact]
+    public void Collection_WhenDisposed_ThrowsObjectDisposedException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var derived = source.Transform(items => items, owns: false);
+        _ = derived.Collection;
+
+        derived.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => derived.Collection);
+    }
+
+    #endregion
+
+    private sealed class CountingDataSource(MutableCollectionDataSource<int> inner) : ICollectionDataSource<int>
+    {
+        public int TokenRequests { get; private set; }
+
+        public IEnumerable<int> Collection => inner.Collection;
+
+        public IChangeToken GetChangeToken()
+        {
+            TokenRequests++;
+            return inner.GetChangeToken();
+        }
+    }
 }
