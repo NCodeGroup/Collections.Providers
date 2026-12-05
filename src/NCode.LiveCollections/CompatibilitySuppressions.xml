@@ -30,6 +30,20 @@
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NCode.LiveCollections.NullChangeToken.#ctor</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NCode.LiveCollections.NullChangeToken.get_Singleton</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
     <DiagnosticId>CP0008</DiagnosticId>
     <Target>T:NCode.LiveCollections.DataSources.CompositeCollectionDataSource`1</Target>
     <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
@@ -39,6 +53,34 @@
   <Suppression>
     <DiagnosticId>CP0008</DiagnosticId>
     <Target>T:NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource`2</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:NCode.LiveCollections.NullChangeToken</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0009</DiagnosticId>
+    <Target>T:NCode.LiveCollections.CollectionProvider`2</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0009</DiagnosticId>
+    <Target>T:NCode.LiveCollections.DefaultCollectionDataSourceFactory</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0009</DiagnosticId>
+    <Target>T:NCode.LiveCollections.DefaultCollectionProviderFactory</Target>
     <Left>lib/net10.0/NCode.LiveCollections.dll</Left>
     <Right>lib/net10.0/NCode.LiveCollections.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
