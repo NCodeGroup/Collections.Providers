@@ -1,1 +1,11 @@
 #nullable enable
+NCode.LiveCollections.ICollectionDataSourceFactory.CreateChangeToken<T>(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
+NCode.LiveCollections.ICollectionDataSourceFactory.CreateMutable<T>() -> NCode.LiveCollections.IMutableCollectionDataSource<T>!
+NCode.LiveCollections.ICollectionDataSourceFactory.CreateMutable<T>(System.Collections.Generic.IEnumerable<T>! items) -> NCode.LiveCollections.IMutableCollectionDataSource<T>!
+NCode.LiveCollections.IMutableCollectionDataSource<T>
+NCode.LiveCollections.IMutableCollectionDataSource<T>.Add(T item) -> void
+NCode.LiveCollections.IMutableCollectionDataSource<T>.AddRange(System.Collections.Generic.IEnumerable<T>! items) -> void
+NCode.LiveCollections.IMutableCollectionDataSource<T>.Clear() -> void
+NCode.LiveCollections.IMutableCollectionDataSource<T>.Remove(T item) -> void
+NCode.LiveCollections.IMutableCollectionDataSource<T>.Replace(System.Collections.Generic.IEnumerable<T>! items) -> void
+NCode.LiveCollections.IMutableCollectionDataSource<T>.Update(System.Func<System.Collections.Generic.IReadOnlyList<T>!, System.Collections.Generic.IEnumerable<T>!>! update) -> void

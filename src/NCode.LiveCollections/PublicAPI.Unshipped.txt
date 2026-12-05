@@ -1,1 +1,23 @@
 #nullable enable
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.ChangeTokenCollectionDataSource(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> void
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.Dispose() -> void
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
+NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Add(T item) -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.AddRange(System.Collections.Generic.IEnumerable<T>! items) -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Clear() -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Dispose() -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.MutableCollectionDataSource() -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.MutableCollectionDataSource(System.Collections.Generic.IEnumerable<T>! items) -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Remove(T item) -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Replace(System.Collections.Generic.IEnumerable<T>! items) -> void
+NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Update(System.Func<System.Collections.Generic.IReadOnlyList<T>!, System.Collections.Generic.IEnumerable<T>!>! update) -> void
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateChangeToken<T>(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateMutable<T>() -> NCode.LiveCollections.IMutableCollectionDataSource<T>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateMutable<T>(System.Collections.Generic.IEnumerable<T>! items) -> NCode.LiveCollections.IMutableCollectionDataSource<T>!

@@ -51,6 +51,6 @@ A provider can rebuild for reasons other than its data source, such as a setting
 - **Expecting one rebuild per burst.**
   - *You write* ten edits to an observable collection and a callback that counts rebuilds.
   - *What happens:* each edit signals, and each signal is one full rebuild, so ten edits make ten rebuilds and ten callbacks.
-  - *Write instead:* make fewer signals, such as a source that replaces its whole list in one change.
+  - *Write instead:* push the whole burst into a [mutable source](/guides/push-or-reload-items/) with one `Replace`, `AddRange` or `Update` call, which is one rebuild.
 
 </Pitfalls>

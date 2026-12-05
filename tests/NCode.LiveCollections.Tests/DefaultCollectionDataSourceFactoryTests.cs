@@ -630,6 +630,135 @@ public class DefaultCollectionDataSourceFactoryTests
 
     #endregion
 
+    #region CreateMutable Tests
+
+    [Fact]
+    public void CreateMutable_WithoutItems_ReturnsAnEmptyMutableSource()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        using var result = factory.CreateMutable<int>();
+
+        Assert.IsType<MutableCollectionDataSource<int>>(result);
+        Assert.Empty(result.Collection);
+    }
+
+    [Fact]
+    public void CreateMutable_WithItems_CopiesThem()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        List<int> items = [1, 2, 3];
+
+        using var result = factory.CreateMutable(items);
+        items.Add(4);
+
+        Assert.IsType<MutableCollectionDataSource<int>>(result);
+        Assert.Equal([1, 2, 3], result.Collection);
+    }
+
+    [Fact]
+    public void CreateMutable_WhenItemsIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateMutable<int>(null!));
+
+        Assert.Equal("items", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateMutable_ThroughTheInterface_SignalsOnAdd()
+    {
+        ICollectionDataSourceFactory factory = new DefaultCollectionDataSourceFactory();
+
+        using var result = factory.CreateMutable<int>();
+        var changeToken = result.GetChangeToken();
+
+        result.Add(1);
+
+        Assert.True(changeToken.HasChanged);
+        Assert.Equal([1], result.Collection);
+    }
+
+    #endregion
+
+    #region CreateChangeToken Tests
+
+    [Fact]
+    public void CreateChangeToken_WithAProducerAndLoad_ReturnsAChangeTokenSource()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var producer = new TestChangeTokenProducer();
+
+        using var result = factory.CreateChangeToken<int>(producer.GetChangeToken, () => [1, 2]);
+
+        Assert.IsType<ChangeTokenCollectionDataSource<int>>(result);
+        Assert.Equal([1, 2], result.Collection);
+    }
+
+    [Fact]
+    public void CreateChangeToken_WhenTheProducerSignals_Reloads()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var producer = new TestChangeTokenProducer();
+        List<int> items = [1];
+
+        using var result = factory.CreateChangeToken(producer.GetChangeToken, () => items.ToList());
+        var before = result.Collection;
+        var changeToken = result.GetChangeToken();
+
+        items.Add(2);
+        producer.TriggerChange();
+
+        Assert.True(changeToken.HasChanged);
+        Assert.Equal([1], before);
+        Assert.Equal([1, 2], result.Collection);
+    }
+
+    [Fact]
+    public void CreateChangeToken_WithAHandler_PassesItToTheSource()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var producer = new TestChangeTokenProducer();
+        var failures = new List<Exception>();
+        var loads = 0;
+
+        using var result = factory.CreateChangeToken<int>(
+            producer.GetChangeToken,
+            () => ++loads == 1 ? [1] : throw new InvalidOperationException("The reload failed."),
+            failures.Add);
+        var before = result.Collection;
+
+        producer.TriggerChange();
+
+        Assert.IsType<InvalidOperationException>(Assert.Single(failures));
+        Assert.Equal([1], before);
+        Assert.Equal([1], result.Collection);
+    }
+
+    [Fact]
+    public void CreateChangeToken_WhenChangeTokenProducerIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateChangeToken<int>(null!, () => []));
+
+        Assert.Equal("changeTokenProducer", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateChangeToken_WhenLoadIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var producer = new TestChangeTokenProducer();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateChangeToken<int>(producer.GetChangeToken, null!));
+
+        Assert.Equal("load", exception.ParamName);
+    }
+
+    #endregion
+
     #region CreatePeriodicPolling Tests
 
     [Fact]

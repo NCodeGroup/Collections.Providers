@@ -1,0 +1,66 @@
+---
+title: Push or reload items
+description: Push a whole list into a provider from your own code, or reload it whenever an IChangeToken signals, such as a configuration reload.
+sidebar:
+  order: 6
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Two built-in sources take their items from your code instead of a fixed or observable collection. A mutable source holds a list you push into from any thread. A change-token source loads its items from a function and loads them again each time a change token signals. What every source promises its readers is on [data sources and ownership](/concepts/data-sources-and-ownership/).
+
+## Push a list from your code
+
+`CreateMutable` returns an `IMutableCollectionDataSource<T>`. `Replace`, `Update`, `Add`, `AddRange`, `Remove` and `Clear` each swap the source's items under its lock and signal once, so a provider over it rebuilds once per call, however many items the call changes.
+
+```cs snippet=MutableSource
+```
+
+`AddRange` adds three items in one call, and `Update` passes the current items to your function, which runs under the source's lock, and keeps what it returns, so the provider rebuilds twice after its first build. A call that changes nothing, such as `Remove` of an item the source doesn't hold, signals nothing. Every call is safe from any thread, and a reader never sees half a change.
+
+The source never disposes its items, because a reader may still hold an older snapshot after an item leaves it. Dispose your items yourself once nothing reads them.
+
+## Reload on a change token
+
+`CreateChangeToken` takes a function that returns a change token and a function that loads the items. The source loads on the first read, subscribes to the token, and loads again each time the token signals, then signals its own token. Any producer of fresh tokens works, such as `configuration.GetReloadToken` or `() => fileProvider.Watch("flags.json")`.
+
+```cs snippet=ChangeTokenSource
+```
+
+```cs snippet=ReloadingSettings
+```
+
+The reload runs under the source's lock on the thread that fired the token, so the provider has rebuilt before `Reload` returns.
+
+## Keep reloading through a failure
+
+When the first load throws, the read throws, and the next read loads again. When a later reload throws, the source keeps its last items, signals nothing and passes the exception to `handleException`. A handler that returns keeps the source listening, so the next signal reloads. Without a handler, or when the handler throws, the source stops reloading and keeps its last items.
+
+```cs snippet=KeepReloading
+```
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Adding items one at a time.**
+  - *You write* a loop that calls `Add` for each item.
+  - *What happens:* each call signals, so a provider rebuilds once per item.
+  - *Write instead:* `AddRange`, `Replace` or `Update`, which change many items in one call and one rebuild.
+
+- **A slow load.**
+  - *You write* a load function that calls a service or reads a large file.
+  - *What happens:* it runs under the source's lock on the thread that fired the token, so it delays that code, such as a configuration reload.
+  - *Write instead:* keep the load short, and fetch slow data with a [polling source](/guides/poll-a-remote-source/).
+
+- **Leaving out the handler.**
+  - *You write* `CreateChangeToken(producer, load)` over a file someone may save half-written.
+  - *What happens:* the first reload that throws ends reloading, and the source keeps the items it last loaded for good.
+  - *Write instead:* pass a `handleException` that logs the exception and returns.
+
+- **Expecting a removed item to be disposed.**
+  - *You write* `source.Remove(connection)` and expect the connection to close.
+  - *What happens:* the mutable source never disposes an item, because a reader may still hold a snapshot with it.
+  - *Write instead:* dispose the item yourself once nothing reads it.
+
+</Pitfalls>

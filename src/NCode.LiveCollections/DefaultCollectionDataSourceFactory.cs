@@ -18,6 +18,7 @@
 
 using System.Collections.ObjectModel;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
 
@@ -34,6 +35,8 @@ namespace NCode.LiveCollections;
 ///   <item><description><see cref="CompositeCollectionDataSource{T}"/> for aggregating multiple data sources</description></item>
 ///   <item><description><see cref="StaticCollectionDataSource{T}"/> for immutable collections</description></item>
 ///   <item><description><see cref="ObservableCollectionDataSource{T}"/> for observable collections with automatic change notifications</description></item>
+///   <item><description><see cref="MutableCollectionDataSource{T}"/> for lists pushed from code</description></item>
+///   <item><description><see cref="ChangeTokenCollectionDataSource{T}"/> for items reloaded on a change token</description></item>
 ///   <item><description><see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> for periodic polling from external sources</description></item>
 /// </list>
 /// <para>
@@ -158,6 +161,49 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
         return new ObservableCollectionDataSource<T>(
             observableCollection,
             disposeItems
+        );
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates an empty <see cref="MutableCollectionDataSource{T}"/>.
+    /// </remarks>
+    public IMutableCollectionDataSource<T> CreateMutable<T>() =>
+        new MutableCollectionDataSource<T>();
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="MutableCollectionDataSource{T}"/> that starts with a copy of the provided items.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="items"/> is <c>null</c>.</exception>
+    public IMutableCollectionDataSource<T> CreateMutable<T>(IEnumerable<T> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+
+        return new MutableCollectionDataSource<T>(items);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="ChangeTokenCollectionDataSource{T}"/> that loads on the first read and reloads each time
+    /// the change token from <paramref name="changeTokenProducer"/> signals.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="changeTokenProducer"/> or <paramref name="load"/> is <c>null</c>.
+    /// </exception>
+    public IDisposableCollectionDataSource<T> CreateChangeToken<T>(
+        Func<IChangeToken?> changeTokenProducer,
+        Func<IEnumerable<T>> load,
+        Action<Exception>? handleException = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(changeTokenProducer);
+        ArgumentNullException.ThrowIfNull(load);
+
+        return new ChangeTokenCollectionDataSource<T>(
+            changeTokenProducer,
+            load,
+            handleException
         );
     }
 

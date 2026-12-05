@@ -77,6 +77,8 @@ using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 
 - **Static Data Source** - Wraps an immutable collection that never changes
 - **Observable Data Source** - Wraps an `ObservableCollection<T>` with automatic change notifications when items are added, removed, or modified
+- **Mutable Data Source** - Holds a list your code replaces or edits from any thread, signalling once per call
+- **Change Token Data Source** - Loads items from a function and reloads them whenever an `IChangeToken` signals, such as a configuration reload
 - **Composite Data Source** - Aggregates multiple data sources into a single unified collection with consolidated change notifications
 - **Periodic Polling Data Source** - Periodically fetches data from external sources (APIs, databases, files) with configurable refresh intervals and error handling
 
