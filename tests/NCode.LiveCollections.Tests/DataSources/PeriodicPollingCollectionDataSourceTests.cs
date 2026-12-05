@@ -486,6 +486,69 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task RefreshCancellation_FromLinkedTokenDuringDispose_DoesNotCallExceptionHandler()
+    {
+        var time = CreateTimeProvider();
+        var refreshStarted = new TaskCompletionSource();
+        var handlerCalls = 0;
+
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            async (_, _, cancellationToken) =>
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                refreshStarted.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, linked.Token);
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            },
+            (_, _) =>
+            {
+                Interlocked.Increment(ref handlerCalls);
+                return ValueTask.CompletedTask;
+            },
+            time);
+
+        time.Advance(RefreshInterval);
+        await refreshStarted.Task.WaitAsync(Deadline);
+        await dataSource.DisposeAsync();
+
+        var calls = Volatile.Read(ref handlerCalls);
+        Assert.True(dataSource.PollingTask.IsCompleted);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task RefreshCancellation_FromUnrelatedToken_ReachesExceptionHandler()
+    {
+        var time = CreateTimeProvider();
+        using var unrelated = new CancellationTokenSource();
+        await unrelated.CancelAsync();
+        var expectedException = new OperationCanceledException(unrelated.Token);
+        Exception? receivedException = null;
+        var exceptionTcs = new TaskCompletionSource();
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(expectedException),
+            (exceptionInfo, _) =>
+            {
+                receivedException = exceptionInfo.SourceException;
+                exceptionTcs.TrySetResult();
+                return ValueTask.CompletedTask;
+            },
+            time);
+
+        time.Advance(RefreshInterval);
+        await exceptionTcs.Task.WaitAsync(Deadline);
+
+        Assert.Same(expectedException, receivedException);
+    }
+
+    [Fact]
     public async Task RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow()
     {
         var time = CreateTimeProvider();
