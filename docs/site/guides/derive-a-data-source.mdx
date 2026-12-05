@@ -7,7 +7,7 @@ sidebar:
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-You can derive a live data source from any data source or provider without writing a provider subclass. `Transform` reshapes the whole collection, `SelectItems` maps each item, `WhereItems` keeps the matching items and `ConcatSources` joins several sources into one. Each returns a data source you can read, feed to a provider or derive from again. What every source promises its readers, and who disposes what, is on [data sources and ownership](/concepts/data-sources-and-ownership/).
+You can derive a live data source from any data source or provider without writing a provider subclass. `Transform` reshapes the whole collection, `SelectItems` maps each item, `WhereItems` keeps the matching items and `ConcatSources` joins several sources into one. `Debounce` is a derived source too, and it signals once after a burst, as [rebuild once per burst](/guides/react-to-changes/#rebuild-once-per-burst) shows. Each returns a data source you can read, feed to a provider or derive from again. What every source promises its readers, and who disposes what, is on [data sources and ownership](/concepts/data-sources-and-ownership/).
 
 Every derived source works the same way. The first read builds its items from the source it derives from. Each time that source signals, the derived source rebuilds once, on the thread that signalled, and then signals its own change token. The result is an immutable snapshot, so a reader never sees half a change.
 
