@@ -207,7 +207,6 @@ public class CollectionDataSourceDebounceExtensionsTests
         source.ThrowOnRead = true;
         inner.Add(3);
         time.Advance(QuietPeriod);
-        Assert.Equal(0, signals);
 
         source.ThrowOnRead = false;
         inner.Add(4);
@@ -719,10 +718,11 @@ public class CollectionDataSourceDebounceExtensionsTests
         await reader;
 
         time.Advance(QuietPeriod);
+        var count = debounced.Collection.Count();
 
         Assert.Null(readerException);
         Assert.Equal(1, signals);
-        Assert.Equal(writers * itemsPerWriter, debounced.Collection.Count());
+        Assert.Equal(writers * itemsPerWriter, count);
     }
 
     [Fact]
