@@ -1,20 +1,5 @@
-#region Copyright Preamble
-
-// Copyright @ 2024 NCode Group
-//
-//    Licensed under the Apache License, Version 2.0 (the "License");
-//    you may not use this file except in compliance with the License.
-//    You may obtain a copy of the License at
-//
-//        http://www.apache.org/licenses/LICENSE-2.0
-//
-//    Unless required by applicable law or agreed to in writing, software
-//    distributed under the License is distributed on an "AS IS" BASIS,
-//    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//    See the License for the specific language governing permissions and
-//    limitations under the License.
-
-#endregion
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.DataSources;
@@ -58,7 +43,7 @@ public class MutableCollectionDataSourceTests
     #region Collection Property Tests
 
     [Fact]
-    public void Collection_IsReadOnly_RejectsEdits()
+    public void Collection_WhenEdited_RejectsEdits()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
 
@@ -70,7 +55,7 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
-    public void Collection_DoesNotChange_WhenTheSourceChanges()
+    public void Collection_WhenTheSourceChanges_DoesNotChangeTheSnapshot()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var snapshot = dataSource.Collection;
@@ -82,7 +67,7 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
-    public void Collection_ThrowsObjectDisposedException_WhenDisposed()
+    public void Collection_WhenDisposed_ThrowsObjectDisposedException()
     {
         var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
 
@@ -96,7 +81,7 @@ public class MutableCollectionDataSourceTests
     #region Replace Tests
 
     [Fact]
-    public void Replace_SwapsInACopyOfTheItems_AndSignalsOnce()
+    public void Replace_WhenCalled_SwapsInACopyAndSignalsOnce()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var signals = 0;
@@ -151,7 +136,7 @@ public class MutableCollectionDataSourceTests
     #region Update Tests
 
     [Fact]
-    public void Update_PassesTheCurrentItems_AndKeepsTheResult()
+    public void Update_WhenCalled_PassesTheCurrentItemsAndKeepsTheResult()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         IReadOnlyList<int>? received = null;
@@ -170,7 +155,7 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
-    public void Update_EnumeratesTheResultOnce()
+    public void Update_WhenCalled_EnumeratesTheResultOnce()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var runs = 0;
@@ -210,7 +195,7 @@ public class MutableCollectionDataSourceTests
     #region Add Tests
 
     [Fact]
-    public void Add_AppendsTheItem_AndSignals()
+    public void Add_WhenCalled_AppendsTheItemAndSignals()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var signals = 0;
@@ -222,12 +207,40 @@ public class MutableCollectionDataSourceTests
         Assert.Equal(1, signals);
     }
 
+    [Fact]
+    public async Task Add_WhenCalledFromManyThreads_KeepsEveryItem()
+    {
+        const int threads = 8;
+        const int itemsPerThread = 500;
+        using var dataSource = new MutableCollectionDataSource<int>();
+        using var start = new ManualResetEventSlim();
+        var before = dataSource.Collection;
+
+        var tasks = Enumerable
+            .Range(0, threads)
+            .Select(thread => Task.Run(() =>
+            {
+                start.Wait();
+                for (var i = 0; i < itemsPerThread; i++)
+                {
+                    dataSource.Add(thread * itemsPerThread + i);
+                }
+            }))
+            .ToArray();
+
+        start.Set();
+        await Task.WhenAll(tasks);
+
+        Assert.Equal(threads * itemsPerThread, dataSource.Collection.Count());
+        Assert.Empty(before);
+    }
+
     #endregion
 
     #region AddRange Tests
 
     [Fact]
-    public void AddRange_AppendsTheItems_AndSignalsOnce()
+    public void AddRange_WithItems_AppendsThemAndSignalsOnce()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var signals = 0;
@@ -267,7 +280,7 @@ public class MutableCollectionDataSourceTests
     #region Remove Tests
 
     [Fact]
-    public void Remove_RemovesTheFirstEqualItem_AndSignals()
+    public void Remove_WhenTheItemIsPresent_RemovesTheFirstAndSignals()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 1]);
         var signals = 0;
@@ -297,7 +310,7 @@ public class MutableCollectionDataSourceTests
     #region Clear Tests
 
     [Fact]
-    public void Clear_EmptiesTheSource_AndSignals()
+    public void Clear_WhenNotEmpty_EmptiesTheSourceAndSignals()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var signals = 0;
@@ -327,7 +340,7 @@ public class MutableCollectionDataSourceTests
     #region Provider Rebuild Tests
 
     [Fact]
-    public void AddRange_UnderAProvider_RebuildsItOnce()
+    public void AddRange_WhenUnderAProvider_RebuildsItOnce()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var rebuilds = 0;
@@ -355,7 +368,7 @@ public class MutableCollectionDataSourceTests
     #region Consumer Callback Exception Tests
 
     [Fact]
-    public void ConsumerCallbackException_DoesNotReachTheCaller()
+    public void ConsumerCallbackException_WhenTheCallbackThrows_DoesNotReachTheCaller()
     {
         using var dataSource = new MutableCollectionDataSource<int>([1]);
         using var subscription = ChangeToken.OnChange(
@@ -374,7 +387,7 @@ public class MutableCollectionDataSourceTests
     #region Dispose Tests
 
     [Fact]
-    public void Dispose_ThenEveryMutation_ThrowsObjectDisposedException()
+    public void Dispose_WhenEveryMutationFollows_ThrowsObjectDisposedException()
     {
         var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
 
@@ -389,7 +402,7 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
-    public void Dispose_ThenGetChangeToken_ThrowsObjectDisposedException()
+    public void Dispose_WhenGetChangeTokenFollows_ThrowsObjectDisposedException()
     {
         var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
 
@@ -399,7 +412,7 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
-    public void Dispose_IsIdempotent()
+    public void Dispose_WhenCalledTwice_DoesNotThrow()
     {
         var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
 
@@ -411,7 +424,7 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
-    public async Task DisposeAsync_DisposesTheSource()
+    public async Task DisposeAsync_WhenCalled_DisposesTheSource()
     {
         var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
 
