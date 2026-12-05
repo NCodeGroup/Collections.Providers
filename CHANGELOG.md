@@ -7,6 +7,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-05
+
+### Fixed
+
+- Disposing a provider or a data source from a UI or other context-bound thread no longer resumes its continuations on that thread: every `await` in the libraries uses `ConfigureAwait(false)`, and the build enforces it with CA2007 ([#119](https://github.com/NCodeGroup/LiveCollections/issues/119)).
+
+## [3.0.0] - 2026-12-05
+
+### Changed
+
+- **Breaking:** Providers and the built-in data sources are both `IDisposable` and `IAsyncDisposable`, so a provider in a DI container that is disposed synchronously, such as with `using var serviceProvider = services.BuildServiceProvider();`, no longer throws. `ICollectionProvider<TItem, TCollection>` gains `IDisposable`, so a class that implements it must add `Dispose()`; `BaseCollectionProvider` gains `Dispose()` and a virtual `DisposeCore()`, so a subclass that overrides `DisposeAsyncCore()` must also override `DisposeCore()`, or its own resources are released by `DisposeAsync()` only. `IAsyncDisposableCollectionDataSource<T>` is removed, and `IDisposableCollectionDataSource<T>` is both `IDisposable` and `IAsyncDisposable`: `CreateStatic`, `CreateComposite` and `CreatePeriodicPolling` return it, as `CreateObservable` does, so register a created source with `services.AddSingleton<ICollectionDataSource<T>>(dataSource)`. `Dispose()` never waits: the polling source cancels its loop and returns, and an owned source that is only `IAsyncDisposable` is disposed by `DisposeAsync()` alone, since `Dispose()` disposes everything else and then throws `InvalidOperationException` for it. `DisposeAsync()` disposes what it did before ([#115](https://github.com/NCodeGroup/LiveCollections/issues/115), [ADR-1022](docs/decisions/1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)). The change departs from the template's ADR-0136 deprecate-then-remove rule, as ADR-1002 did, so the release is 3.0.0.
+
+## [2.0.10] - 2026-12-05
+
+### Changed
+
+- A provider over several data sources subscribes to each of them directly instead of through an internal composite, so a signal swaps the provider's change token once, and the providers, the composite, the observable source and the polling source share one internal implementation of the change-signalling pattern ([#114](https://github.com/NCodeGroup/LiveCollections/issues/114), [ADR-1021](docs/decisions/1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)).
+
+## [2.0.9] - 2026-12-05
+
+### Fixed
+
+- The `Collection` property of a `CompositeCollectionDataSource<T>` no longer returns `null` when the composite is disposed on another thread during the read, and a provider or composite whose `CreateCollection` or `CombineFunc` disposes it during the first build no longer caches the built collection: `Collection` throws `ObjectDisposedException`, as documented ([#113](https://github.com/NCodeGroup/LiveCollections/issues/113), [ADR-1020](docs/decisions/1020-a-build-that-disposes-its-own-source-caches-nothing-and-collection-throws-objectdisposedexception.md)).
+
+## [2.0.8] - 2026-12-05
+
+### Fixed
+
+- An exception thrown by a consumer's change callback, such as a provider's `CreateCollection`, a composite's `CombineFunc` or a callback registered on a change token, no longer reaches the code that edited an `ObservableCollection<T>` or the source that signalled a composite or a provider: the source drops it and every other consumer still receives the change ([#112](https://github.com/NCodeGroup/LiveCollections/issues/112), [ADR-1019](docs/decisions/1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md)).
+
+## [2.0.7] - 2026-12-05
+
+### Fixed
+
+- **Breaking:** An owning static or observable data source disposes each item that implements `IDisposable` at run time, whatever the item type `T` is declared as: items typed as `object`, as an interface without `IDisposable` or as a struct are disposed, and items that don't implement it are skipped. `StaticCollectionDataSource<T>` is marked disposed whether or not it owns its items, and its `Collection` throws `ObjectDisposedException` afterwards, as the other sources' do ([#111](https://github.com/NCodeGroup/LiveCollections/issues/111), [ADR-1018](docs/decisions/1018-an-owning-static-or-observable-source-disposes-each-item-that-implements-idisposable-at-run-time.md)).
+
+## [2.0.6] - 2026-12-05
+
+### Fixed
+
+- Disposing a polling source no longer passes a cancellation to the exception handler when the refresh cancels through a token linked to the one it receives: any `OperationCanceledException` the refresh throws while polling is being stopped ends polling quietly, while one thrown at any other time, such as an `HttpClient` timeout, still reaches the handler ([#110](https://github.com/NCodeGroup/LiveCollections/issues/110)).
+
+## [2.0.5] - 2026-12-05
+
+### Fixed
+
+- Each public constructor of the providers and data sources, each method of `DefaultCollectionDataSourceFactory` and `DefaultCollectionProviderFactory`, and `AsDataSource` throws an `ArgumentNullException` naming the parameter when it is passed `null` where a value is required, instead of failing later or ending polling with no error. `state`, `handleExceptionAsync` and `timeProvider` on the polling source may still be `null` ([#109](https://github.com/NCodeGroup/LiveCollections/issues/109), [ADR-1017](docs/decisions/1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md)).
+
+## [2.0.4] - 2026-12-05
+
+### Fixed
+
+- An exception thrown by a consumer's change callback no longer reaches a polling source's `HandleExceptionCallback` or ends polling: the source drops it, signals every other consumer, and refreshes on the next tick. The handler receives only what the refresh throws ([#108](https://github.com/NCodeGroup/LiveCollections/issues/108), [ADR-1016](docs/decisions/1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md)).
+
+## [2.0.3] - 2026-12-05
+
+### Fixed
+
+- A rebuild that throws, because `CreateCollection` or `CombineFunc` throws, leaves a collection provider or composite data source as it was: it keeps its previous collection and change token, and the next signal whose rebuild succeeds signals the token its consumers already hold ([#107](https://github.com/NCodeGroup/LiveCollections/issues/107)).
+
+## [2.0.2] - 2026-12-05
+
+### Changed
+
+- Updated from project-template v0.167.1 to v0.173.0: agent workflow commands, decision records and the template's scripts. Claude Code keeps no auto memory for this repository, and a lesson no change holds goes into an issue ([ADR-0090](docs/decisions/project-template/0090-claude-codes-auto-memory-is-off-and-a-lesson-no-change-holds-is-an-issue.md)); the merge gate's landing check counts the NCode Review Approver's approval of the head where its secret can't be read ([ADR-0091](docs/decisions/project-template/0091-the-landing-check-counts-the-approvers-approval-of-the-head-where-its-secret-cant-be-read.md)); and `build/Install-Dotnet.ps1`, `build/Test-DotnetSupport.ps1`, `build/Update-Baseline.ps1` and `.template/Test-ReproducibleBuild.ps1` need PowerShell 7.6 or later, which `CONTRIBUTING.md` and `AGENTS.md` name.
+
+### Fixed
+
+- A provider whose collection is a value type, such as an `ImmutableArray<T>`, builds the collection on the first read of `Collection`, follows its sources when only `Collection` is read, and throws `ObjectDisposedException` from `Collection` after it is disposed ([#106](https://github.com/NCodeGroup/LiveCollections/issues/106)).
+
+## [2.0.1] - 2026-12-05
+
+### Added
+
+- Property tests with FsCheck.Xunit and fixed replay seeds for `CompositeCollectionDataSource<T>`, which OpenSSF Scorecard's Fuzzing check detects.
+
+### Changed
+
+- Package validation compares each package with the published 2.0.0 package, and the baseline workflow raises it after each later release ([#64](https://github.com/NCodeGroup/LiveCollections/issues/64), [ADR-1005](docs/decisions/1005-the-library-is-named-ncode-livecollections.md)).
+- `docs/best-practices-badge.md` says where the project stands at bestpractices.dev as project 17486: it holds the passing badge, and the page names the criteria that keep silver and gold from being earned; `ROADMAP.md` aims for silver next ([#36](https://github.com/NCodeGroup/LiveCollections/issues/36)).
+- `AGENTS.md` names a `ServiceCollection` local `services`, links issues and pull requests by the repository's current name, and says a version is on nuget.org once its registration index lists it; `docs/decisions/README.md` asks a record to cite every References entry in its body ([#90](https://github.com/NCodeGroup/LiveCollections/issues/90)).
+- ADR-1013 amends ADR-1012's `repository.url` decision, which names the repository as it was accepted ([#84](https://github.com/NCodeGroup/LiveCollections/issues/84)).
+- Dependabot offers no new major of a `Microsoft.Extensions.*` package: their band moves with the packages' target framework, in the planned move to the next LTS ([#122](https://github.com/NCodeGroup/LiveCollections/issues/122), [ADR-1015](docs/decisions/1015-the-packages-depend-on-the-microsoft-extensions-band-of-their-target-framework.md)).
+
+### Fixed
+
+- `./build/Assert-Markdown.ps1` skips code fences by CommonMark's rules before it looks for a snippet marker: a shorter backtick run doesn't close a longer fence, only a bare run closes one, and a fence that never closes runs to the end of the file ([#83](https://github.com/NCodeGroup/LiveCollections/issues/83)).
+- The `net10.0` target of `NCode.LiveCollections` and `NCode.LiveCollections.Abstractions` depends on `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Primitives` 10.0.15, the band of its target framework, instead of 11.0.0, so an app on that framework runs the assemblies it ships with, and a project that pins that band restores the packages ([#122](https://github.com/NCodeGroup/LiveCollections/issues/122), [ADR-1015](docs/decisions/1015-the-packages-depend-on-the-microsoft-extensions-band-of-their-target-framework.md)).
+
 ## [2.0.0] - 2026-12-04
 
 ### Added
@@ -73,6 +162,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release.
 
-[Unreleased]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/NCodeGroup/LiveCollections/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/NCodeGroup/LiveCollections/compare/v3.0.0...v3.0.1
+[3.0.0]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.10...v3.0.0
+[2.0.10]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.9...v2.0.10
+[2.0.9]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.8...v2.0.9
+[2.0.8]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.7...v2.0.8
+[2.0.7]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.6...v2.0.7
+[2.0.6]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.5...v2.0.6
+[2.0.5]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.4...v2.0.5
+[2.0.4]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.3...v2.0.4
+[2.0.3]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.2...v2.0.3
+[2.0.2]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.1...v2.0.2
+[2.0.1]: https://github.com/NCodeGroup/LiveCollections/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/NCodeGroup/LiveCollections/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/NCodeGroup/LiveCollections/releases/tag/v1.0.0
