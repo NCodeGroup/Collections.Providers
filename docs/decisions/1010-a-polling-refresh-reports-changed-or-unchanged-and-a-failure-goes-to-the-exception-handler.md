@@ -1,6 +1,6 @@
 # 1010. A polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1016)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 

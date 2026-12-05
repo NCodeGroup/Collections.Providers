@@ -1,6 +1,6 @@
 # 1011. Reads take no lock, and rebuilds run one at a time under the provider's lock
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1016)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
