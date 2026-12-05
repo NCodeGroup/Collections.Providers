@@ -109,6 +109,15 @@ public class BaseCollectionProviderTests
         }
     }
 
+    private sealed class FailingCollectionProvider(ICollectionDataSource<int> dataSource)
+        : BaseCollectionProvider<int, IReadOnlyList<int>>(dataSource, owns: false)
+    {
+        public bool Fail { get; set; }
+
+        protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items) =>
+            Fail ? throw new InvalidOperationException() : items.ToList();
+    }
+
     #endregion
 
     #region Constructor Tests
@@ -501,6 +510,58 @@ public class BaseCollectionProviderTests
 
         Assert.True(originalToken.HasChanged);
         Assert.Equal(2, provider.CreateCollectionCallCount);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCreateCollectionThrows_KeepsPreviousCollection()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(items);
+        await using var provider = new FailingCollectionProvider(dataSource);
+        var previous = provider.Collection;
+
+        provider.Fail = true;
+        Assert.ThrowsAny<Exception>(() => items.Add(2));
+
+        Assert.Same(previous, provider.Collection);
+        Assert.Equal([1], provider.Collection);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCreateCollectionThrows_ThenSucceeds_SignalsTokenTakenBeforeFailure()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(items);
+        await using var provider = new FailingCollectionProvider(dataSource);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+
+        provider.Fail = true;
+        Assert.ThrowsAny<Exception>(() => items.Add(2));
+
+        Assert.False(token.HasChanged);
+
+        provider.Fail = false;
+        items.Add(3);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([1, 2, 3], provider.Collection);
+        Assert.False(provider.GetChangeToken().HasChanged);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCreateCollectionThrows_KeepsCurrentChangeToken()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(items);
+        await using var provider = new FailingCollectionProvider(dataSource);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+
+        provider.Fail = true;
+        Assert.ThrowsAny<Exception>(() => items.Add(2));
+
+        Assert.Same(token, provider.GetChangeToken());
     }
 
     #endregion

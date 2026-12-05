@@ -402,36 +402,43 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
 
     private void HandleChange()
     {
-        CancellationTokenSource? oldTokenSource;
+        CancellationTokenSource? oldTokenSource = null;
 
         if (IsDisposed) return;
-        lock (SyncObj)
+        try
         {
-            if (IsDisposed) return;
-
-            oldTokenSource = ChangeTokenSource;
-
-            ChangeTokenSource = null;
-            ConsumerChangeToken = null;
-
-            // refresh the cached change token
-            if (oldTokenSource is not null)
+            lock (SyncObj)
             {
-                RefreshConsumerChangeToken();
+                if (IsDisposed) return;
+
+                // refresh the cached collection first, so a failure leaves the collection and change token as they were
+                var holder = CurrentCollection is not null ? BuildCollection() : null;
+
+                oldTokenSource = ChangeTokenSource;
+
+                ChangeTokenSource = null;
+                ConsumerChangeToken = null;
+
+                // refresh the cached change token
+                if (oldTokenSource is not null)
+                {
+                    RefreshConsumerChangeToken();
+                }
+
+                if (holder is not null)
+                {
+                    CurrentCollection = holder;
+                }
             }
 
-            // refresh the cached collection
-            if (CurrentCollection is not null)
-            {
-                RefreshCollection();
-            }
+            // this will trigger the consumer change token
+            // and most importantly after the collection has been refreshed
+            oldTokenSource?.Cancel();
         }
-
-        // this will trigger the consumer change token
-        // and most importantly after the collection has been refreshed
-        oldTokenSource?.Cancel();
-
-        oldTokenSource?.Dispose();
+        finally
+        {
+            oldTokenSource?.Dispose();
+        }
     }
 
     [MemberNotNull(nameof(ConsumerChangeToken))]
@@ -446,9 +453,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </summary>
     private CollectionHolder RefreshCollection()
     {
-        var collection = CreateCollection(DataSource.Collection);
-        var holder = new CollectionHolder(collection);
+        var holder = BuildCollection();
         CurrentCollection = holder;
         return holder;
     }
+
+    private CollectionHolder BuildCollection() => new(CreateCollection(DataSource.Collection));
 }
