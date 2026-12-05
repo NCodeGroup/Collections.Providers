@@ -84,9 +84,9 @@ split each method with an optional `owns` into overloads whose overload without 
 - The change is breaking, since it changes what code written against 3.x does: a provider over several sources and a
   composite dispose their sources unless given `owns: false`, a static or observable source disposes its items only
   with `disposeItems: true`, a call that names `owns:` on a static or observable source doesn't compile, and a class
-  derived from `BaseCollectionProvider` that calls `base(dataSources)` owns them. It ships in 4.0.0 with the other breaking stories of
-  [#105](https://github.com/NCodeGroup/LiveCollections/issues/105), with no `[Obsolete]` 3.x release first, as ADR-1023
-  decides, and so departs from the template's
+  derived from `BaseCollectionProvider` that calls `base(dataSources)` owns them. It ships in 4.0.0 with the other
+  breaking stories of [#105](https://github.com/NCodeGroup/LiveCollections/issues/105), with no `[Obsolete]` 3.x
+  release first, as ADR-1023 decides, and so departs from the template's
   [ADR-0136](project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)
   deprecate-then-remove rule, as ADR-1002, ADR-1022 and ADR-1023 did. Package validation reports no break against the
   2.0.0 baseline for it, since a parameter's name and default value aren't part of the binary signature, so neither
