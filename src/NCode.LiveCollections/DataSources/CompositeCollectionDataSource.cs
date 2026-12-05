@@ -328,8 +328,15 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         CollectionOrNull = CombineCollection();
     }
 
-    private IEnumerable<T> CombineCollection() =>
-        CombineFunc(DataSources.Select(dataSource => dataSource.Collection));
+    /// <summary>
+    /// Combines the data sources' collections without caching the result, so an exception from
+    /// <see cref="CombineFunc"/> leaves the cached collection and change token unchanged. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    private IEnumerable<T> CombineCollection()
+    {
+        var collections = DataSources.Select(dataSource => dataSource.Collection);
+        return CombineFunc(collections);
+    }
 
     private static IEnumerable<T> DefaultCombineFunc(IEnumerable<IEnumerable<T>> collections) =>
         collections.SelectMany(collection => collection);

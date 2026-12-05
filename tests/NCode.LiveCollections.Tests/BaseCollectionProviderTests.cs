@@ -521,7 +521,8 @@ public class BaseCollectionProviderTests
         var previous = provider.Collection;
 
         provider.Fail = true;
-        Assert.ThrowsAny<Exception>(() => items.Add(2));
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
 
         Assert.Same(previous, provider.Collection);
         Assert.Equal([1], provider.Collection);
@@ -537,7 +538,8 @@ public class BaseCollectionProviderTests
         var token = provider.GetChangeToken();
 
         provider.Fail = true;
-        Assert.ThrowsAny<Exception>(() => items.Add(2));
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
 
         Assert.False(token.HasChanged);
 
@@ -546,7 +548,9 @@ public class BaseCollectionProviderTests
 
         Assert.True(token.HasChanged);
         Assert.Equal([1, 2, 3], provider.Collection);
-        Assert.False(provider.GetChangeToken().HasChanged);
+        var next = provider.GetChangeToken();
+
+        Assert.False(next.HasChanged);
     }
 
     [Fact]
@@ -559,9 +563,12 @@ public class BaseCollectionProviderTests
         var token = provider.GetChangeToken();
 
         provider.Fail = true;
-        Assert.ThrowsAny<Exception>(() => items.Add(2));
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
 
-        Assert.Same(token, provider.GetChangeToken());
+        var current = provider.GetChangeToken();
+
+        Assert.Same(token, current);
     }
 
     #endregion

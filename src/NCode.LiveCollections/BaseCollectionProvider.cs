@@ -458,5 +458,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         return holder;
     }
 
-    private CollectionHolder BuildCollection() => new(CreateCollection(DataSource.Collection));
+    /// <summary>
+    /// Builds a new collection from the data source without caching it, so an exception from
+    /// <see cref="CreateCollection"/> leaves the cached collection and change token unchanged. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    private CollectionHolder BuildCollection()
+    {
+        var items = DataSource.Collection;
+        var collection = CreateCollection(items);
+        return new CollectionHolder(collection);
+    }
 }
