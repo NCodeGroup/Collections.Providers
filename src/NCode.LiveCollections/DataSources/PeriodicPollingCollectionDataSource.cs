@@ -166,7 +166,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         HandleExceptionAsync = handleExceptionAsync ?? DefaultHandleExceptionAsync;
 
         PeriodicTimer = new PeriodicTimer(refreshInterval, timeProvider ?? TimeProvider.System);
-        PeriodicTimerTask = Task.Run(PeriodicTimerAsync);
+        PeriodicTimerTask = Task.Run(() => PeriodicTimerAsync().AsTask());
     }
 
     private static ValueTask DefaultHandleExceptionAsync(
@@ -267,7 +267,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
-    private async Task PeriodicTimerAsync()
+    private async ValueTask PeriodicTimerAsync()
     {
         var cancellationToken = PeriodicCancellationSource.Token;
         try
