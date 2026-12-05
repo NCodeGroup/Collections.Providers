@@ -21,7 +21,8 @@ using JetBrains.Annotations;
 namespace NCode.LiveCollections.PeriodicPolling;
 
 /// <summary>
-/// Represents an asynchronous method that is periodically invoked to refresh a collection from a remote source.
+/// Represents an asynchronous method that is invoked on each tick of the timer and on each
+/// <see cref="IRefreshableCollectionDataSource{T}.RefreshAsync"/> call to refresh a collection from a remote source.
 /// </summary>
 /// <typeparam name="TItem">The type of items in the collection.</typeparam>
 /// <typeparam name="TState">
@@ -37,7 +38,8 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// to determine if changes have occurred, or to implement incremental/delta updates.
 /// </param>
 /// <param name="cancellationToken">
-/// A cancellation token that is triggered when the data source is being disposed.
+/// A cancellation token that is triggered when the data source is being disposed, and for a
+/// <c>RefreshAsync</c> refresh also when that call's token is cancelled.
 /// Implementations should honor this token to allow graceful shutdown.
 /// </param>
 /// <returns>
@@ -49,14 +51,15 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// <remarks>
 /// <para>
 /// This delegate is invoked by the periodic polling data source at regular intervals
-/// specified by the refresh interval. The implementation should fetch data from the
-/// external source (database, API, file system, etc.) and return a result indicating
-/// whether the data has changed.
+/// specified by the refresh interval, and on each <c>RefreshAsync</c> call. The implementation
+/// should fetch data from the external source (database, API, file system, etc.) and return a
+/// result indicating whether the data has changed.
 /// </para>
 /// <para>
-/// Implementations should be designed to handle transient failures gracefully. If an
-/// exception is thrown, it will be passed to the <see cref="HandleExceptionCallback"/>
-/// if one was provided during data source creation.
+/// Implementations should be designed to handle transient failures gracefully. If a timer
+/// refresh throws an exception, it will be passed to the <see cref="HandleExceptionCallback"/>
+/// if one was provided during data source creation. If a <c>RefreshAsync</c> refresh throws,
+/// the exception goes to the caller of <c>RefreshAsync</c> instead.
 /// </para>
 /// <example>
 /// <para>Example implementation:</para>
