@@ -2,6 +2,7 @@
 *REMOVED*NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
 *REMOVED*NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns = true) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!
 *REMOVED*NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns = false) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!
+*REMOVED*NCode.LiveCollections.INullChangeToken
 NCode.LiveCollections.CollectionProviderOptions
 NCode.LiveCollections.CollectionProviderOptions.AdditionalChangeTokenProducers.get -> System.Collections.Immutable.ImmutableArray<NCode.LiveCollections.ISupportChangeToken!>
 NCode.LiveCollections.CollectionProviderOptions.AdditionalChangeTokenProducers.init -> void

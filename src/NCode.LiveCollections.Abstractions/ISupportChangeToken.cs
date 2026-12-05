@@ -54,8 +54,8 @@ public interface ISupportChangeToken
     /// </para>
     /// <para>
     /// Implementations should never return <c>null</c>. If change notifications are not
-    /// supported or not applicable, implementations should return a token that never signals
-    /// (e.g., <see cref="INullChangeToken"/>).
+    /// supported or not applicable, implementations should return a token that never signals,
+    /// such as <c>NullChangeToken.Singleton</c>.
     /// </para>
     /// </remarks>
     IChangeToken GetChangeToken();

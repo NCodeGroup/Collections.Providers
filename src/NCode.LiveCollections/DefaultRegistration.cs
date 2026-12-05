@@ -49,7 +49,6 @@ public static class DefaultRegistration
         /// </para>
         /// <list type="bullet">
         ///   <item><description><see cref="TimeProvider"/> - <see cref="TimeProvider.System"/>, unless a <see cref="TimeProvider"/> is already registered</description></item>
-        ///   <item><description><see cref="INullChangeToken"/> - The singleton <see cref="NullChangeToken.Singleton"/> instance</description></item>
         ///   <item><description><see cref="ICollectionDataSourceFactory"/> - <see cref="DefaultCollectionDataSourceFactory"/></description></item>
         ///   <item><description><see cref="ICollectionProviderFactory"/> - <see cref="DefaultCollectionProviderFactory"/></description></item>
         /// </list>
@@ -67,8 +66,6 @@ public static class DefaultRegistration
         public IServiceCollection AddLiveCollections()
         {
             serviceCollection.TryAddSingleton(TimeProvider.System);
-
-            serviceCollection.TryAddSingleton<INullChangeToken>(NullChangeToken.Singleton);
 
             serviceCollection.TryAddSingleton<
                 ICollectionDataSourceFactory,

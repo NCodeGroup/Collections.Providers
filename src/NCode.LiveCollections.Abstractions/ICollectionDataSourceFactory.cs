@@ -147,8 +147,8 @@ public interface ICollectionDataSourceFactory
     /// <remarks>
     /// <para>
     /// Use this method for collections that are known at startup and will not change
-    /// during the application lifetime. The returned data source provides an
-    /// <see cref="INullChangeToken"/> that never signals.
+    /// during the application lifetime. The returned data source provides a change token
+    /// that never signals.
     /// </para>
     /// </remarks>
     IDisposableCollectionDataSource<T> CreateStatic<T>(
