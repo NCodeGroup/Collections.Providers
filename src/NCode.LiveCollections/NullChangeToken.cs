@@ -41,6 +41,9 @@ namespace NCode.LiveCollections;
 [PublicAPI]
 public sealed class NullChangeToken : IChangeToken
 {
+    /// <summary>
+    /// Initializes the one instance, which <see cref="Singleton"/> holds; the constructor is private so no other instance exists.
+    /// </summary>
     private NullChangeToken()
     {
         // nothing
