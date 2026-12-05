@@ -15,8 +15,12 @@ source or collection threw later, or from deep inside a constructor.
 
 ## Decision
 
-- Each public or protected constructor of a provider or data source, each method of
-  `DefaultCollectionDataSourceFactory` and `DefaultCollectionProviderFactory`, and `AsDataSource` calls
+- Each public or protected constructor of a provider or data source
+  ([CollectionProvider.cs](../../src/NCode.LiveCollections/CollectionProvider.cs),
+  [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
+  and the others beside them), each method of
+  [DefaultCollectionDataSourceFactory](../../src/NCode.LiveCollections/DefaultCollectionDataSourceFactory.cs) and
+  `DefaultCollectionProviderFactory`, and `AsDataSource` calls
   `ArgumentNullException.ThrowIfNull` before it uses a reference parameter that must not be `null`, so the exception
   names the parameter and is thrown at the call that passed it.
 - It documents each with an `<exception cref="ArgumentNullException">` tag.
@@ -39,6 +43,11 @@ source or collection threw later, or from deep inside a constructor.
 
 - A caller that passed `null` now gets an `ArgumentNullException` where it called, instead of a later failure.
 - Calls with valid arguments behave as before, and the public API is unchanged.
+- The release is a patch. The template's ADR-0136 makes a change to validation that a consumer can observe a major
+  version, and it means a change to what a supported input does. Every parameter this decision checks is annotated as
+  non-nullable, so `null` was never a supported input: the nullable annotations already made it a compiler warning, and
+  every path it took ended in an exception, a swallowed failure or a value that was never read. Making that contract
+  hold at the call is a fix, as the issue's `bug` label says, and no call that was inside the contract changes.
 
 ## References
 

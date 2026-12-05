@@ -234,7 +234,7 @@ public class DefaultCollectionProviderFactoryTests
     public void Create_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
     {
         var factory = new DefaultCollectionProviderFactory();
-        var dataSource = new Mock<ICollectionDataSource<int>>().Object;
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
 
         var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, dataSource));
 

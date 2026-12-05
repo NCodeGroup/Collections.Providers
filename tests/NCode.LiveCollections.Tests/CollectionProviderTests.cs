@@ -68,7 +68,7 @@ public class CollectionProviderTests
     [Fact]
     public void Constructor_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
     {
-        var dataSource = new Mock<ICollectionDataSource<int>>().Object;
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
 
         var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(null!, dataSource));
 

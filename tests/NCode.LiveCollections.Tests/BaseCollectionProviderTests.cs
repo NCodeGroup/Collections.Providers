@@ -221,7 +221,7 @@ public class BaseCollectionProviderTests
     [Fact]
     public void Constructor_WhenAdditionalChangeTokenProducersIsNull_ThrowsArgumentNullException()
     {
-        var dataSource = new Mock<ICollectionDataSource<int>>().Object;
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
 
         var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider(dataSource, null!));
 
