@@ -348,6 +348,54 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.Equal("timeProvider", exception.ParamName);
     }
 
+    [Fact]
+    public void Debounce_WhenABurstEnds_ReadsTheSourceOnce()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        Assert.Equal(1, source.Reads);
+
+        for (var item = 3; item < 8; item++)
+        {
+            inner.Add(item);
+        }
+
+        time.Advance(QuietPeriod);
+
+        Assert.Equal(2, source.Reads);
+    }
+
+    [Fact]
+    public void Debounce_WhenASecondBurstEnds_SignalsAgain()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var signals = 0;
+        using var registration = ChangeToken.OnChange(debounced.GetChangeToken, () => signals++);
+
+        for (var item = 3; item < 6; item++)
+        {
+            source.Add(item);
+        }
+
+        time.Advance(QuietPeriod);
+
+        for (var item = 6; item < 9; item++)
+        {
+            source.Add(item);
+        }
+
+        time.Advance(QuietPeriod);
+
+        Assert.Equal(2, signals);
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], debounced.Collection);
+    }
+
     #endregion
 
     #region Collection Property Tests
@@ -553,6 +601,20 @@ public class CollectionDataSourceDebounceExtensionsTests
         var debounced = source.Debounce(QuietPeriod, time);
 
         Assert.Throws<InvalidOperationException>(() => debounced.Dispose());
+    }
+
+    [Fact]
+    public void Dispose_WhenTheOwnedSourceThrows_StillDisposesTheTimer()
+    {
+        var time = CreateTimeProvider();
+        var source = new AsyncOnlyDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+        _ = debounced.GetChangeToken();
+        var timer = Assert.Single(time.Timers);
+
+        Assert.Throws<InvalidOperationException>(() => debounced.Dispose());
+
+        Assert.Equal(1, timer.DisposeCount);
     }
 
     #endregion
