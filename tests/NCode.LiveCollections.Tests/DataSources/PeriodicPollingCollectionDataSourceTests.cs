@@ -1035,6 +1035,195 @@ public class PeriodicPollingCollectionDataSourceTests
 
     #endregion
 
+    #region RefreshAsync Tests
+
+    /// <summary>
+    /// Creates a data source over the initial collection <c>[1, 2, 3]</c> whose timer never ticks unless the test
+    /// advances <paramref name="time"/>, so that only <c>RefreshAsync</c> refreshes it.
+    /// </summary>
+    /// <param name="time">The time provider that drives the timer; a test that never advances it keeps the timer still.</param>
+    /// <param name="refresh">The callback that refreshes the collection.</param>
+    /// <param name="handler">The callback that receives what a timer refresh throws, or <see langword="null"/>.</param>
+    /// <returns>The data source that the test must dispose.</returns>
+    private static PeriodicPollingCollectionDataSource<int, string> CreateDataSource(
+        FakeTimeProvider time,
+        RefreshCollectionCallback<int, string> refresh,
+        HandleExceptionCallback? handler = null
+    ) => new("state", [1, 2, 3], RefreshInterval, refresh, handler, time);
+
+    [Fact]
+    public async Task RefreshAsync_WhenCalled_InvokesTheCallbackOnce()
+    {
+        var time = CreateTimeProvider();
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+            });
+
+        await dataSource.RefreshAsync();
+
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenAPreviousRefreshChanged_PassesTheStoredCollection()
+    {
+        var time = CreateTimeProvider();
+        var refreshCount = 0;
+        IReadOnlyCollection<int>? passed = null;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, current, _) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4]));
+                }
+
+                passed = current;
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+            });
+
+        await dataSource.RefreshAsync();
+        await dataSource.RefreshAsync();
+
+        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        Assert.Equal([4], passed);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheResultIsChanged_StoresTheNewCollection()
+    {
+        var time = CreateTimeProvider();
+        var refreshed = false;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                refreshed = true;
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4, 5]));
+            });
+
+        await dataSource.RefreshAsync();
+
+        Assert.True(refreshed);
+        Assert.Equal([4, 5], dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheResultIsChanged_SignalsBeforeItReturns()
+    {
+        var time = CreateTimeProvider();
+        var refreshed = false;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                refreshed = true;
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4]));
+            });
+
+        var token = dataSource.GetChangeToken();
+
+        await dataSource.RefreshAsync();
+
+        Assert.True(refreshed);
+        Assert.True(token.HasChanged);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheResultIsUnchanged_DoesNotSignal()
+    {
+        var time = CreateTimeProvider();
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+            });
+
+        var token = dataSource.GetChangeToken();
+
+        await dataSource.RefreshAsync();
+
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        Assert.False(token.HasChanged);
+        Assert.Equal([1, 2, 3], dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenAConsumerCallbackThrows_DoesNotThrowToTheCaller()
+    {
+        var time = CreateTimeProvider();
+        var consumerRan = new TaskCompletionSource();
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4])));
+
+        var token = dataSource.GetChangeToken();
+        token.RegisterChangeCallback(
+            _ =>
+            {
+                consumerRan.TrySetResult();
+                throw new InvalidOperationException("boom");
+            },
+            null);
+
+        var exception = await Record.ExceptionAsync(() => dataSource.RefreshAsync().AsTask());
+
+        Assert.True(consumerRan.Task.IsCompleted);
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenDisposed_ThrowsObjectDisposedException()
+    {
+        var time = CreateTimeProvider();
+        var dataSource = CreateDataSource(
+            time,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()));
+
+        await dataSource.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => dataSource.RefreshAsync().AsTask());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenItReturns_ReleasesTheCallerToken()
+    {
+        var time = CreateTimeProvider();
+        var callbackToken = CancellationToken.None;
+        using var cts = new CancellationTokenSource();
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, cancellationToken) =>
+            {
+                callbackToken = cancellationToken;
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+            });
+
+        await dataSource.RefreshAsync(cts.Token);
+        await cts.CancelAsync();
+
+        Assert.True(callbackToken.CanBeCanceled);
+        Assert.False(callbackToken.IsCancellationRequested);
+    }
+
+    #endregion
+
     #region Interface Implementation Tests
 
     [Fact]
