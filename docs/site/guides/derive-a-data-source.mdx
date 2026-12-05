@@ -61,7 +61,8 @@ The provider still reads after `upper` is disposed, because `owns: false` left i
 
 - **A selector that throws on a rebuild.**
   - *You write* a selector or predicate that fails for an item that arrives later.
-  - *What happens:* the derived source keeps its last items and says nothing, so readers see stale data.
+  - *What happens:* a throw on the first read reaches the reader; a throw on a rebuild keeps the last items and says
+    nothing, so readers see stale data.
   - *Write instead:* catch inside the delegate and return a fallback item, or filter the bad item out.
 
 - **A slow transform.**

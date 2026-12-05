@@ -20,6 +20,11 @@ namespace NCode.LiveCollections;
 /// a chain such as <c>source.WhereItems(...).SelectItems(...)</c> disposes the whole chain. Pass <c>owns: false</c>
 /// for a source that the dependency injection container or the caller still uses.
 /// </para>
+/// <para>
+/// A delegate that throws on the first read throws to the reader, and nothing is cached. A delegate that throws on a
+/// rebuild keeps the last items and the last change token, and the exception is dropped, so a delegate that can fail
+/// should handle its own errors.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 [PublicAPI]
