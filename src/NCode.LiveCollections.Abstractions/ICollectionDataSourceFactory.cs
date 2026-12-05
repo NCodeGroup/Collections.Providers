@@ -42,8 +42,7 @@ namespace NCode.LiveCollections;
 public interface ICollectionDataSourceFactory
 {
     /// <summary>
-    /// Creates a single data source instance that combines multiple data sources into one, which the caller keeps
-    /// owning.
+    /// Creates a single data source instance that combines multiple data sources into one, which owns them.
     /// </summary>
     /// <typeparam name="T">The type of items in the collection.</typeparam>
     /// <param name="dataSources">
@@ -52,7 +51,7 @@ public interface ICollectionDataSourceFactory
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
-    /// from all provided data sources and consolidates their change notifications. Disposing it disposes none of the
+    /// from all provided data sources and consolidates their change notifications. Disposing it disposes each of the
     /// data sources.
     /// </returns>
     /// <remarks>
@@ -84,9 +83,9 @@ public interface ICollectionDataSourceFactory
     /// are aggregated into a single collection in enumeration order.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the provided data sources
-    /// and will dispose them when disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the created data source disposes each data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning them, as for data sources the dependency injection container or the
+    /// caller still uses. The overload without this parameter passes <c>true</c>, as every factory method does.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
@@ -106,9 +105,9 @@ public interface ICollectionDataSourceFactory
     /// The collection of data source instances to combine.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the provided data sources
-    /// and will dispose them when disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the created data source disposes each data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning them, as for data sources the dependency injection container or the
+    /// caller still uses. The overload without this parameter passes <c>true</c>, as every factory method does.
     /// </param>
     /// <param name="options">
     /// The composite's optional settings: how it combines its sources' items, which is concatenation in source order

@@ -71,14 +71,14 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
 
     /// <inheritdoc />
     /// <remarks>
-    /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources and doesn't
-    /// own them.
+    /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources and owns
+    /// them.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     public IDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources
     ) =>
-        CreateComposite(dataSources, owns: false);
+        CreateComposite(dataSources, owns: true);
 
     /// <inheritdoc />
     /// <remarks>

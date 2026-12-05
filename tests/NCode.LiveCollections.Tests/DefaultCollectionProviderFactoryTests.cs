@@ -781,7 +781,7 @@ public class DefaultCollectionProviderFactoryTests
         );
         var outer = factory.Create<int, IReadOnlyList<int>>(
             items => items.ToList(),
-            new CompositeCollectionDataSource<int>([inner])
+            new CompositeCollectionDataSource<int>([inner]) { Owns = false }
         );
         _ = outer.Collection;
 

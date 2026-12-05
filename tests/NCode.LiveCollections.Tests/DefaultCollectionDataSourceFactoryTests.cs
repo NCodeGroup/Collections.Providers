@@ -140,19 +140,20 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public async Task CreateComposite_DefaultOwnsFalse_DoesNotDisposeDataSources()
+    public async Task CreateComposite_DefaultOwnsTrue_DisposesDataSources()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         ICollectionDataSource<string>[] dataSources = [mockDataSource.Object];
 
         var result = factory.CreateComposite(dataSources);
 
         await result.DisposeAsync();
 
-        mockDataSource.Verify(x => x.Dispose(), Times.Never);
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]
