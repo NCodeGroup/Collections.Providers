@@ -4,7 +4,8 @@
     "dockerfile": "Dockerfile"
   },
   "features": {
-    "ghcr.io/devcontainers/features/powershell:2.0.4": {}
+    "ghcr.io/devcontainers/features/powershell:2.0.4": {},
+    "ghcr.io/devcontainers/features/node:2.1.2": {}
   },
   "remoteUser": "vscode",
   "remoteEnv": {
