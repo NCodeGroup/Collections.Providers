@@ -258,14 +258,61 @@ public class StaticCollectionDataSourceTests
     }
 
     [Fact]
-    public void Dispose_CollectionStillAccessible_AfterDispose()
+    public void Dispose_CollectionThrowsObjectDisposedException_AfterDispose()
     {
         int[] collection = [1, 2, 3];
 
         var dataSource = new StaticCollectionDataSource<int>(collection, owns: true);
         dataSource.Dispose();
 
-        Assert.Equal([1, 2, 3], dataSource.Collection);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public void Dispose_CollectionThrowsObjectDisposedException_AfterDisposeWhenNotOwned()
+    {
+        int[] collection = [1, 2, 3];
+
+        var dataSource = new StaticCollectionDataSource<int>(collection, owns: false);
+        dataSource.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public void Dispose_DisposesOwnedItems_WhenDeclaredTypeIsObject()
+    {
+        var disposableItem = new DisposableItem();
+        object[] collection = [disposableItem, "text", 42];
+
+        var dataSource = new StaticCollectionDataSource<object>(collection, owns: true);
+        dataSource.Dispose();
+
+        Assert.True(disposableItem.IsDisposed);
+    }
+
+    [Fact]
+    public void Dispose_DisposesOwnedItems_WhenItemsAreStructs()
+    {
+        var disposeCount = 0;
+        DisposableStruct[] collection = [new(() => disposeCount++), new(() => disposeCount++)];
+
+        var dataSource = new StaticCollectionDataSource<DisposableStruct>(collection, owns: true);
+        dataSource.Dispose();
+
+        Assert.Equal(2, disposeCount);
+    }
+
+    [Fact]
+    public void Dispose_DoesNotDisposeUnownedItems_WhenDeclaredTypeIsObject()
+    {
+        var disposableItem = new DisposableItem();
+        object[] collection = [disposableItem];
+
+        var dataSource = new StaticCollectionDataSource<object>(collection, owns: false);
+        dataSource.Dispose();
+
+        Assert.False(disposableItem.IsDisposed);
     }
 
     #endregion
@@ -476,6 +523,11 @@ public class StaticCollectionDataSourceTests
             IsDisposed = true;
             OnDispose?.Invoke();
         }
+    }
+
+    private readonly struct DisposableStruct(Action onDispose) : IDisposable
+    {
+        public void Dispose() => onDispose();
     }
 
     #endregion

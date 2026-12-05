@@ -394,6 +394,46 @@ public class ObservableCollectionDataSourceTests
     }
 
     [Fact]
+    public void Dispose_DisposesOwnedItems_WhenDeclaredTypeIsObject()
+    {
+        var disposableItem = new DisposableItem();
+        var observableCollection = new ObservableCollection<object> { disposableItem, "text", 42 };
+
+        var dataSource = new ObservableCollectionDataSource<object>(observableCollection, owns: true);
+        dataSource.Dispose();
+
+        Assert.True(disposableItem.IsDisposed);
+    }
+
+    [Fact]
+    public void Dispose_DisposesOwnedItems_WhenItemsAreStructs()
+    {
+        var disposeCount = 0;
+        var observableCollection = new ObservableCollection<DisposableStruct>
+        {
+            new(() => disposeCount++),
+            new(() => disposeCount++),
+        };
+
+        var dataSource = new ObservableCollectionDataSource<DisposableStruct>(observableCollection, owns: true);
+        dataSource.Dispose();
+
+        Assert.Equal(2, disposeCount);
+    }
+
+    [Fact]
+    public void Dispose_DoesNotDisposeUnownedItems_WhenDeclaredTypeIsObject()
+    {
+        var disposableItem = new DisposableItem();
+        var observableCollection = new ObservableCollection<object> { disposableItem };
+
+        var dataSource = new ObservableCollectionDataSource<object>(observableCollection, owns: false);
+        dataSource.Dispose();
+
+        Assert.False(disposableItem.IsDisposed);
+    }
+
+    [Fact]
     public void Dispose_IsIdempotent()
     {
         var disposeCount = 0;
@@ -630,6 +670,11 @@ public class ObservableCollectionDataSourceTests
             IsDisposed = true;
             OnDispose?.Invoke();
         }
+    }
+
+    private readonly struct DisposableStruct(Action onDispose) : IDisposable
+    {
+        public void Dispose() => onDispose();
     }
 
     private sealed record TestItem(int Id, string Name);
