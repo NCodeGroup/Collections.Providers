@@ -69,8 +69,8 @@ source is `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
 - A polling source whose callback uses `ChangedIfDifferent` signals only on a real change, at the cost of one
   comparison per poll.
 - A caller of `RefreshAsync` handles its own exceptions, while the handler sees the timer's.
-- An implementer of `ICollectionDataSourceFactory` returns `IRefreshableCollectionDataSource<TItem>` from `CreatePeriodicPolling`, and a caller
-  that stored the result as `IDisposableCollectionDataSource<TItem>` recompiles.
+- An implementer of `ICollectionDataSourceFactory` returns `IRefreshableCollectionDataSource<TItem>` from
+  `CreatePeriodicPolling`, and a caller that stored the result as `IDisposableCollectionDataSource<TItem>` recompiles.
 
 ## References
 
