@@ -36,7 +36,7 @@ Initialization and rebuilds run one at a time under that lock, on the thread tha
 - A slow `CreateCollection` delays the code that changed the source. Keep it short.
 - A `CreateCollection` that waits on another thread reading the same unbuilt provider can deadlock.
 
-The provider replaces its reference to the collection whole. A reader gets the previous collection or the rebuilt one, never a partial one. The provider guarantees that swap, not the contents: a collection factory that returns the items as given hands out the source's live view, so copy them when readers need a snapshot.
+The provider replaces its reference to the collection whole. A reader gets the previous collection or the rebuilt one, never a partial one. The items a collection factory receives are a snapshot when its sources are built-in: the source's own snapshot for one source, and an immutable concatenation for several. So a factory that returns the items as given still hands out a collection that never changes under a reader.
 
 ## Disposal
 

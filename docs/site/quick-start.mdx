@@ -41,8 +41,8 @@ This sample registers the library, wraps an observable collection as a data sour
 - The provider rebuilds its collection and then signals its own change token.
 - `ChangeToken.OnChange` subscribes again after each signal, so the callback runs for every change.
 
-:::caution
-`collectionFactory` should copy the items, as `items.ToList()` does. An observable source hands out its live collection.
+:::note
+`collectionFactory` chooses the collection type the provider hands out, here a `List<string>`. The items it receives are a snapshot, so `items => items` would be safe too.
 :::
 
 ## Next steps

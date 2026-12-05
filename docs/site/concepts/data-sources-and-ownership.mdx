@@ -12,13 +12,15 @@ Every source implements one contract: a `Collection` and a `GetChangeToken()`. A
 | Source | Signals when | Collection |
 | --- | --- | --- |
 | Static | Never, it returns `NullChangeToken.Singleton` | A copy made at construction |
-| Observable | Every `CollectionChanged` event | The live `ObservableCollection<T>` |
-| Composite | Any source or extra producer signals | `CombineFunc`, concatenation in source order by default, deferred |
-| Periodic polling | A refresh returns Changed | The last stored collection |
+| Observable | Every `CollectionChanged` event | A copy made on each change |
+| Composite | Any source or extra producer signals | `CombineFunc`'s result, concatenation in source order by default, copied on each build |
+| Periodic polling | A refresh returns Changed | The last collection the refresh returned |
 
-The observable source adds no lock around the `ObservableCollection<T>`, which is not thread-safe, and hands it out live. The composite's default `CombineFunc` returns a deferred query that reads each source when it is enumerated. For a snapshot, have the provider's collection factory copy the items, such as `items => items.ToList()`.
+Every built-in source hands out a snapshot: a collection that never changes after it is returned and is safe to read from any thread. A change replaces it before the change token signals, so read `Collection` again after the signal. A provider's collection factory receives a snapshot too, so it may return the items as given, such as `items => items`, or build any collection type it needs from them.
 
-A source of your own implements `ICollectionDataSource<T>`.
+The observable source never hands out the `ObservableCollection<T>`. Keep your reference to it to edit it, from one thread at a time, or to read it live. The polling source hands out the collections it is given as they are, so don't change one after handing it over.
+
+A source of your own implements `ICollectionDataSource<T>` and keeps the same promise.
 
 ## A provider is a source
 
