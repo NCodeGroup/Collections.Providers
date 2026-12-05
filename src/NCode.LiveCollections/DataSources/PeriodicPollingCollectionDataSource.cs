@@ -268,8 +268,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
                 {
                     await InvokeRefreshCollectionAsync(cancellationToken);
                 }
-                catch (OperationCanceledException exception)
-                    when (exception.CancellationToken == cancellationToken)
+                catch (OperationCanceledException)
+                    when (cancellationToken.IsCancellationRequested)
                 {
                     return;
                 }
