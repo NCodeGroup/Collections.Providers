@@ -64,6 +64,6 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
 - **Not disposing the source.**
   - *You write* a polling source that nothing disposes.
   - *What happens:* the timer and the polling task keep running and keep calling the remote service.
-  - *Write instead:* dispose it with `await using`, or let a provider that owns it dispose it, which is the default for a single source.
+  - *Write instead:* dispose it with `await using`, or let a provider that owns it dispose it, which is the default for every source a provider is given.
 
 </Pitfalls>

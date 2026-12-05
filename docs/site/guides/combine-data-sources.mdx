@@ -16,7 +16,7 @@ Pass the sources as `dataSources`. The collection factory receives their items c
 ```cs snippet=CombineDataSources
 ```
 
-The static sources never signal. The observable source signals on every `CollectionChanged`, so adding `"delta"` rebuilds the collection. A provider made from several sources does not dispose them, so the sample disposes the observable source itself.
+The static sources never signal. The observable source signals on every `CollectionChanged`, so adding `"delta"` rebuilds the collection. A provider owns the sources it is given, several as much as one, so disposing it disposes all three.
 
 ## Choose how they combine
 
@@ -25,7 +25,7 @@ A composite data source combines its sources with `CombineFunc`. The default con
 ```cs snippet=CustomCombineFunc
 ```
 
-`owns: true` makes the composite dispose its sources when it is disposed. `CreateComposite` without `owns` passes `false`. `new CompositeCollectionDataSource<T>(...)` takes the same settings as `init` properties, `CombineFunc` and `Owns`.
+A composite owns the sources it is given, as a provider does: `CreateComposite` without `owns` passes `true`, so disposing the composite disposes them, and `owns: false` leaves them open. `new CompositeCollectionDataSource<T>(...)` takes the same settings as `init` properties, `CombineFunc` and `Owns`, which defaults to `true`.
 
 ## Options
 
@@ -46,20 +46,20 @@ Every provider is itself a data source, `IDisposableCollectionDataSource<TItem>`
 ```cs snippet=ProviderAsDataSource
 ```
 
-The outer provider owns the inner one, as a provider made from one source owns it by default, so disposing the outer provider disposes the inner provider and its source. To keep the inner provider yours, pass `owns: false` to the outer provider, or, when the outer provider owns its other sources, wrap the inner provider in `CreateComposite([inner], owns: false)` and give the outer provider the composite.
+The outer provider owns the inner one, as a provider owns every source it is given by default, so disposing the outer provider disposes the inner provider and its source. To keep the inner provider yours, pass `owns: false` to the outer provider, or, when the outer provider owns its other sources, wrap the inner provider in `CreateComposite([inner], owns: false)` and give the outer provider the composite.
 
 ## Pitfalls
 
 <Pitfalls>
 
-- **Passing `owns: true` for sources the container owns.**
-  - *You write* `Create(items => items.ToList(), dataSources: sources, owns: true)` with sources resolved from DI.
-  - *What happens:* the provider disposes them, and the container disposes them again or hands out a disposed source.
-  - *Write instead:* use the overload without `owns`, which passes `false` for several sources, and let their owner dispose them.
+- **Passing sources the container owns without `owns: false`.**
+  - *You write* `Create(items => items.ToList(), dataSources: sources)` or `CreateComposite(sources)` with sources resolved from DI.
+  - *What happens:* the overload without `owns` passes `true`, so disposing the provider or the composite disposes the sources, and the container hands out a disposed source to anything else that resolves it.
+  - *Write instead:* pass `owns: false`, and let the container dispose them.
 
-- **Expecting the composite to dispose its sources.**
-  - *You write* `CreateComposite([a, b])` and dispose only the composite.
-  - *What happens:* `CreateComposite` without `owns` passes `false`, so `a` and `b` stay open.
-  - *Write instead:* pass `owns: true`, or dispose the sources yourself.
+- **Disposing the sources and the composite that owns them.**
+  - *You write* `using var a = ...;` for each source, then `CreateComposite([a, b])`.
+  - *What happens:* the composite owns `a` and `b` and disposes them too. Disposal is idempotent, so nothing breaks, but the code says two owners.
+  - *Write instead:* let the composite dispose them, or pass `owns: false` when the sources outlive it.
 
 </Pitfalls>

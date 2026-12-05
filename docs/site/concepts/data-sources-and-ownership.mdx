@@ -28,16 +28,16 @@ A source of your own implements `ICollectionDataSource<T>` and keeps the same pr
 
 ## Who disposes what
 
-A data source can hold a timer, an event subscription or disposable items, and it reaches a provider either made for that provider or resolved from a DI container, which disposes what it resolved. The `owns` flag settles who disposes it.
+A data source can hold a timer, an event subscription or disposable items, and it reaches a provider either made for that provider or resolved from a DI container, which disposes what it resolved. The `owns` flag settles who disposes it, and it has one meaning and one default everywhere: whether a provider or a composite disposes the data sources it is given, `true` unless you pass `false`.
 
-- A provider's single-source constructors without `owns` pass `true`, and the provider disposes that source in `Dispose` and in `DisposeAsync`. See [own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) for how the two differ.
-- Its several-source constructors without `owns` pass `false`, because such sources usually come from DI. The provider disposes each source only when `owns` is `true`.
+- A provider disposes the sources it is given, one or several, in `Dispose` and in `DisposeAsync`, unless `owns` is `false`. Every constructor without `owns` passes `true`. See [own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) for how the two differ.
+- Pass `owns: false` for sources something else still uses, such as sources resolved from DI, which the container disposes.
 - Extra change-token producers are never disposed.
-- `CompositeCollectionDataSource<T>.Owns` defaults to `false`.
-- On static and observable sources, `owns` defaults to `true` and means the items: disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped, and the collection itself is never disposed.
+- `CompositeCollectionDataSource<T>.Owns` defaults to `true`, as `owns` does.
+- A static or observable source is given a collection, which it never disposes. It disposes its items only when `disposeItems` is `true`: then disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped.
 - A polling source owns neither its state nor its items.
 - An inner provider given to another provider or a composite is a source like any other: an owner disposes it, and `owns: false` leaves it to its caller.
 
-The factory defaults match: each factory method's overload without `owns` passes the same value. `Create` with one source passes `true`, and with several `false`. `CreateStatic` and `CreateObservable` default to `true`, and `CreateComposite` passes `false`.
+The factory defaults match: each factory method's overload without `owns` passes `true`, `Create` with one source or several and `CreateComposite` alike. `CreateStatic` and `CreateObservable` default `disposeItems` to `false`.
 
-Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it owns its items.
+Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it disposes its items.

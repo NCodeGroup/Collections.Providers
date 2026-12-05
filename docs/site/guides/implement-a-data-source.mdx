@@ -22,7 +22,7 @@ The sample keeps its items in a field and its current token in a `CancellationTo
 ```cs snippet=CustomDataSource
 ```
 
-The source implements `IDisposable` because it owns a `CancellationTokenSource`. A provider disposes a single source it is given unless you pass `owns: false`. See [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
+The source implements `IDisposable` because it owns a `CancellationTokenSource`. A provider disposes the sources it is given unless you pass `owns: false`. See [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
 
 ## Pitfalls
 

@@ -10,20 +10,20 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `DefaultRegistration`: registers the default factories in a service collection. See the [quick start](/quick-start/).
   - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered.
 - `ICollectionDataSourceFactory`: creates data sources. See [combine data sources](/guides/combine-data-sources/).
-  - `CreateComposite`: combines several data sources into one, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
-  - `CreateObservable`: wraps an observable collection.
+  - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
+  - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
   - `CreatePeriodicPolling`: polls a remote source on an interval. See [poll a remote source](/guides/poll-a-remote-source/).
-  - `CreateStatic`: wraps a fixed collection.
+  - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
 - `DefaultCollectionDataSourceFactory`: the default implementation of the data source factory, sealed.
-  - `CreateComposite`: combines several data sources into one, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
-  - `CreateObservable`: wraps an observable collection.
+  - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
+  - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
   - `CreatePeriodicPolling`: polls a remote source on an interval.
-  - `CreateStatic`: wraps a fixed collection.
+  - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
   - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, or with the `TimeProvider` its polling sources tick on.
 - `ICollectionProviderFactory`: creates providers. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
-  - `Create`: creates a provider from a collection factory and one or more data sources, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
+  - `Create`: creates a provider from a collection factory and one or more data sources, which it owns unless `owns` is `false`, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
 - `DefaultCollectionProviderFactory`: the default implementation of the provider factory, sealed.
-  - `Create`: creates a provider from a collection factory and one or more data sources, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
+  - `Create`: creates a provider from a collection factory and one or more data sources, which it owns unless `owns` is `false`, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
   - `DefaultCollectionProviderFactory`: the parameterless constructor.
 - `CollectionProviderOptions`: the optional settings of a provider that `Create` or a `CollectionProvider` constructor makes. See [combine data sources](/guides/combine-data-sources/#options).
   - `AdditionalChangeTokenProducers`: more change token producers that make the provider rebuild, which it never disposes. See [react to changes](/guides/react-to-changes/#rebuild-on-a-signal-of-your-own).
@@ -38,7 +38,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `ICollectionProvider<TItem, TCollection>`: exposes the current collection and its change token, is itself a disposable data source that can feed another provider, and is disposed synchronously or asynchronously. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/) and [combine data sources](/guides/combine-data-sources/#a-provider-as-a-source).
   - `Collection`: the current collection, rebuilt when a source changes.
 - `BaseCollectionProvider<TItem, TCollection>`: the base class for providers that build their collection from data sources. See [react to changes](/guides/react-to-changes/).
-  - `BaseCollectionProvider`: the constructors, which take one or more data sources and optional extra change token producers.
+  - `BaseCollectionProvider`: the constructors, which take one or more data sources and optional extra change token producers, each with or without `owns`, which defaults to `true`.
   - `Collection`: the current collection.
   - `CreateCollection`: the abstract method that builds the collection from the items.
   - `Dispose`: disposes the provider and the data sources it owns, synchronously. See [own and dispose](/guides/own-and-dispose/).
@@ -56,13 +56,13 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `IDisposableCollectionDataSource<T>`: a data source that is disposed synchronously or asynchronously, which every built-in source and every provider is, and every factory method returns. See [own and dispose](/guides/own-and-dispose/).
 - `StaticCollectionDataSource<T>`: a data source over a fixed collection.
   - `Collection`: the items it was given.
-  - `Dispose`: disposes the items when the source owns them.
+  - `Dispose`: disposes the items when `disposeItems` is `true`.
   - `DisposeAsync`: does what `Dispose` does.
   - `GetChangeToken`: returns a token that never changes.
   - `StaticCollectionDataSource`: the constructor.
 - `ObservableCollectionDataSource<T>`: a data source over an observable collection.
   - `Collection`: the current items.
-  - `Dispose`: stops listening, and disposes the items when the source owns them.
+  - `Dispose`: stops listening, and disposes the items when `disposeItems` is `true`.
   - `DisposeAsync`: does what `Dispose` does.
   - `GetChangeToken`: returns a token that signals the next change.
   - `ObservableCollectionDataSource`: the constructor.
@@ -73,7 +73,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `Dispose`: disposes the sources it owns, synchronously.
   - `DisposeAsync`: disposes the sources it owns, asynchronously.
   - `GetChangeToken`: returns a token that signals when any source changes.
-  - `Owns`: whether the composite disposes its sources.
+  - `Owns`: whether the composite disposes its sources, `true` by default.
 - `PeriodicPollingCollectionDataSource<TItem, TState>`: a data source that refreshes its items on an interval. See [periodic polling](/concepts/periodic-polling/).
   - `Collection`: the current items.
   - `Dispose`: cancels polling without waiting for a running refresh.
