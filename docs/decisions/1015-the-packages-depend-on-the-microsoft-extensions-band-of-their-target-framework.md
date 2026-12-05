@@ -7,13 +7,14 @@
 ## Context
 
 The packages' runtime dependencies on `Microsoft.Extensions.DependencyInjection.Abstractions` and
-`Microsoft.Extensions.Primitives` set a floor that every consuming project resolves to at least. The 2.0.0 packages'
-`net10.0` target depends on the 11.0.0 packages, a band above the target framework, so an app on the target
-framework's shared framework runs the 11.0 assemblies app-local beside the runtime's own, a combination neither
-release tests, and a consumer that pins the target framework's band fails to restore with NU1109. Dependabot's grouped
-`nuget` update ([.github/dependabot.yml](../../.github/dependabot.yml)) takes in a major version of these packages with
-every other update, which is how [Directory.Packages.props](../../Directory.Packages.props) reached the 11.0.0 pins. The
-need comes from [#122](https://github.com/NCodeGroup/LiveCollections/issues/122).
+`Microsoft.Extensions.Primitives` set a floor that every consuming project resolves to at least. A floor in a band
+above the packages' target framework raises an app on that framework's shared framework to assemblies its runtime
+doesn't ship, which run app-local beside the runtime's own, a combination neither release tests, and a consumer that
+pins the target framework's band fails to restore with NU1109. The 2.0.0 packages depend on the 11.0.0 packages, a band
+above their target framework, as [#122](https://github.com/NCodeGroup/LiveCollections/issues/122) reports.
+Dependabot's grouped `nuget` update ([.github/dependabot.yml](../../.github/dependabot.yml)) proposes a new major of
+these packages along with every other update, and [Directory.Packages.props](../../Directory.Packages.props) pins the
+versions every project builds and packs with.
 
 ## Decision
 
