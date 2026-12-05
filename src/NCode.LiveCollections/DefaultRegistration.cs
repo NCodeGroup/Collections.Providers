@@ -162,11 +162,11 @@ public static class DefaultRegistration
         /// <see cref="AddCollectionProvider{TItem, TCollection}"/> is, and <paramref name="factory"/> gets <c>null</c>.
         /// </para>
         /// <para>
-        /// Every other rule of <see cref="AddCollectionProvider{TItem, TCollection}"/> holds for each key: the container
-        /// builds one instance on the first resolution, the provider is registered as no other service type, every call
-        /// adds a registration and the last one under a key wins a single resolution by that key, the missing library
-        /// services are added, and the container disposes the provider with <see cref="IDisposable.Dispose"/> or
-        /// <see cref="IAsyncDisposable.DisposeAsync"/> as it is itself disposed.
+        /// Every other rule of <see cref="AddCollectionProvider{TItem, TCollection}"/> holds for each key: the
+        /// container builds one instance on the first resolution, the provider is registered as no other service type,
+        /// every call adds a registration and the last one under a key wins a single resolution by that key, the
+        /// missing library services are added, and the container disposes the provider with
+        /// <see cref="IDisposable.Dispose"/> or <see cref="IAsyncDisposable.DisposeAsync"/> as it is itself disposed.
         /// </para>
         /// </remarks>
         /// <exception cref="ArgumentNullException">
