@@ -1,6 +1,6 @@
 # 1008. Data comes from static, observable, composite and periodic polling sources
 
-- **Status:** Accepted (amended by 1023, 1025)
+- **Status:** Accepted (amended by 1023, 1025, 1028, 1029, 1030, 1031)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
