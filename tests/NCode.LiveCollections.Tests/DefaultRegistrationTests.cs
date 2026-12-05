@@ -288,6 +288,245 @@ public class DefaultRegistrationTests
 
     #endregion
 
+    #region AddKeyedCollectionProvider Tests
+
+    [Fact]
+    public void AddKeyedCollectionProvider_WhenServiceCollectionIsNull_ThrowsArgumentNullException()
+    {
+        const string key = "orders";
+        IServiceCollection services = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => new RecordingProvider())
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddKeyedCollectionProvider_WhenFactoryIsNull_ThrowsArgumentNullException()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        Func<IServiceProvider, object?, ICollectionProvider<int, IReadOnlyList<int>>> factory = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            services.AddKeyedCollectionProvider(key, factory)
+        );
+
+        Assert.Equal("factory", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddKeyedCollectionProvider_WhenCalled_ReturnsTheServiceCollection()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+
+        var returned = services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+
+        Assert.Same(services, returned);
+    }
+
+    [Fact]
+    public void AddKeyedCollectionProvider_WhenCalled_RegistersTheLibraryServicesAndOnlyTheProvider()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        var serviceTypes = services.Select(descriptor => descriptor.ServiceType);
+
+        Assert.Equal<Type>(
+            [
+                typeof(TimeProvider),
+                typeof(ICollectionDataSourceFactory),
+                typeof(ICollectionProviderFactory),
+                typeof(ICollectionProvider<int, IReadOnlyList<int>>),
+            ],
+            serviceTypes
+        );
+    }
+
+    [Fact]
+    public void AddKeyedCollectionProvider_WhenCalled_RegistersOnlyTheProviderUnderTheKey()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        var keys = services.Select(descriptor => descriptor.ServiceKey);
+
+        Assert.Equal<object?>([null, null, null, key], keys);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenResolvedByTheKey_ReturnsTheProviderTheFactoryBuilt()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        var resolved = container.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+
+        Assert.Same(provider, resolved);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenResolved_PassesTheKeyToTheFactory()
+    {
+        const string key = "orders";
+        object? receivedKey = null;
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, serviceKey) =>
+        {
+            receivedKey = serviceKey;
+            return new RecordingProvider();
+        });
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        container.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+
+        Assert.Equal(key, receivedKey);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenResolvedWithoutAKey_ReturnsNull()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        var resolved = container.GetService<ICollectionProvider<int, IReadOnlyList<int>>>();
+
+        Assert.Null(resolved);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenResolvedByAnotherKey_ReturnsNull()
+    {
+        const string key = "orders";
+        const string otherKey = "users";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        var resolved = container.GetKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(otherKey);
+
+        Assert.Null(resolved);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenServiceKeyIsNull_ResolvesWithoutAKey()
+    {
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(null, (_, _) => provider);
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        var resolved = container.GetRequiredService<ICollectionProvider<int, IReadOnlyList<int>>>();
+
+        Assert.Same(provider, resolved);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenResolvedInTwoScopes_BuildsOneProvider()
+    {
+        const string key = "orders";
+        var calls = 0;
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) =>
+        {
+            calls++;
+            return new RecordingProvider();
+        });
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+        await using var firstScope = container.CreateAsyncScope();
+        await using var secondScope = container.CreateAsyncScope();
+
+        var first = firstScope.ServiceProvider.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+        var second = secondScope.ServiceProvider.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+
+        Assert.Same(first, second);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenCalledTwiceWithTheKey_ResolvesTheLastProvider()
+    {
+        const string key = "orders";
+        var first = new RecordingProvider();
+        var second = new RecordingProvider();
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => first);
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => second);
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        var resolved = container.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+
+        Assert.Same(second, resolved);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenCalledTwiceWithTheKey_ResolvesEveryProviderInOrder()
+    {
+        const string key = "orders";
+        var first = new RecordingProvider();
+        var second = new RecordingProvider();
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => first);
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => second);
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        var resolved = container.GetKeyedServices<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+
+        Assert.Equal([first, second], resolved);
+    }
+
+    [Fact]
+    public void AddKeyedCollectionProvider_WhenContainerIsDisposed_DisposesTheProviderSynchronously()
+    {
+        const string key = "orders";
+        var provider = new RecordingProvider();
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        var container = services.BuildServiceProvider(ValidationOptions);
+        var resolved = container.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+        Assert.Same(provider, resolved);
+
+        container.Dispose();
+
+        Assert.Equal(1, provider.DisposeCount);
+        Assert.Equal(0, provider.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenContainerIsDisposedAsynchronously_DisposesTheProviderAsynchronously()
+    {
+        const string key = "orders";
+        var provider = new RecordingProvider();
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        var container = services.BuildServiceProvider(ValidationOptions);
+        var resolved = container.GetRequiredKeyedService<ICollectionProvider<int, IReadOnlyList<int>>>(key);
+        Assert.Same(provider, resolved);
+
+        await container.DisposeAsync();
+
+        Assert.Equal(1, provider.DisposeAsyncCount);
+        Assert.Equal(0, provider.DisposeCount);
+    }
+
+    #endregion
+
     #region Synchronous Disposal Tests
 
     [Fact]
