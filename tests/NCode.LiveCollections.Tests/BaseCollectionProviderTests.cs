@@ -76,6 +76,20 @@ public class BaseCollectionProviderTests
         {
         }
 
+        public DefaultOwnershipCollectionProvider(
+            ICollectionDataSource<int> dataSource,
+            IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)
+            : base(dataSource, additionalChangeTokenProducers)
+        {
+        }
+
+        public DefaultOwnershipCollectionProvider(
+            IEnumerable<ICollectionDataSource<int>> dataSources,
+            IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)
+            : base(dataSources, additionalChangeTokenProducers)
+        {
+        }
+
         protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items) => items.ToList();
     }
 
@@ -254,6 +268,34 @@ public class BaseCollectionProviderTests
 
         Assert.Equal(1, dataSource1.DisposeCount);
         Assert.Equal(1, dataSource2.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Constructor_WithSingleDataSourceProducersAndNoOwns_DisposesTheSourceButNotTheProducer()
+    {
+        var dataSource = new RecordingDataSource();
+        var producer = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider(dataSource, [producer]);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, dataSource.DisposeAsyncCount);
+        Assert.Equal(0, producer.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public async Task Constructor_WithMultipleDataSourcesProducersAndNoOwns_DisposesTheSourcesButNotTheProducer()
+    {
+        var dataSource1 = new RecordingDataSource();
+        var dataSource2 = new RecordingDataSource();
+        var producer = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider([dataSource1, dataSource2], [producer]);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, dataSource1.DisposeAsyncCount);
+        Assert.Equal(1, dataSource2.DisposeAsyncCount);
+        Assert.Equal(0, producer.DisposeAsyncCount);
     }
 
     [Fact]
