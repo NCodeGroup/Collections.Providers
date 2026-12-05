@@ -20,6 +20,20 @@ public class DefaultRegistrationTests
     #region AddLiveCollections Tests
 
     [Fact]
+    public void AddLiveCollections_RegistersOnlyTheTimeProviderAndTheFactories()
+    {
+        var services = new ServiceCollection();
+
+        services.AddLiveCollections();
+        var serviceTypes = services.Select(descriptor => descriptor.ServiceType);
+
+        Assert.Equal<Type>(
+            [typeof(TimeProvider), typeof(ICollectionDataSourceFactory), typeof(ICollectionProviderFactory)],
+            serviceTypes
+        );
+    }
+
+    [Fact]
     public async Task AddLiveCollections_WhenNoTimeProviderIsRegistered_RegistersSystemTimeProvider()
     {
         var services = new ServiceCollection();

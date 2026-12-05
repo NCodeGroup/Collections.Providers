@@ -16,8 +16,6 @@
 
 #endregion
 
-using Microsoft.Extensions.Primitives;
-
 namespace NCode.LiveCollections.Tests;
 
 public class NullChangeTokenTests
@@ -162,36 +160,6 @@ public class NullChangeTokenTests
         Assert.NotNull(disposable1);
         Assert.NotNull(disposable2);
         Assert.NotNull(disposable3);
-    }
-
-    #endregion
-
-    #region Interface Implementation Tests
-
-    [Fact]
-    public void NullChangeToken_ImplementsINullChangeToken()
-    {
-        var token = NullChangeToken.Singleton;
-
-        Assert.IsAssignableFrom<INullChangeToken>(token);
-    }
-
-    [Fact]
-    public void NullChangeToken_ImplementsIChangeToken()
-    {
-        var token = NullChangeToken.Singleton;
-
-        Assert.IsAssignableFrom<IChangeToken>(token);
-    }
-
-    [Fact]
-    public void NullChangeToken_CanBeUsedAsIChangeToken()
-    {
-        IChangeToken token = NullChangeToken.Singleton;
-
-        Assert.False(token.HasChanged);
-        Assert.False(token.ActiveChangeCallbacks);
-        Assert.NotNull(token.RegisterChangeCallback(_ => { }, null));
     }
 
     #endregion

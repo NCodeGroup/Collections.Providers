@@ -41,11 +41,15 @@ namespace NCode.LiveCollections;
 /// rather than instantiating this class directly. Its constructors take the same arguments as the factory's
 /// <c>Create</c> methods, the <see cref="CollectionProviderOptions"/> included.
 /// </para>
+/// <para>
+/// The class is sealed. A provider that builds its collection another way derives from
+/// <see cref="BaseCollectionProvider{TItem,TCollection}"/> and overrides its <c>CreateCollection</c> method.
+/// </para>
 /// </remarks>
 /// <seealso cref="BaseCollectionProvider{TItem,TCollection}"/>
 /// <seealso cref="ICollectionProviderFactory"/>
 [PublicAPI]
-public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TItem, TCollection>
+public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TItem, TCollection>
     where TCollection : IEnumerable<TItem>
 {
     private Func<IEnumerable<TItem>, TCollection> CollectionFactory { get; }

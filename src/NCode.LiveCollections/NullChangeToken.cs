@@ -24,7 +24,7 @@ using NCode.Disposables;
 namespace NCode.LiveCollections;
 
 /// <summary>
-/// Provides a singleton implementation of <see cref="INullChangeToken"/> that never generates any change notifications.
+/// Provides the <see cref="IChangeToken"/> that never signals a change.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,27 +33,34 @@ namespace NCode.LiveCollections;
 /// not applicable. Using this class avoids the need for null checks in consuming code.
 /// </para>
 /// <para>
-/// Use the <see cref="Singleton"/> property to access the shared instance rather than
-/// creating new instances, as all instances behave identically.
+/// The class has no public constructor: <see cref="Singleton"/> is its one instance.
 /// </para>
 /// </remarks>
-/// <seealso cref="INullChangeToken"/>
 /// <seealso cref="IChangeToken"/>
 /// <seealso cref="ISupportChangeToken"/>
 [PublicAPI]
-public sealed class NullChangeToken : INullChangeToken
+public sealed class NullChangeToken : IChangeToken
 {
     /// <summary>
-    /// Gets a singleton instance of <see cref="NullChangeToken"/>.
+    /// Initializes the one instance, which <see cref="Singleton"/> holds; the constructor is private so no other instance exists.
+    /// </summary>
+    private NullChangeToken()
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Gets the token that never signals a change.
     /// </summary>
     /// <value>
-    /// A shared <see cref="NullChangeToken"/> instance that can be reused throughout the application.
+    /// The one <see cref="NullChangeToken"/> instance, typed as <see cref="IChangeToken"/>, which can be
+    /// shared throughout the application.
     /// </value>
     /// <remarks>
-    /// This singleton should be used instead of creating new instances, as all
-    /// <see cref="NullChangeToken"/> instances are functionally identical.
+    /// <see cref="NullChangeToken"/> has no public constructor, so every source that never changes
+    /// returns this instance.
     /// </remarks>
-    public static NullChangeToken Singleton { get; } = new();
+    public static IChangeToken Singleton { get; } = new NullChangeToken();
 
     /// <inheritdoc />
     /// <remarks>
