@@ -379,6 +379,60 @@ public class CollectionProviderTests
         Assert.Contains("c", collection);
     }
 
+    [Fact]
+    public async Task Collection_WithItemsAsGivenAndOneObservableSource_EnumeratesTheSnapshotWhileAnotherThreadEdits()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        await using var provider = new CollectionProvider<int, IEnumerable<int>>(
+            items => items,
+            new ObservableCollectionDataSource<int>(observableCollection));
+        using var enumerator = provider.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            observableCollection.RemoveAt(2);
+            observableCollection.Add(4);
+        });
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3], rest);
+        Assert.Equal([1, 2, 4], provider.Collection);
+    }
+
+    [Fact]
+    public async Task Collection_WithItemsAsGivenAndSeveralSources_EnumeratesTheSnapshotWhileAnotherThreadEdits()
+    {
+        var first = new ObservableCollection<int>([1, 2]);
+        var second = new ObservableCollection<int>([3, 4]);
+        await using var provider = new CollectionProvider<int, IEnumerable<int>>(
+            items => items,
+            [new ObservableCollectionDataSource<int>(first), new ObservableCollectionDataSource<int>(second)],
+            owns: true);
+        using var enumerator = provider.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            first.Add(10);
+            second.Add(5);
+        });
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3, 4], rest);
+        Assert.Equal([1, 2, 10, 3, 4, 5], provider.Collection);
+    }
+
     #endregion
 
     #region Change Notification Tests

@@ -59,6 +59,8 @@ public interface ICollectionProviderFactory
     /// <param name="collectionFactory">
     /// A factory method that creates the output collection from an enumerable of items.
     /// This is called whenever the underlying data changes to produce a new collection snapshot.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSource">The data source that provides items for the collection.</param>
     /// <returns>
@@ -88,6 +90,8 @@ public interface ICollectionProviderFactory
     /// <param name="collectionFactory">
     /// A factory method that creates the output collection from an enumerable of items.
     /// This is called whenever the underlying data changes to produce a new collection snapshot.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSource">The data source that provides items for the collection.</param>
     /// <param name="owns">
@@ -119,6 +123,8 @@ public interface ICollectionProviderFactory
     /// A factory method that creates the output collection from an enumerable of items.
     /// This is called whenever the data source or an extra change token producer signals, to produce a new collection
     /// snapshot.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSource">The data source that provides items for the collection.</param>
     /// <param name="owns">
@@ -154,6 +160,8 @@ public interface ICollectionProviderFactory
     /// A factory method that creates the output collection from an enumerable of items.
     /// This is called whenever any underlying data source changes to produce a new
     /// aggregated collection snapshot.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSources">
     /// The collection of data sources whose items will be aggregated into a single collection.
@@ -194,6 +202,8 @@ public interface ICollectionProviderFactory
     /// A factory method that creates the output collection from an enumerable of items.
     /// This is called whenever any underlying data source changes to produce a new
     /// aggregated collection snapshot.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSources">
     /// The collection of data sources whose items will be aggregated into a single collection.
@@ -228,6 +238,8 @@ public interface ICollectionProviderFactory
     /// A factory method that creates the output collection from an enumerable of items.
     /// This is called whenever any data source or extra change token producer signals, to produce a new
     /// aggregated collection snapshot.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSources">
     /// The collection of data sources whose items will be aggregated into a single collection.

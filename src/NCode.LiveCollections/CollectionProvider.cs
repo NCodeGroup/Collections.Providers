@@ -57,6 +57,8 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// <param name="collectionFactory">
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
     /// This delegate is invoked during initial collection creation and whenever the data source changes.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSource">
     /// The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection. Disposing the
@@ -81,6 +83,8 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// <param name="collectionFactory">
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
     /// This delegate is invoked during initial collection creation and whenever the data source changes.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
     /// <param name="owns">
@@ -110,6 +114,8 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
     /// This delegate is invoked during initial collection creation and whenever the data source or an extra
     /// change token producer signals a change.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
     /// <param name="owns">
@@ -142,6 +148,8 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// <param name="collectionFactory">
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
     /// This delegate is invoked during initial collection creation and whenever any data source changes.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSources">
     /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
@@ -166,6 +174,8 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// <param name="collectionFactory">
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
     /// This delegate is invoked during initial collection creation and whenever any data source changes.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSources">
     /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
@@ -198,6 +208,8 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
     /// This delegate is invoked during initial collection creation and whenever any data source or extra
     /// change token producer signals a change.
+    /// The items are a snapshot whenever the data sources' collections are, as every built-in data source's are, so
+    /// returning them as given, such as <c>items => items</c>, hands out a snapshot too.
     /// </param>
     /// <param name="dataSources">
     /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
