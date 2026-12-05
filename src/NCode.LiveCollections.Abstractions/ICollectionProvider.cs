@@ -42,9 +42,18 @@ namespace NCode.LiveCollections;
 /// property to obtain the updated aggregated collection.
 /// </para>
 /// <para>
-/// This interface extends <see cref="IDisposable"/> and <see cref="IAsyncDisposable"/> to ensure proper cleanup of
-/// subscriptions and any disposable data sources when the provider is no longer needed, so a provider
-/// can be disposed by a container or a <c>using</c> statement of either kind.
+/// A provider is itself a data source: this interface extends <see cref="IDisposableCollectionDataSource{T}"/>, so a
+/// provider of any collection type, a value type such as <c>ImmutableArray&lt;T&gt;</c> included, can be passed to
+/// another provider as one of its data sources. <see cref="ICollectionDataSource{T}.Collection"/> returns the same
+/// items as <see cref="Collection"/>, and the change token is the provider's own. An owning provider or composite
+/// disposes an inner provider as it disposes any other data source it owns; pass <c>owns: false</c> to keep the inner
+/// provider's lifetime separate.
+/// </para>
+/// <para>
+/// Through <see cref="IDisposableCollectionDataSource{T}"/>, this interface extends <see cref="IDisposable"/> and
+/// <see cref="IAsyncDisposable"/> to ensure proper cleanup of subscriptions and any disposable data sources when the
+/// provider is no longer needed, so a provider can be disposed by a container or a <c>using</c> statement of either
+/// kind.
 /// </para>
 /// <para>
 /// Both calls dispose the same things. <see cref="IDisposable.Dispose"/> disposes an owned data source through
@@ -56,9 +65,10 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="ISupportChangeToken"/>
 /// <seealso cref="ICollectionDataSource{T}"/>
+/// <seealso cref="IDisposableCollectionDataSource{T}"/>
 /// <seealso cref="ICollectionProviderFactory"/>
 [PublicAPI]
-public interface ICollectionProvider<out TItem, out TCollection> : ISupportChangeToken, IDisposable, IAsyncDisposable
+public interface ICollectionProvider<out TItem, out TCollection> : IDisposableCollectionDataSource<TItem>
     where TCollection : IEnumerable<TItem>
 {
     /// <summary>
@@ -81,5 +91,5 @@ public interface ICollectionProvider<out TItem, out TCollection> : ISupportChang
     /// should re-read this property to obtain the updated collection.
     /// </para>
     /// </remarks>
-    TCollection Collection { get; }
+    new TCollection Collection { get; }
 }

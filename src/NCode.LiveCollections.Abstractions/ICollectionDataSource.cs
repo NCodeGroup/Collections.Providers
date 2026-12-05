@@ -77,8 +77,9 @@ public interface ICollectionDataSource<out T> : ISupportChangeToken
 /// <para>
 /// This interface extends <see cref="ICollectionDataSource{T}"/> with <see cref="IDisposable"/> and
 /// <see cref="IAsyncDisposable"/> for data sources that release resources, such as timers, event
-/// subscriptions or the items they own. Every built-in data source implements it, so the owner can
-/// dispose it with whichever call its own disposal offers.
+/// subscriptions or the items they own. Every built-in data source implements it, and so does every
+/// <c>ICollectionProvider&lt;TItem, TCollection&gt;</c>, so the owner can dispose it with whichever call its own
+/// disposal offers.
 /// </para>
 /// <para>
 /// An implementation does the same work in both calls. Where the work can't finish synchronously, such as waiting
