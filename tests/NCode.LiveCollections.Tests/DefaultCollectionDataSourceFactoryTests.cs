@@ -212,6 +212,110 @@ public class DefaultCollectionDataSourceFactoryTests
         Assert.Equal("dataSources", exception.ParamName);
     }
 
+    [Fact]
+    public async Task CreateComposite_WithCombineFunc_CombinesSourcesWithIt()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var dataSource1 = new StaticCollectionDataSource<int>([3, 1, 2]);
+        using var dataSource2 = new StaticCollectionDataSource<int>([2, 4, 3]);
+
+        await using var result = factory.CreateComposite(
+            [dataSource1, dataSource2],
+            owns: false,
+            new CompositeCollectionDataSourceOptions<int>
+            {
+                CombineFunc = collections => collections.SelectMany(items => items).Distinct().Order(),
+            });
+
+        Assert.Equal([1, 2, 3, 4], result.Collection);
+    }
+
+    [Fact]
+    public async Task CreateComposite_WithOptionsAndNoCombineFunc_ConcatenatesInSourceOrder()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var dataSource1 = new StaticCollectionDataSource<int>([3, 1]);
+        using var dataSource2 = new StaticCollectionDataSource<int>([2, 1]);
+
+        await using var result = factory.CreateComposite(
+            [dataSource1, dataSource2],
+            owns: false,
+            new CompositeCollectionDataSourceOptions<int>());
+
+        Assert.Equal([3, 1, 2, 1], result.Collection);
+    }
+
+    [Fact]
+    public async Task CreateComposite_WithExtraProducer_RebuildsWhenProducerSignals()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        using var producer = new TestChangeTokenProducer();
+        var combines = 0;
+
+        await using var result = factory.CreateComposite(
+            [dataSource],
+            owns: false,
+            new CompositeCollectionDataSourceOptions<int>
+            {
+                CombineFunc = collections =>
+                {
+                    combines++;
+                    return collections.SelectMany(items => items).ToList();
+                },
+                AdditionalChangeTokenProducers = [producer],
+            });
+
+        _ = result.Collection;
+        var token = result.GetChangeToken();
+        producer.TriggerChange();
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, combines);
+        Assert.Equal([1, 2, 3], result.Collection);
+    }
+
+    [Fact]
+    public async Task CreateComposite_WithOptionsAndOwnsTrue_DisposesDataSources()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
+        mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
+        mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        ICollectionDataSource<string>[] dataSources = [mockDataSource.Object];
+
+        var result = factory.CreateComposite(dataSources, owns: true, new CompositeCollectionDataSourceOptions<string>());
+
+        await result.DisposeAsync();
+
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateComposite_WhenOptionsHoldDefaultProducers_CreatesComposite()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        using var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+
+        await using var result = factory.CreateComposite(
+            [dataSource],
+            owns: false,
+            new CompositeCollectionDataSourceOptions<int> { AdditionalChangeTokenProducers = default });
+
+        Assert.Equal([1, 2, 3], result.Collection);
+    }
+
+    [Fact]
+    public void CreateComposite_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateComposite<int>([], owns: false, null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
     #endregion
 
     #region CreateStatic Tests

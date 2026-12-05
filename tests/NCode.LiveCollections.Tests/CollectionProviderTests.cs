@@ -83,6 +83,56 @@ public class CollectionProviderTests
         Assert.Equal("dataSource", exception.ParamName);
     }
 
+    [Fact]
+    public async Task Constructor_WithSingleDataSourceAndExtraProducer_RebuildsWhenProducerSignals()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        using var producer = new TestChangeTokenProducer();
+        var builds = 0;
+
+        await using var provider = new CollectionProvider<int, IReadOnlyList<int>>(
+            items =>
+            {
+                builds++;
+                return items.ToList();
+            },
+            dataSource,
+            owns: true,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = [producer] });
+
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+        producer.TriggerChange();
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, builds);
+        Assert.Equal([1, 2, 3], provider.Collection);
+    }
+
+    [Fact]
+    public async Task Constructor_WhenOptionsHoldDefaultProducers_CreatesProvider()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+
+        await using var provider = new CollectionProvider<int, IReadOnlyList<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = default });
+
+        Assert.Equal([1, 2, 3], provider.Collection);
+    }
+
+    [Fact]
+    public void Constructor_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), dataSource, owns: false, null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
     #endregion
 
     #region Constructor Tests - Multiple Data Sources
@@ -146,6 +196,41 @@ public class CollectionProviderTests
         var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!));
 
         Assert.Equal("dataSources", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task Constructor_WithMultipleDataSourcesAndExtraProducer_RebuildsWhenProducerSignals()
+    {
+        using var dataSource1 = new StaticCollectionDataSource<int>([1, 2, 3]);
+        using var dataSource2 = new StaticCollectionDataSource<int>([4, 5, 6]);
+        using var producer = new TestChangeTokenProducer();
+        var builds = 0;
+
+        await using var provider = new CollectionProvider<int, IReadOnlyList<int>>(
+            items =>
+            {
+                builds++;
+                return items.ToList();
+            },
+            [dataSource1, dataSource2],
+            owns: false,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = [producer] });
+
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+        producer.TriggerChange();
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, builds);
+        Assert.Equal([1, 2, 3, 4, 5, 6], provider.Collection);
+    }
+
+    [Fact]
+    public void Constructor_WithDataSources_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)[], owns: false, null!));
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion
@@ -346,6 +431,59 @@ public class CollectionProviderTests
         await provider.DisposeAsync();
 
         mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WithSingleDataSourceAndNoOwns_DisposesDataSource()
+    {
+        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
+        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
+        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        mockDataSource.Setup(ds => ds.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        var provider = new CollectionProvider<int, IReadOnlyList<int>>(
+            items => items.ToList(),
+            mockDataSource.Object);
+
+        await provider.DisposeAsync();
+
+        mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WithMultipleDataSourcesAndNoOwns_DoesNotDisposeDataSources()
+    {
+        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
+        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
+        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+
+        var provider = new CollectionProvider<int, IReadOnlyList<int>>(
+            items => items.ToList(),
+            [mockDataSource.Object]);
+
+        await provider.DisposeAsync();
+
+        mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WithExtraProducerThatIsADataSource_DoesNotDisposeProducer()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var producer = new Mock<IDisposableCollectionDataSource<int>>(MockBehavior.Strict);
+        producer.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+
+        var provider = new CollectionProvider<int, IReadOnlyList<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = [producer.Object] });
+        _ = provider.Collection;
+
+        await provider.DisposeAsync();
+
+        producer.Verify(ds => ds.DisposeAsync(), Times.Never);
+        producer.Verify(ds => ds.Dispose(), Times.Never);
     }
 
     [Fact]
