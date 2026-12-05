@@ -60,7 +60,7 @@ else.
 
 - A rebuild that throws is silent: the previous collection and the current token stay until the next signal rebuilds
   them, and no caller sees why.
-- Every source in this library that signals now follows ADR-1016.
+- Every source in this library that signals follows ADR-1016.
 
 ## References
 

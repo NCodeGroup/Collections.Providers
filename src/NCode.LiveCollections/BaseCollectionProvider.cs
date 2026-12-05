@@ -464,6 +464,11 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         }
     }
 
+    /// <summary>
+    /// Cancels the token source, which runs every consumer's change callback, and drops the
+    /// <see cref="AggregateException"/> that holds whatever those callbacks threw (ADR-1016).
+    /// </summary>
+    /// <param name="tokenSource">The token source to cancel, or <c>null</c> to do nothing.</param>
     private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
     {
         try

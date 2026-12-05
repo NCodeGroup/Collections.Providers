@@ -637,12 +637,11 @@ public class BaseCollectionProviderTests
     }
 
     [Fact]
-    public async Task ConsumerCallbackException_StillSignalsOtherConsumersAndRebuildsCollection()
+    public async Task ConsumerCallbackException_StillSignalsOtherConsumers()
     {
         using var producer = new TestChangeTokenProducer();
         using var dataSource = new ObservableCollectionDataSource<int>([1]);
         await using var provider = new TestCollectionProvider(dataSource, [producer], owns: false);
-        _ = provider.Collection;
         var token = provider.GetChangeToken();
         var otherCallbackCount = 0;
         token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
@@ -651,7 +650,33 @@ public class BaseCollectionProviderTests
         producer.TriggerChange();
 
         Assert.Equal(1, otherCallbackCount);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillRebuildsCollection()
+    {
+        using var producer = new TestChangeTokenProducer();
+        using var dataSource = new ObservableCollectionDataSource<int>([1]);
+        await using var provider = new TestCollectionProvider(dataSource, [producer], owns: false);
+        _ = provider.Collection;
+        provider.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        producer.TriggerChange();
+
         Assert.Equal(2, provider.CreateCollectionCallCount);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillReplacesChangeToken()
+    {
+        using var producer = new TestChangeTokenProducer();
+        using var dataSource = new ObservableCollectionDataSource<int>([1]);
+        await using var provider = new TestCollectionProvider(dataSource, [producer], owns: false);
+        var token = provider.GetChangeToken();
+        token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        producer.TriggerChange();
+
         Assert.NotSame(token, provider.GetChangeToken());
     }
 

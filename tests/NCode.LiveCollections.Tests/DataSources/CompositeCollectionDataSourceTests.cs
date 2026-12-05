@@ -556,12 +556,11 @@ public class CompositeCollectionDataSourceTests
     }
 
     [Fact]
-    public async Task ConsumerCallbackException_StillSignalsOtherConsumersAndRefreshesCollection()
+    public async Task ConsumerCallbackException_StillSignalsOtherConsumers()
     {
         var observableCollection = new ObservableCollection<int>([1]);
         using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
         await using var composite = new CompositeCollectionDataSource<int>([observableDataSource]);
-        _ = composite.Collection;
         var token = composite.GetChangeToken();
         var otherCallbackCount = 0;
         token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
@@ -570,7 +569,33 @@ public class CompositeCollectionDataSourceTests
         observableCollection.Add(2);
 
         Assert.Equal(1, otherCallbackCount);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillRefreshesCollection()
+    {
+        var observableCollection = new ObservableCollection<int>([1]);
+        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var composite = new CompositeCollectionDataSource<int>([observableDataSource]);
+        _ = composite.Collection;
+        composite.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        observableCollection.Add(2);
+
         Assert.Equal([1, 2], composite.Collection);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillReplacesChangeToken()
+    {
+        var observableCollection = new ObservableCollection<int>([1]);
+        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var composite = new CompositeCollectionDataSource<int>([observableDataSource]);
+        var token = composite.GetChangeToken();
+        token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        observableCollection.Add(2);
+
         Assert.NotSame(token, composite.GetChangeToken());
     }
 
