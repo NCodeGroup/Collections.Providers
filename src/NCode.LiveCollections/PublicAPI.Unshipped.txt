@@ -28,6 +28,7 @@ NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.MutableCollecti
 NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Remove(T item) -> void
 NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Replace(System.Collections.Generic.IEnumerable<T>! items) -> void
 NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Update(System.Func<System.Collections.Generic.IReadOnlyList<T>!, System.Collections.Generic.IEnumerable<T>!>! update) -> void
+NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateChangeToken<T>(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateMutable<T>() -> NCode.LiveCollections.IMutableCollectionDataSource<T>!
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateMutable<T>(System.Collections.Generic.IEnumerable<T>! items) -> NCode.LiveCollections.IMutableCollectionDataSource<T>!

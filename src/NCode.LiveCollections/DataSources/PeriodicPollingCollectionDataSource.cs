@@ -69,7 +69,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
-    : IDisposableCollectionDataSource<TItem>
+    : IRefreshableCollectionDataSource<TItem>
 {
     private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
@@ -83,6 +83,15 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private CancellationTokenSource PeriodicCancellationSource { get; } = new();
     private PeriodicTimer PeriodicTimer { get; }
     private Task PeriodicTimerTask { get; }
+
+    // The gate is never disposed: nothing reads its AvailableWaitHandle, so it holds no handle, and a refresh that
+    // ends after Dispose (which never waits, ADR-1022) still releases it instead of throwing ObjectDisposedException.
+    /// <summary>
+    /// Gets the gate that lets one refresh run at a time. A refresh, whether the timer's or a call to
+    /// <see cref="RefreshAsync"/>, holds it from before the refresh delegate starts until the change token has
+    /// signalled, so refreshes never overlap.
+    /// </summary>
+    private SemaphoreSlim RefreshGate { get; } = new(1, 1);
 
     /// <summary>
     /// Gets the polling loop, which completes once polling ends. It exists for tests, which await it to prove
@@ -278,6 +287,60 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// <para>
+    /// A call made while a refresh is running, the timer's or another call's, waits for it and then runs a refresh of
+    /// its own, so it sees a write made before the call. Refreshes never overlap, and a tick that falls during the
+    /// call is kept.
+    /// </para>
+    /// <para>
+    /// The refresh delegate gets a token that <paramref name="cancellationToken"/> or disposal of the data source
+    /// cancels. <paramref name="cancellationToken"/> also cancels the wait for a refresh that is already running.
+    /// </para>
+    /// <para>
+    /// A <c>Changed</c> result stores the new collection and signals the change token before the call returns;
+    /// an <c>Unchanged</c> result signals nothing.
+    /// </para>
+    /// <para>
+    /// An exception that the refresh delegate throws goes to the caller, never to the exception handler, and
+    /// polling goes on. An exception thrown by a consumer's change callback is dropped and never reaches the caller.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">
+    /// The call was waiting for a refresh that was running when the data source was disposed.
+    /// </exception>
+    public async ValueTask RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        ThrowIfDisposed();
+        var pollingToken = PeriodicCancellationSource.Token;
+        using var refreshSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, pollingToken);
+        await RefreshOneAtATimeAsync(refreshSource.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Waits for the refresh gate, runs one refresh while holding it and then releases it.
+    /// </summary>
+    /// <param name="cancellationToken">
+    /// Cancels the wait for the gate, and is the token the refresh delegate gets.
+    /// </param>
+    /// <returns>
+    /// A <see cref="ValueTask"/> that completes once the refresh has finished and the gate is released.
+    /// </returns>
+    private async ValueTask RefreshOneAtATimeAsync(CancellationToken cancellationToken)
+    {
+        await RefreshGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // the semaphore's previous count is not needed
+            _ = RefreshGate.Release();
+        }
+    }
+
     private async ValueTask PeriodicTimerAsync()
     {
         var cancellationToken = PeriodicCancellationSource.Token;
@@ -287,7 +350,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
             {
                 try
                 {
-                    await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
+                    await RefreshOneAtATimeAsync(cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                     when (cancellationToken.IsCancellationRequested)
