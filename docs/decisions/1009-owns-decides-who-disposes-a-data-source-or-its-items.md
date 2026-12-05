@@ -42,7 +42,8 @@ provider or resolved from a DI container, which disposes what it resolved.
 
 - `owns` means the data sources on a provider or composite and the items on a static or observable source.
 - After disposal, `Collection` throws `ObjectDisposedException`, except on the static source
-  (`Dispose_CollectionStillAccessible_AfterDispose`).
+  (`Dispose_CollectionStillAccessible_AfterDispose`). [ADR-1018](1018-an-owning-static-or-observable-source-disposes-each-item-that-implements-idisposable-at-run-time.md)
+  reverses this exception and replaces that test with `Dispose_CollectionThrowsObjectDisposedException_AfterDispose`.
 
 ## References
 

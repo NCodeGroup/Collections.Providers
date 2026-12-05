@@ -17,8 +17,8 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   collection or the new one, never a half-built one, and every consumer holding the old token is signaled.
 - **R3.** Disposing a data source or a provider stops its change notifications and releases what it holds: its
   change-token registrations and cancellation sources, and for polling its timer. A second dispose does nothing. After
-  disposal `Collection` and `GetChangeToken()` throw `ObjectDisposedException`, except on `StaticCollectionDataSource`,
-  whose copied collection stays readable and whose token never signals. A data source or provider disposes the sources
+  disposal `Collection` throws `ObjectDisposedException` on every source, `StaticCollectionDataSource` included, and
+  `GetChangeToken()` throws on every source except `StaticCollectionDataSource`, whose token never signals. A data source or provider disposes the sources
   or items it was given only when it owns them (`owns`): by default a static or observable source owns its items, a
   provider over one source owns it, and a composite source or a provider over several sources owns none.
 - **R4.** Polling stops with its owner and never overlaps itself: the next refresh starts one interval after the last

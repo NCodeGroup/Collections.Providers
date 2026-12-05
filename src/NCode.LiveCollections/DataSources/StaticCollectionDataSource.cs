@@ -51,6 +51,10 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
 {
     private bool IsDisposed { get; set; }
     private bool Owns { get; }
+    /// <summary>
+    /// The snapshot of the items taken at construction, which <see cref="Collection"/> exposes until the
+    /// data source is disposed.
+    /// </summary>
     private List<T> Items { get; }
 
     /// <inheritdoc />
@@ -79,8 +83,8 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
     /// <param name="owns">
     /// When <c>true</c>, the data source takes ownership of the collection items (not the
     /// collection itself) and will dispose each item that implements <see cref="IDisposable"/>
-    /// at run time, whatever <typeparamref name="T"/> is declared as, when the data source is disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// at run time, whatever <typeparamref name="T"/> is declared as, when the data source is disposed.
+    /// When <c>false</c>, the caller retains ownership. Defaults to <c>true</c>.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> is <c>null</c>.</exception>
     public StaticCollectionDataSource(IEnumerable<T> collection, bool owns = true)

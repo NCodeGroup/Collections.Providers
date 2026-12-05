@@ -25,7 +25,7 @@ A provider made from several sources defaults `owns` to `false`, because such so
 
 ## Sources that own their items
 
-A static or observable source also has an `owns` flag, which defaults to `true` and covers its items: disposing the source disposes each item when the item type `T` is a reference type that implements `IDisposable`. An item typed as `object`, as an interface without `IDisposable` or as a struct is left alone. In the sample the provider owns the static source and the source owns its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item. Pass `owns: false` when the caller still uses the items.
+A static or observable source also has an `owns` flag, which defaults to `true` and covers its items: disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped. In the sample the provider owns the static source and the source owns its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item. Pass `owns: false` when the caller still uses the items.
 
 ```cs snippet=OwnedItems
 ```
@@ -46,7 +46,7 @@ A static or observable source also has an `owns` flag, which defaults to `true` 
 
 - **Reading after disposal.**
   - *You write* `dataSource.Collection` after the source, or the provider that owns it, is disposed.
-  - *What happens:* it throws `ObjectDisposedException`, except on the static source, which keeps serving its copy.
+  - *What happens:* it throws `ObjectDisposedException`, on the static source too.
   - *Write instead:* read only while the owner is alive, and dispose in the owner's own shutdown.
 
 </Pitfalls>

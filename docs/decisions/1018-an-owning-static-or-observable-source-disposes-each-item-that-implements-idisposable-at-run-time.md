@@ -26,6 +26,11 @@ while every other source throws `ObjectDisposedException` from `Collection` once
 - The XML docs on both sources and on `ICollectionDataSourceFactory.CreateStatic` and `CreateObservable` say this, and
   so does the site's page on ownership.
 
+- The change ships as a patch release, because it brings the code to what the classes' XML docs always promised, "any
+  items that implement `IDisposable`", as [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md)
+  did for null arguments; its changelog entry still marks it as a breaking change for a caller that relied on the old
+  behavior.
+
 ## Options considered
 
 - Keeping the declared-type check and fixing the docs. Rejected: a caller who passes `object` items that implement
