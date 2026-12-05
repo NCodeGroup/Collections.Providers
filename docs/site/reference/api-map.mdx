@@ -28,7 +28,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 
 ## Providers
 
-- `ICollectionProvider<TItem, TCollection>`: exposes the current collection and its change token, and is disposed synchronously or asynchronously. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
+- `ICollectionProvider<TItem, TCollection>`: exposes the current collection and its change token, is itself a disposable data source that can feed another provider, and is disposed synchronously or asynchronously. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/) and [combine data sources](/guides/combine-data-sources/#a-provider-as-a-source).
   - `Collection`: the current collection, rebuilt when a source changes.
 - `BaseCollectionProvider<TItem, TCollection>`: the base class for providers that build their collection from data sources. See [react to changes](/guides/react-to-changes/).
   - `BaseCollectionProvider`: the constructors, which take one or more data sources and optional extra change token producers.
@@ -42,14 +42,12 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `CollectionProvider<TItem, TCollection>`: a provider that builds its collection with a function.
   - `CollectionProvider`: the constructors, which take a collection factory and one or more data sources.
   - `CreateCollection`: calls the collection factory.
-- `CollectionProviderExtensions`: extensions on providers.
-  - `AsDataSource`: presents a provider of plain enumerables as a data source, so it can feed another provider.
 
 ## Data sources
 
 - `ICollectionDataSource<T>`: supplies a collection and signals when it changes. See [implement a data source](/guides/implement-a-data-source/).
   - `Collection`: the current items.
-- `IDisposableCollectionDataSource<T>`: a data source that is disposed synchronously or asynchronously, which every built-in source is and every factory method returns. See [own and dispose](/guides/own-and-dispose/).
+- `IDisposableCollectionDataSource<T>`: a data source that is disposed synchronously or asynchronously, which every built-in source and every provider is, and every factory method returns. See [own and dispose](/guides/own-and-dispose/).
 - `StaticCollectionDataSource<T>`: a data source over a fixed collection.
   - `Collection`: the items it was given.
   - `Dispose`: disposes the items when the source owns them.

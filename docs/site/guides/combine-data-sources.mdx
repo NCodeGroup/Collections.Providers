@@ -29,12 +29,12 @@ The static sources never signal. The observable source signals on every `Collect
 
 ## A provider as a source
 
-A provider is itself a data source, and `AsDataSource()` wraps an `ICollectionProvider<TItem, IEnumerable<TItem>>` as one. A change to the inner source rebuilds the inner provider, which signals the outer one.
+Every provider is itself a data source, `IDisposableCollectionDataSource<TItem>` through its own interface, whatever its collection type, so it passes straight to another provider. The sample's inner provider builds an `ImmutableArray<string>`. A change to the inner source rebuilds the inner provider, which signals the outer one.
 
 ```cs snippet=ProviderAsDataSource
 ```
 
-The adapter disposes nothing, so the inner provider stays yours to dispose. The sample passes `owns: false` to the outer provider for the same reason.
+The outer provider owns the inner one, as a provider made from one source owns it by default, so disposing the outer provider disposes the inner provider and its source. To keep the inner provider yours, pass `owns: false` to the outer provider, or, when the outer provider owns its other sources, wrap the inner provider in `CreateComposite([inner], owns: false)` and give the outer provider the composite.
 
 ## Pitfalls
 

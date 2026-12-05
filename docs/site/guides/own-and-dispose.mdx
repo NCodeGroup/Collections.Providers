@@ -57,10 +57,10 @@ Both calls dispose the same things. They differ where disposal has to wait:
   - *What happens:* `Dispose()` throws `InvalidOperationException` after it disposes everything else.
   - *Write instead:* `await provider.DisposeAsync()`, or make the source implement `IDisposableCollectionDataSource<T>`.
 
-- **Expecting `AsDataSource()` to dispose the wrapped provider.**
-  - *You write* `outer = Create(items => items.ToList(), inner.AsDataSource())` and dispose only `outer`.
-  - *What happens:* the adapter disposes nothing, so `inner` and its own source stay open.
-  - *Write instead:* dispose `inner` yourself, and pass `owns: false` to the outer provider.
+- **Expecting an owning provider to leave an inner provider open.**
+  - *You write* `outer = Create(items => items.ToList(), inner)`, then keep using `inner` after disposing `outer`.
+  - *What happens:* a provider made from one source owns it by default, and an inner provider is a source like any other, so disposing `outer` disposes `inner` and the sources `inner` owns.
+  - *Write instead:* pass `owns: false` to the outer provider, or give it `CreateComposite([inner], owns: false)`, and dispose `inner` yourself.
 
 - **A static source disposing items the caller still uses.**
   - *You write* `CreateStatic(connections)` with the default `owns`, then keep using the connections after the source is disposed.
