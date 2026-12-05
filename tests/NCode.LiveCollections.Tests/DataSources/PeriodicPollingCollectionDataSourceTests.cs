@@ -1222,6 +1222,206 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.False(callbackToken.IsCancellationRequested);
     }
 
+    [Fact]
+    public async Task RefreshAsync_WhenATimerRefreshIsRunning_WaitsForItThenRefreshes()
+    {
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    started.TrySetResult();
+                    await release.Task.WaitAsync(cancellationToken);
+                }
+
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        time.Advance(RefreshInterval);
+        await started.Task.WaitAsync(Deadline);
+
+        var refresh = dataSource.RefreshAsync().AsTask();
+
+        Assert.False(refresh.IsCompleted);
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+
+        release.SetResult();
+        await refresh.WaitAsync(Deadline);
+
+        Assert.Equal(2, Volatile.Read(ref refreshCount));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenATickFallsDuringIt_KeepsTheTick()
+    {
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timerRefreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    started.TrySetResult();
+                    await release.Task.WaitAsync(cancellationToken);
+                }
+                else
+                {
+                    timerRefreshed.TrySetResult();
+                }
+
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        var refresh = dataSource.RefreshAsync().AsTask();
+        await started.Task.WaitAsync(Deadline);
+
+        time.Advance(RefreshInterval);
+
+        release.SetResult();
+        await refresh.WaitAsync(Deadline);
+        await timerRefreshed.Task.WaitAsync(Deadline);
+
+        Assert.Equal(2, Volatile.Read(ref refreshCount));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenCalledFromManyThreads_RunsOneCallbackAtATime()
+    {
+        const int threads = 8;
+        const int callsPerThread = 50;
+        var time = CreateTimeProvider();
+        using var start = new ManualResetEventSlim();
+        var active = 0;
+        var overlaps = 0;
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, _) =>
+            {
+                if (Interlocked.Increment(ref active) > 1)
+                {
+                    Interlocked.Increment(ref overlaps);
+                }
+
+                Interlocked.Increment(ref refreshCount);
+                await Task.Yield();
+                Interlocked.Decrement(ref active);
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        var tasks = Enumerable
+            .Range(0, threads)
+            .Select(_ => Task.Run(async () =>
+            {
+                start.Wait();
+                for (var i = 0; i < callsPerThread; i++)
+                {
+                    await dataSource.RefreshAsync();
+                }
+            }))
+            .ToArray();
+
+        start.Set();
+        await Task.WhenAll(tasks).WaitAsync(Deadline);
+
+        Assert.Equal(0, Volatile.Read(ref overlaps));
+        Assert.Equal(threads * callsPerThread, Volatile.Read(ref refreshCount));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheCallerTokenIsCancelledWhileWaiting_ThrowsWithoutRefreshing()
+    {
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshCount = 0;
+        using var cts = new CancellationTokenSource();
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                started.TrySetResult();
+                await release.Task.WaitAsync(cancellationToken);
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        time.Advance(RefreshInterval);
+        await started.Task.WaitAsync(Deadline);
+
+        var refresh = dataSource.RefreshAsync(cts.Token).AsTask();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => refresh.WaitAsync(Deadline));
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheCallerTokenIsCancelledDuringTheRefresh_CancelsTheCallbackToken()
+    {
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackToken = CancellationToken.None;
+        using var cts = new CancellationTokenSource();
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                callbackToken = cancellationToken;
+                started.TrySetResult();
+                await new TaskCompletionSource().Task.WaitAsync(cancellationToken);
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        var refresh = dataSource.RefreshAsync(cts.Token).AsTask();
+        await started.Task.WaitAsync(Deadline);
+
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => refresh.WaitAsync(Deadline));
+        Assert.True(callbackToken.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenDisposedDuringTheRefresh_CancelsTheCallbackToken()
+    {
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackToken = CancellationToken.None;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                callbackToken = cancellationToken;
+                started.TrySetResult();
+                await new TaskCompletionSource().Task.WaitAsync(cancellationToken);
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        var refresh = dataSource.RefreshAsync().AsTask();
+        await started.Task.WaitAsync(Deadline);
+
+        dataSource.Dispose();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => refresh.WaitAsync(Deadline));
+        Assert.True(callbackToken.IsCancellationRequested);
+    }
+
     #endregion
 
     #region Interface Implementation Tests
