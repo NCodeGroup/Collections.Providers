@@ -72,7 +72,6 @@ using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 - **`ICollectionDataSource<T>`** - Interface for data sources that provide a collection of items with change token support
 - **`ICollectionProvider<TItem, TCollection>`** - Interface for providers that aggregate multiple data sources into a unified collection
 - **`ISupportChangeToken`** - Interface for objects that support change notification via `IChangeToken`
-- **`INullChangeToken`** - Marker interface for change tokens that never signal changes
 
 ### Data Source Implementations (`NCode.LiveCollections`)
 

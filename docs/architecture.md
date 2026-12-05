@@ -21,7 +21,7 @@ flowchart LR
 
 | Component | Role |
 | --- | --- |
-| `NCode.LiveCollections.Abstractions` | The contracts: `ICollectionDataSource<T>`, `ICollectionProvider<TItem, TCollection>`, `ISupportChangeToken`, `INullChangeToken`, the two factory interfaces and the periodic polling delegates and results. |
+| `NCode.LiveCollections.Abstractions` | The contracts: `ICollectionDataSource<T>`, `ICollectionProvider<TItem, TCollection>`, `ISupportChangeToken`, the two factory interfaces and the periodic polling delegates and results. |
 | `NCode.LiveCollections` | The default implementations of those contracts and their dependency injection registration. |
 | `StaticCollectionDataSource<T>` | A data source over a collection that never changes; its change token never signals. |
 | `ObservableCollectionDataSource<T>` | A data source over an `ObservableCollection<T>`, whose change token signals when items are added, removed, replaced or moved, or the collection is cleared. |
@@ -29,7 +29,7 @@ flowchart LR
 | `PeriodicPollingCollectionDataSource<TItem, TState>` | Refreshes its collection on an interval from a delegate, such as a call to an API, a database or a file, and signals a change only when the refresh reports one; a delegate handles refresh errors; its timer ticks on a `TimeProvider`, the system clock by default. |
 | `CollectionProvider<TItem, TCollection>` | Builds its collection from its data sources with a factory delegate, lazily, and rebuilds it when their change tokens signal. |
 | `DefaultCollectionDataSourceFactory` and `DefaultCollectionProviderFactory` | Create the data sources and providers above, behind `ICollectionDataSourceFactory` and `ICollectionProviderFactory`. |
-| `AddLiveCollections()` | Registers both factories, `NullChangeToken.Singleton` as `INullChangeToken`, and `TimeProvider.System` unless a `TimeProvider` is registered, as singletons in an `IServiceCollection`. |
+| `AddLiveCollections()` | Registers both factories and `TimeProvider.System`, unless a `TimeProvider` is registered, as singletons in an `IServiceCollection`. |
 
 ## Design Rules
 
