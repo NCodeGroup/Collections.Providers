@@ -30,6 +30,7 @@ flowchart LR
 | `CollectionProvider<TItem, TCollection>` | Builds its collection from its data sources with a factory delegate, lazily, and rebuilds it when their change tokens signal. |
 | `DefaultCollectionDataSourceFactory` and `DefaultCollectionProviderFactory` | Create the data sources and providers above, behind `ICollectionDataSourceFactory` and `ICollectionProviderFactory`. |
 | `AddLiveCollections()` | Registers both factories and `TimeProvider.System`, unless a `TimeProvider` is registered, as singletons in an `IServiceCollection`. |
+| `AddCollectionProvider()` and `AddKeyedCollectionProvider()` | Register a collection provider that a factory delegate builds as a singleton, optionally under a key, adding the factories when they are missing; the container disposes it. |
 
 ## Design Rules
 
