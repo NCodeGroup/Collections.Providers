@@ -140,6 +140,26 @@ public class CollectionDataSourceTransformExtensionsTests
         Assert.Equal([1, 2], derived.Collection);
         Assert.Same(snapshot, derived.Collection);
         Assert.False(token.HasChanged);
+    }
+
+    [Fact]
+    public void Transform_WhenARebuildThrewAndTheNextSucceeds_RebuildsAndSignals()
+    {
+        const int poison = 99;
+        var calls = 0;
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var derived = source.Transform(items =>
+        {
+            calls++;
+            var list = items.ToList();
+            if (list.Contains(poison)) throw new InvalidOperationException("The transform failed.");
+            return list;
+        });
+        _ = derived.Collection;
+        var token = derived.GetChangeToken();
+        source.Add(poison);
+        Assert.Equal(2, calls);
+        Assert.False(token.HasChanged);
 
         source.Remove(poison);
 
@@ -154,10 +174,18 @@ public class CollectionDataSourceTransformExtensionsTests
         ICollectionDataSource<int> source = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.Transform(items => items));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.Transform(items => items, owns: true));
 
         Assert.Equal("source", exception.ParamName);
-        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void Transform_WithOwnsWhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Transform(items => items, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
     }
 
     [Fact]
@@ -167,10 +195,19 @@ public class CollectionDataSourceTransformExtensionsTests
         Func<IEnumerable<int>, IEnumerable<int>> transform = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.Transform(transform));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.Transform(transform, owns: true));
 
         Assert.Equal("transform", exception.ParamName);
-        Assert.Equal("transform", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void Transform_WithOwnsWhenTransformIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        Func<IEnumerable<int>, IEnumerable<int>> transform = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Transform(transform, owns: true));
+
+        Assert.Equal("transform", exception.ParamName);
     }
 
     #endregion
@@ -197,10 +234,18 @@ public class CollectionDataSourceTransformExtensionsTests
         ICollectionDataSource<int> source = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.SelectItems(item => item));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.SelectItems(item => item, owns: true));
 
         Assert.Equal("source", exception.ParamName);
-        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void SelectItems_WithOwnsWhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.SelectItems(item => item, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
     }
 
     [Fact]
@@ -210,10 +255,19 @@ public class CollectionDataSourceTransformExtensionsTests
         Func<int, int> selector = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.SelectItems(selector));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.SelectItems(selector, owns: true));
 
         Assert.Equal("selector", exception.ParamName);
-        Assert.Equal("selector", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void SelectItems_WithOwnsWhenSelectorIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        Func<int, int> selector = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.SelectItems(selector, owns: true));
+
+        Assert.Equal("selector", exception.ParamName);
     }
 
     #endregion
@@ -240,10 +294,18 @@ public class CollectionDataSourceTransformExtensionsTests
         ICollectionDataSource<int> source = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.WhereItems(item => true));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.WhereItems(item => true, owns: true));
 
         Assert.Equal("source", exception.ParamName);
-        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void WhereItems_WithOwnsWhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.WhereItems(item => true, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
     }
 
     [Fact]
@@ -252,10 +314,18 @@ public class CollectionDataSourceTransformExtensionsTests
         using var source = new MutableCollectionDataSource<int>([1, 2]);
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.WhereItems(null!));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.WhereItems(null!, owns: true));
 
         Assert.Equal("predicate", exception.ParamName);
-        Assert.Equal("predicate", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void WhereItems_WithOwnsWhenPredicateIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.WhereItems(null!, owns: true));
+
+        Assert.Equal("predicate", exception.ParamName);
     }
 
     [Fact]
@@ -317,10 +387,18 @@ public class CollectionDataSourceTransformExtensionsTests
         ICollectionDataSource<int> source = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.ConcatSources([]));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.ConcatSources([], owns: true));
 
         Assert.Equal("source", exception.ParamName);
-        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void ConcatSources_WithOwnsWhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.ConcatSources([], owns: true));
+
+        Assert.Equal("source", exception.ParamName);
     }
 
     [Fact]
@@ -329,10 +407,18 @@ public class CollectionDataSourceTransformExtensionsTests
         using var source = new MutableCollectionDataSource<int>([1, 2]);
 
         var exception = Assert.Throws<ArgumentNullException>(() => source.ConcatSources(null!));
-        var ownsException = Assert.Throws<ArgumentNullException>(() => source.ConcatSources(null!, owns: true));
 
         Assert.Equal("others", exception.ParamName);
-        Assert.Equal("others", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void ConcatSources_WithOwnsWhenOthersIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.ConcatSources(null!, owns: true));
+
+        Assert.Equal("others", exception.ParamName);
     }
 
     #endregion
@@ -477,7 +563,7 @@ public class CollectionDataSourceTransformExtensionsTests
 
         inner.Add(2);
 
-        Assert.True(counting.TokenRequests > requestsBeforeControl);
+        Assert.Equal(requestsBeforeControl + 1, counting.TokenRequests);
 
         var requestsBeforeDispose = counting.TokenRequests;
 
@@ -530,7 +616,7 @@ public class CollectionDataSourceTransformExtensionsTests
 
         inner.Add(2);
 
-        Assert.True(counting.TokenRequests > requestsBeforeControl);
+        Assert.Equal(requestsBeforeControl + 1, counting.TokenRequests);
 
         var requestsBeforeDispose = counting.TokenRequests;
 
@@ -597,6 +683,19 @@ public class CollectionDataSourceTransformExtensionsTests
 
         Assert.Equal(1, first.DisposeCount);
         Assert.Equal(1, second.DisposeCount);
+    }
+
+    [Fact]
+    public async Task ConcatSources_WhenOwnsIsTrueAndDisposedAsynchronously_DisposesEverySource()
+    {
+        var first = new RecordingDataSource();
+        var second = new RecordingDataSource();
+        var derived = first.ConcatSources([second]);
+
+        await derived.DisposeAsync();
+
+        Assert.Equal(1, first.DisposeAsyncCount);
+        Assert.Equal(1, second.DisposeAsyncCount);
     }
 
     [Fact]
