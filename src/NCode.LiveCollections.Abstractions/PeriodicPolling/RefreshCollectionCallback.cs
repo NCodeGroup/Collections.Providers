@@ -71,15 +71,14 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// {
 ///     var users = await client.GetUsersAsync(cancellationToken);
 ///
-///     // Simple change detection based on count (implement your own logic)
-///     if (users.Count != current.Count)
-///     {
-///         return RefreshCollectionResultFactory.Changed(users);
-///     }
-///
-///     return RefreshCollectionResultFactory.Unchanged&lt;User&gt;();
+///     return RefreshCollectionResults.ChangedIfDifferent(current, users);
 /// }
 /// </code>
+/// <para>
+/// <c>RefreshCollectionResults.ChangedIfDifferent</c> is in the <c>NCode.LiveCollections</c> package. It returns
+/// <c>Changed</c> when <c>users</c> differs from <c>current</c> and <c>Unchanged</c> when the two hold the same items
+/// in the same order.
+/// </para>
 /// </example>
 /// </remarks>
 /// <seealso cref="RefreshCollectionResult{TItem}"/>

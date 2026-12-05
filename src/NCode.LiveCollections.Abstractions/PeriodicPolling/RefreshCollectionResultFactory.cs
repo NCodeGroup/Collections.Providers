@@ -32,14 +32,14 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// <example>
 /// <para>Example usage in a refresh delegate:</para>
 /// <code>
-/// async Task&lt;RefreshCollectionResult&lt;MyItem&gt;&gt; RefreshAsync(
-///     IReadOnlyCollection&lt;MyItem&gt; currentCollection,
+/// async ValueTask&lt;RefreshCollectionResult&lt;MyItem&gt;&gt; RefreshAsync(
 ///     MyState state,
+///     IReadOnlyCollection&lt;MyItem&gt; current,
 ///     CancellationToken cancellationToken)
 /// {
 ///     var newData = await state.ApiClient.FetchDataAsync(cancellationToken);
 ///
-///     if (HasChanges(currentCollection, newData))
+///     if (HasChanges(current, newData))
 ///     {
 ///         return RefreshCollectionResultFactory.Changed(newData);
 ///     }
