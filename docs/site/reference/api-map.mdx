@@ -28,14 +28,16 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 
 ## Providers
 
-- `ICollectionProvider<TItem, TCollection>`: exposes the current collection and its change token. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
+- `ICollectionProvider<TItem, TCollection>`: exposes the current collection and its change token, and is disposed synchronously or asynchronously. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
   - `Collection`: the current collection, rebuilt when a source changes.
 - `BaseCollectionProvider<TItem, TCollection>`: the base class for providers that build their collection from data sources. See [react to changes](/guides/react-to-changes/).
   - `BaseCollectionProvider`: the constructors, which take one or more data sources and optional extra change token producers.
   - `Collection`: the current collection.
   - `CreateCollection`: the abstract method that builds the collection from the items.
-  - `DisposeAsync`: disposes the provider and the data sources it owns. See [own and dispose](/guides/own-and-dispose/).
-  - `DisposeAsyncCore`: the virtual method a subclass overrides to release its own resources.
+  - `Dispose`: disposes the provider and the data sources it owns, synchronously. See [own and dispose](/guides/own-and-dispose/).
+  - `DisposeAsync`: disposes the provider and the data sources it owns, asynchronously.
+  - `DisposeAsyncCore`: the virtual method a subclass overrides to release its own resources asynchronously.
+  - `DisposeCore`: the virtual method a subclass overrides to release its own resources synchronously.
   - `GetChangeToken`: returns a token that signals the next change.
 - `CollectionProvider<TItem, TCollection>`: a provider that builds its collection with a function.
   - `CollectionProvider`: the constructors, which take a collection factory and one or more data sources.
@@ -47,28 +49,31 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 
 - `ICollectionDataSource<T>`: supplies a collection and signals when it changes. See [implement a data source](/guides/implement-a-data-source/).
   - `Collection`: the current items.
-- `IDisposableCollectionDataSource<T>`: a data source that is disposed synchronously. See [data sources and ownership](/concepts/data-sources-and-ownership/).
-- `IAsyncDisposableCollectionDataSource<T>`: a data source that is disposed asynchronously.
+- `IDisposableCollectionDataSource<T>`: a data source that is disposed synchronously or asynchronously, which every built-in source is and every factory method returns. See [own and dispose](/guides/own-and-dispose/).
 - `StaticCollectionDataSource<T>`: a data source over a fixed collection.
   - `Collection`: the items it was given.
   - `Dispose`: disposes the items when the source owns them.
+  - `DisposeAsync`: does what `Dispose` does.
   - `GetChangeToken`: returns a token that never changes.
   - `StaticCollectionDataSource`: the constructor.
 - `ObservableCollectionDataSource<T>`: a data source over an observable collection.
   - `Collection`: the current items.
   - `Dispose`: stops listening, and disposes the items when the source owns them.
+  - `DisposeAsync`: does what `Dispose` does.
   - `GetChangeToken`: returns a token that signals the next change.
   - `ObservableCollectionDataSource`: the constructor.
 - `CompositeCollectionDataSource<T>`: a data source that combines several data sources. See [combine data sources](/guides/combine-data-sources/).
   - `Collection`: the combined items.
   - `CombineFunc`: the function that combines the sources' items.
   - `CompositeCollectionDataSource`: the constructors.
-  - `DisposeAsync`: disposes the sources it owns.
+  - `Dispose`: disposes the sources it owns, synchronously.
+  - `DisposeAsync`: disposes the sources it owns, asynchronously.
   - `GetChangeToken`: returns a token that signals when any source changes.
   - `Owns`: whether the composite disposes its sources.
 - `PeriodicPollingCollectionDataSource<TItem, TState>`: a data source that refreshes its items on an interval. See [periodic polling](/concepts/periodic-polling/).
   - `Collection`: the current items.
-  - `DisposeAsync`: stops polling.
+  - `Dispose`: cancels polling without waiting for a running refresh.
+  - `DisposeAsync`: stops polling and waits for the polling loop to end.
   - `GetChangeToken`: returns a token that signals the next change.
   - `PeriodicPollingCollectionDataSource`: the constructor, whose optional `timeProvider` is the clock its timer ticks on.
 

@@ -30,9 +30,32 @@ A static or observable source also has an `owns` flag, which defaults to `true` 
 ```cs snippet=OwnedItems
 ```
 
+## Dispose synchronously or asynchronously
+
+Every provider and every built-in source is both `IDisposable` and `IAsyncDisposable`, and every factory method returns a type that says so, `IDisposableCollectionDataSource<T>` for sources. So a provider in a DI container disposes the same way whichever way the container is disposed, and `using var serviceProvider = services.BuildServiceProvider();` in a console app or a test works.
+
+```cs snippet=DisposeSynchronously
+```
+
+Both calls dispose the same things. They differ where disposal has to wait:
+
+- A polling source's `Dispose()` cancels the token the refresh callback gets and returns, without waiting for a refresh that is still running. `DisposeAsync()` also waits for the polling loop to end. Prefer `DisposeAsync()` when a refresh may be in flight and its end matters.
+- A provider or composite that owns a source disposes it through `Dispose()` when the source implements `IDisposable`, and through `DisposeAsync()` when it disposes asynchronously.
+- A source of your own that implements only `IAsyncDisposable` can't be disposed synchronously. When a provider that owns one is disposed with `Dispose()`, the provider disposes everything else, then throws `InvalidOperationException`, as the Microsoft DI container does. Implement `IDisposableCollectionDataSource<T>` on the source, or dispose the provider with `DisposeAsync()`.
+
 ## Pitfalls
 
 <Pitfalls>
+
+- **Registering a source typed as its concrete or disposable type and expecting providers to find it.**
+  - *You write* `services.AddSingleton(dataSourceFactory.CreateStatic(items))`.
+  - *What happens:* the factory returns `IDisposableCollectionDataSource<T>`, so the container registers that type, and a provider that asks for `ICollectionDataSource<T>` finds nothing.
+  - *Write instead:* `services.AddSingleton<ICollectionDataSource<T>>(dataSource)`.
+
+- **Disposing a provider that owns an async-only source synchronously.**
+  - *You write* `provider.Dispose()` over a custom source that implements only `IAsyncDisposable`.
+  - *What happens:* `Dispose()` throws `InvalidOperationException` after it disposes everything else.
+  - *Write instead:* `await provider.DisposeAsync()`, or make the source implement `IDisposableCollectionDataSource<T>`.
 
 - **Expecting `AsDataSource()` to dispose the wrapped provider.**
   - *You write* `outer = Create(items => items.ToList(), inner.AsDataSource())` and dispose only `outer`.

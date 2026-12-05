@@ -316,7 +316,7 @@ public class CollectionProviderTests
     [Fact]
     public async Task DisposeAsync_DisposesOwnedDataSource()
     {
-        var mockDataSource = new Mock<IAsyncDisposableCollectionDataSource<int>>();
+        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
         mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
         mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
         mockDataSource.Setup(ds => ds.DisposeAsync()).Returns(ValueTask.CompletedTask);
@@ -334,7 +334,7 @@ public class CollectionProviderTests
     [Fact]
     public async Task DisposeAsync_DoesNotDisposeUnownedDataSource()
     {
-        var mockDataSource = new Mock<IAsyncDisposableCollectionDataSource<int>>();
+        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
         mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
         mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
 

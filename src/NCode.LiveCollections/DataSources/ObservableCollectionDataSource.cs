@@ -162,6 +162,13 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         disposables.DisposeAll();
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// Disposes what <see cref="Dispose"/> disposes. Nothing here is asynchronous, so the returned task is
+    /// already complete.
+    /// </remarks>
+    public ValueTask DisposeAsync() => SynchronousDisposal.Run(Dispose);
+
     private void HandleChange(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (IsDisposed) return;

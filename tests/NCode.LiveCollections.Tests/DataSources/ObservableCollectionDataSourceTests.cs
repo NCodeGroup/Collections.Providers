@@ -527,6 +527,83 @@ public class ObservableCollectionDataSourceTests
 
     #endregion
 
+    #region DisposeAsync Tests
+
+    [Fact]
+    public async Task DisposeAsync_DisposesOwnedItems()
+    {
+        var disposableItems = new[] { new DisposableItem(), new DisposableItem() };
+        var observableCollection = new ObservableCollection<DisposableItem>(disposableItems);
+
+        var dataSource = new ObservableCollectionDataSource<DisposableItem>(observableCollection, owns: true);
+        await dataSource.DisposeAsync();
+
+        Assert.All(disposableItems, item => Assert.True(item.IsDisposed));
+    }
+
+    [Fact]
+    public async Task DisposeAsync_DoesNotDisposeUnownedItems()
+    {
+        var disposableItems = new[] { new DisposableItem(), new DisposableItem() };
+        var observableCollection = new ObservableCollection<DisposableItem>(disposableItems);
+
+        var dataSource = new ObservableCollectionDataSource<DisposableItem>(observableCollection, owns: false);
+        await dataSource.DisposeAsync();
+
+        Assert.All(disposableItems, item => Assert.False(item.IsDisposed));
+    }
+
+    [Fact]
+    public async Task DisposeAsync_UnsubscribesAndThrowsObjectDisposedException()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+
+        var token = dataSource.GetChangeToken();
+        await dataSource.DisposeAsync();
+
+        observableCollection.Add(4);
+
+        Assert.False(token.HasChanged);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_IsIdempotent()
+    {
+        var disposeCount = 0;
+        var disposableItem = new DisposableItem { OnDispose = () => disposeCount++ };
+        var observableCollection = new ObservableCollection<DisposableItem>([disposableItem]);
+
+        var dataSource = new ObservableCollectionDataSource<DisposableItem>(observableCollection, owns: true);
+
+        await dataSource.DisposeAsync();
+        await dataSource.DisposeAsync();
+        dataSource.Dispose();
+
+        Assert.Equal(1, disposeCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenAnOwnedItemThrows_ReturnsAFaultedTaskInsteadOfThrowing()
+    {
+        var observableCollection = new ObservableCollection<DisposableItem>
+        {
+            new() { OnDispose = () => throw new InvalidOperationException("boom") },
+        };
+        var dataSource = new ObservableCollectionDataSource<DisposableItem>(observableCollection, owns: true);
+        ValueTask task = default;
+
+        var synchronousException = Record.Exception(() => task = dataSource.DisposeAsync());
+        var exception = await Record.ExceptionAsync(async () => await task);
+
+        Assert.Null(synchronousException);
+        Assert.IsType<InvalidOperationException>(exception);
+        Assert.Equal("boom", exception.Message);
+    }
+
+    #endregion
+
     #region Interface Implementation Tests
 
     [Fact]

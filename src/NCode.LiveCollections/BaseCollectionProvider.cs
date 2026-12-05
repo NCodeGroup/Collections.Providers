@@ -40,7 +40,7 @@ namespace NCode.LiveCollections;
 ///   <item><description>Thread-safe lazy initialization of the collection</description></item>
 ///   <item><description>Change token management and propagation from data sources</description></item>
 ///   <item><description>Automatic collection refresh when underlying data sources change</description></item>
-///   <item><description>Proper disposal of owned resources</description></item>
+///   <item><description>Proper disposal of owned resources, synchronously or asynchronously</description></item>
 /// </list>
 /// <para>
 /// Derived classes must implement <see cref="CreateCollection"/> to specify how the
@@ -282,6 +282,48 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     public IChangeToken GetChangeToken() => Cache.GetChangeToken();
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Disposes what <see cref="DisposeAsync"/> disposes, through <see cref="IDisposable"/>. See
+    /// <see cref="DisposeCore"/> for an owned data source that implements only <see cref="IAsyncDisposable"/>.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// An owned data source implements only <see cref="IAsyncDisposable"/>. Everything else has been disposed.
+    /// </exception>
+    public void Dispose()
+    {
+        DisposeCore();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Performs application-defined tasks associated with freeing, releasing, or resetting managed resources.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Override this method in derived classes to add custom disposal logic, together with
+    /// <see cref="DisposeAsyncCore"/>: <see cref="Dispose"/> calls only this method, and <see cref="DisposeAsync"/>
+    /// calls only <see cref="DisposeAsyncCore"/>, so a derived class that overrides one and not the other has its
+    /// own resources released by one kind of disposal only. Always call <c>base.DisposeCore()</c> to ensure proper
+    /// cleanup of base class resources.
+    /// </para>
+    /// <para>
+    /// This method disposes of the owned data sources, the change token registrations and the change token's
+    /// cancellation token source. An owned data source that implements only <see cref="IAsyncDisposable"/> is
+    /// not disposed: once everything else is disposed, this method throws an <see cref="InvalidOperationException"/>
+    /// for it, and <see cref="DisposeAsync"/> disposes it instead. The method is idempotent and can be called
+    /// multiple times safely.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// An owned data source implements only <see cref="IAsyncDisposable"/>. Everything else has been disposed.
+    /// </exception>
+    protected virtual void DisposeCore()
+    {
+        var disposables = Cache.Close(Owned);
+        disposables?.DisposeAll();
+    }
+
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         await DisposeAsyncCore();
@@ -294,13 +336,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <returns>A <see cref="ValueTask"/> that represents the asynchronous dispose operation.</returns>
     /// <remarks>
     /// <para>
-    /// Override this method in derived classes to add custom disposal logic. Always call
+    /// Override this method in derived classes to add custom disposal logic, together with
+    /// <see cref="DisposeCore"/>, which <see cref="Dispose"/> calls instead of this method. Always call
     /// <c>await base.DisposeAsyncCore()</c> to ensure proper cleanup of base class resources.
     /// </para>
     /// <para>
-    /// This method disposes of owned data sources, change token registrations, and the
-    /// internal cancellation token source. The method is idempotent and can be called
-    /// multiple times safely.
+    /// This method disposes of owned data sources through <see cref="IAsyncDisposable"/> when they implement it,
+    /// change token registrations, and the internal cancellation token source. The method is idempotent and can be
+    /// called multiple times safely.
     /// </para>
     /// </remarks>
     protected virtual async ValueTask DisposeAsyncCore()

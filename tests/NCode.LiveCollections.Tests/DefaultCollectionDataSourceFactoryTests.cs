@@ -92,7 +92,7 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public async Task CreateComposite_ReturnsIAsyncDisposableCollectionDataSource()
+    public void CreateComposite_WhenDisposedSynchronously_CollectionThrowsObjectDisposedException()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var mockDataSource = new Mock<ICollectionDataSource<string>>(MockBehavior.Strict);
@@ -100,9 +100,10 @@ public class DefaultCollectionDataSourceFactoryTests
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
         ICollectionDataSource<string>[] dataSources = [mockDataSource.Object];
 
-        await using var result = factory.CreateComposite(dataSources);
+        var result = factory.CreateComposite(dataSources);
+        result.Dispose();
 
-        Assert.IsAssignableFrom<IAsyncDisposableCollectionDataSource<string>>(result);
+        Assert.Throws<ObjectDisposedException>(() => result.Collection);
     }
 
     [Fact]
@@ -177,14 +178,14 @@ public class DefaultCollectionDataSourceFactoryTests
         var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource.Setup(x => x.Dispose());
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         ICollectionDataSource<string>[] dataSources = [mockDataSource.Object];
 
         var result = factory.CreateComposite(dataSources, owns: true);
 
         await result.DisposeAsync();
 
-        mockDataSource.Verify(x => x.Dispose(), Times.Once);
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]
@@ -323,7 +324,7 @@ public class DefaultCollectionDataSourceFactoryTests
         IDisposable[] items = [disposableItem.Object];
 
         var result = factory.CreateStatic(items);
-        (result as IDisposable)?.Dispose();
+        result.Dispose();
 
         disposableItem.Verify(x => x.Dispose(), Times.Once);
     }
@@ -336,7 +337,7 @@ public class DefaultCollectionDataSourceFactoryTests
         IDisposable[] items = [disposableItem.Object];
 
         var result = factory.CreateStatic(items, owns: false);
-        (result as IDisposable)?.Dispose();
+        result.Dispose();
 
         disposableItem.Verify(x => x.Dispose(), Times.Never);
     }
@@ -350,7 +351,7 @@ public class DefaultCollectionDataSourceFactoryTests
         IDisposable[] items = [disposableItem.Object];
 
         var result = factory.CreateStatic(items, owns: true);
-        (result as IDisposable)?.Dispose();
+        result.Dispose();
 
         disposableItem.Verify(x => x.Dispose(), Times.Once);
     }
@@ -392,14 +393,15 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public void CreateObservable_ReturnsIDisposableCollectionDataSource()
+    public void CreateObservable_WhenDisposedSynchronously_CollectionThrowsObjectDisposedException()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var observableCollection = new ObservableCollection<string>(["item1", "item2"]);
 
-        using var result = factory.CreateObservable(observableCollection);
+        var result = factory.CreateObservable(observableCollection);
+        result.Dispose();
 
-        Assert.IsAssignableFrom<IDisposableCollectionDataSource<string>>(result);
+        Assert.Throws<ObjectDisposedException>(() => result.Collection);
     }
 
     [Fact]
@@ -524,20 +526,21 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public async Task CreatePeriodicPolling_ReturnsIAsyncDisposableCollectionDataSource()
+    public void CreatePeriodicPolling_WhenDisposedSynchronously_CollectionThrowsObjectDisposedException()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["item1"];
 
         var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
-        await using var result = factory.CreatePeriodicPolling<string, object?>(
+        var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
             refreshInterval: TimeSpan.FromHours(1),
             refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
+        result.Dispose();
 
-        Assert.IsAssignableFrom<IAsyncDisposableCollectionDataSource<string>>(result);
+        Assert.Throws<ObjectDisposedException>(() => result.Collection);
     }
 
     [Fact]

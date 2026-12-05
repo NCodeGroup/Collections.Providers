@@ -81,6 +81,36 @@ public sealed class OwnershipSamples
         Assert.True(connection.IsDisposed);
     }
 
+    [Fact]
+    public void DisposeSynchronously_WhenTheContainerIsDisposed_DisposesTheProviderAndItsSource()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        services.AddSingleton<ICollectionProvider<string, IReadOnlyList<string>>>(serviceProvider =>
+        {
+            var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+            var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+            return providerFactory.Create<string, IReadOnlyList<string>>(
+                items => items.ToList(),
+                dataSourceFactory.CreateStatic(["alpha"])
+            );
+        });
+
+        // begin-snippet: DisposeSynchronously
+        var serviceProvider = services.BuildServiceProvider();
+        var provider = serviceProvider.GetRequiredService<ICollectionProvider<string, IReadOnlyList<string>>>();
+        var items = provider.Collection;
+
+        // A container disposed synchronously, with Dispose() or a using statement, disposes the provider and the
+        // source it owns. No DisposeAsync is needed.
+        serviceProvider.Dispose();
+        // end-snippet
+
+        Assert.Equal(["alpha"], items);
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
+    }
+
     private sealed class Connection : IDisposable
     {
         public bool IsDisposed { get; private set; }

@@ -53,7 +53,7 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
 
 - **Ignoring the cancellation token.**
   - *You write* a refresh that calls the remote service without passing the token on.
-  - *What happens:* `DisposeAsync` cancels the token and awaits the polling task, so disposal waits for the refresh to finish.
+  - *What happens:* `DisposeAsync` cancels the token and awaits the polling task, so disposal waits for the refresh to finish. `Dispose` doesn't wait, but the refresh keeps running until it returns.
   - *Write instead:* pass the token to every call the refresh makes.
 
 - **Waiting in real time in a test.**

@@ -168,8 +168,8 @@ public class ReadmeSamplesTests
         var graceDataSource = factory.CreateStatic<User>([new User(2, "Grace")]);
         await using var serviceProvider = new ServiceCollection()
             .AddLiveCollections()
-            .AddSingleton(adaDataSource)
-            .AddSingleton(graceDataSource)
+            .AddSingleton<ICollectionDataSource<User>>(adaDataSource)
+            .AddSingleton<ICollectionDataSource<User>>(graceDataSource)
             .BuildServiceProvider();
 
         // begin-snippet: CreateCollectionProvider

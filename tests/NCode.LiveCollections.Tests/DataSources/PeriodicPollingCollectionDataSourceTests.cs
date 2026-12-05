@@ -917,6 +917,122 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.True(cancellationReceived);
     }
 
+    [Fact]
+    public async Task Dispose_StopsPeriodicPolling()
+    {
+        var time = CreateTimeProvider();
+        var refreshCount = 0;
+        using var refreshed = new SemaphoreSlim(0);
+
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            (_, _, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                refreshed.Release();
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+            },
+            timeProvider: time);
+
+        time.Advance(RefreshInterval);
+        var signaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(signaled);
+
+        dataSource.Dispose();
+        await dataSource.PollingTask.WaitAsync(Deadline);
+        time.Advance(RefreshInterval);
+
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task Dispose_CancelsRefreshDelegateWithoutWaitingForIt()
+    {
+        var time = CreateTimeProvider();
+        var refreshStarted = new TaskCompletionSource();
+        var cancellationReceived = new TaskCompletionSource();
+        var finishRefresh = new TaskCompletionSource();
+
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            async (_, _, cancellationToken) =>
+            {
+                refreshStarted.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ContinueWith(
+                    _ => cancellationReceived.TrySetResult(),
+                    TaskScheduler.Default
+                );
+                await finishRefresh.Task;
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            },
+            timeProvider: time);
+
+        time.Advance(RefreshInterval);
+        await refreshStarted.Task.WaitAsync(Deadline);
+
+        dataSource.Dispose();
+
+        await cancellationReceived.Task.WaitAsync(Deadline);
+        Assert.False(dataSource.PollingTask.IsCompleted);
+
+        finishRefresh.SetResult();
+        await dataSource.PollingTask.WaitAsync(Deadline);
+    }
+
+    [Fact]
+    public async Task Dispose_WhenACallbackOnTheRefreshTokenThrows_ThrowsAndStillEndsPolling()
+    {
+        var time = CreateTimeProvider();
+        var refreshStarted = new TaskCompletionSource();
+        var finishRefresh = new TaskCompletionSource();
+
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            async (_, _, cancellationToken) =>
+            {
+                cancellationToken.Register(() => throw new InvalidOperationException("boom"));
+                refreshStarted.TrySetResult();
+                await finishRefresh.Task;
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            },
+            timeProvider: time);
+
+        time.Advance(RefreshInterval);
+        await refreshStarted.Task.WaitAsync(Deadline);
+
+        var exception = Record.Exception(dataSource.Dispose);
+
+        Assert.IsType<AggregateException>(exception);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+
+        finishRefresh.SetResult();
+        await dataSource.PollingTask.WaitAsync(Deadline);
+    }
+
+    [Fact]
+    public async Task Dispose_IsIdempotentAcrossDisposeAsync()
+    {
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            TimeSpan.FromHours(1),
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()));
+
+        dataSource.Dispose();
+        dataSource.Dispose();
+        await dataSource.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.GetChangeToken());
+    }
+
     #endregion
 
     #region Interface Implementation Tests
@@ -934,7 +1050,7 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
-    public async Task DataSource_ImplementsIAsyncDisposableCollectionDataSource()
+    public async Task DataSource_ImplementsIDisposableCollectionDataSource()
     {
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
@@ -942,7 +1058,7 @@ public class PeriodicPollingCollectionDataSourceTests
             TimeSpan.FromHours(1),
             (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()));
 
-        Assert.IsAssignableFrom<IAsyncDisposableCollectionDataSource<int>>(dataSource);
+        Assert.IsAssignableFrom<IDisposableCollectionDataSource<int>>(dataSource);
     }
 
     [Fact]

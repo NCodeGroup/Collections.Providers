@@ -55,7 +55,7 @@ public interface ICollectionDataSourceFactory
     /// Defaults to <c>false</c>.
     /// </param>
     /// <returns>
-    /// A new <see cref="IAsyncDisposableCollectionDataSource{T}"/> that aggregates items
+    /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
     /// from all provided data sources and consolidates their change notifications.
     /// </returns>
     /// <remarks>
@@ -65,7 +65,7 @@ public interface ICollectionDataSourceFactory
     /// multiple independent data sources into a single unified source.
     /// </para>
     /// </remarks>
-    IAsyncDisposableCollectionDataSource<T> CreateComposite<T>(
+    IDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources,
         bool owns = false
     );
@@ -85,8 +85,9 @@ public interface ICollectionDataSourceFactory
     /// Defaults to <c>true</c>.
     /// </param>
     /// <returns>
-    /// A new <see cref="ICollectionDataSource{T}"/> that exposes the provided collection.
-    /// The returned data source's change token will never signal changes.
+    /// A new <see cref="IDisposableCollectionDataSource{T}"/> that exposes the provided collection.
+    /// The returned data source's change token will never signal changes. Dispose it: with
+    /// <paramref name="owns"/> <c>true</c>, disposing it disposes the items.
     /// </returns>
     /// <remarks>
     /// <para>
@@ -95,7 +96,7 @@ public interface ICollectionDataSourceFactory
     /// <see cref="INullChangeToken"/> that never signals.
     /// </para>
     /// </remarks>
-    ICollectionDataSource<T> CreateStatic<T>(
+    IDisposableCollectionDataSource<T> CreateStatic<T>(
         IEnumerable<T> collection,
         bool owns = true
     );
@@ -162,8 +163,9 @@ public interface ICollectionDataSourceFactory
     /// returns to implement logging, alerting, or retry logic.
     /// </param>
     /// <returns>
-    /// A new <see cref="IAsyncDisposableCollectionDataSource{TItem}"/> that periodically
-    /// refreshes its collection and signals changes when updates are detected.
+    /// A new <see cref="IDisposableCollectionDataSource{TItem}"/> that periodically
+    /// refreshes its collection and signals changes when updates are detected. Disposing it synchronously
+    /// cancels the polling loop without waiting for it; disposing it asynchronously waits for the loop to end.
     /// </returns>
     /// <remarks>
     /// <para>
@@ -178,7 +180,7 @@ public interface ICollectionDataSourceFactory
     /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
     /// <seealso cref="HandleExceptionCallback"/>
     /// <seealso cref="RefreshCollectionResult{TItem}"/>
-    IAsyncDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+    IDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,

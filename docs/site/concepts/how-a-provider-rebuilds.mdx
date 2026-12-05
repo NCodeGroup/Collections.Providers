@@ -40,4 +40,4 @@ The provider replaces its reference to the collection whole. A reader gets the p
 
 ## Disposal
 
-After `DisposeAsync`, `Collection` and `GetChangeToken()` throw `ObjectDisposedException`. A signal that arrives late does nothing.
+After `Dispose` or `DisposeAsync`, `Collection` and `GetChangeToken()` throw `ObjectDisposedException`. A signal that arrives late does nothing.

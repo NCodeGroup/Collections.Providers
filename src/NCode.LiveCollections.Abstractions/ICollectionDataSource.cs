@@ -37,13 +37,12 @@ namespace NCode.LiveCollections;
 /// </para>
 /// <para>
 /// Implementations can optionally implement <see cref="IDisposable"/> or <see cref="IAsyncDisposable"/>
-/// to dispose of any resources. Consider using <see cref="IDisposableCollectionDataSource{T}"/> or
-/// <see cref="IAsyncDisposableCollectionDataSource{T}"/> for explicit lifecycle management.
+/// to dispose of any resources. Implement <see cref="IDisposableCollectionDataSource{T}"/>, which has both,
+/// so that an owner can dispose the data source synchronously or asynchronously.
 /// </para>
 /// </remarks>
 /// <seealso cref="ISupportChangeToken"/>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
-/// <seealso cref="IAsyncDisposableCollectionDataSource{T}"/>
 [PublicAPI]
 public interface ICollectionDataSource<out T> : ISupportChangeToken
 {
@@ -70,47 +69,26 @@ public interface ICollectionDataSource<out T> : ISupportChangeToken
 }
 
 /// <summary>
-/// Provides a collection of <typeparamref name="T"/> instances with synchronous disposal support.
+/// Provides a collection of <typeparamref name="T"/> instances that must be disposed, either synchronously
+/// or asynchronously.
 /// </summary>
 /// <typeparam name="T">The type of items in the collection.</typeparam>
 /// <remarks>
 /// <para>
-/// This interface extends <see cref="ICollectionDataSource{T}"/> with <see cref="IDisposable"/>
-/// for data sources that require explicit resource cleanup, such as file handles, database
-/// connections, or event subscriptions.
+/// This interface extends <see cref="ICollectionDataSource{T}"/> with <see cref="IDisposable"/> and
+/// <see cref="IAsyncDisposable"/> for data sources that release resources, such as timers, event
+/// subscriptions or the items they own. Every built-in data source implements it, so the owner can
+/// dispose it with whichever call its own disposal offers.
 /// </para>
 /// <para>
-/// Use this interface when the data source manages resources that must be released
-/// synchronously when the data source is no longer needed.
+/// An implementation does the same work in both calls. Where the work can't finish synchronously, such as waiting
+/// for a polling loop to end, <see cref="IDisposable.Dispose"/> starts it and returns without waiting, while
+/// <see cref="IAsyncDisposable.DisposeAsync"/> waits for it.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
-/// <seealso cref="IAsyncDisposableCollectionDataSource{T}"/>
 [PublicAPI]
-public interface IDisposableCollectionDataSource<out T> : ICollectionDataSource<T>, IDisposable
-{
-    // nothing
-}
-
-/// <summary>
-/// Provides a collection of <typeparamref name="T"/> instances with asynchronous disposal support.
-/// </summary>
-/// <typeparam name="T">The type of items in the collection.</typeparam>
-/// <remarks>
-/// <para>
-/// This interface extends <see cref="ICollectionDataSource{T}"/> with <see cref="IAsyncDisposable"/>
-/// for data sources that require asynchronous resource cleanup, such as network connections,
-/// async file operations, or cloud service clients.
-/// </para>
-/// <para>
-/// Use this interface when the data source manages resources that benefit from or require
-/// asynchronous disposal when the data source is no longer needed.
-/// </para>
-/// </remarks>
-/// <seealso cref="ICollectionDataSource{T}"/>
-/// <seealso cref="IDisposableCollectionDataSource{T}"/>
-[PublicAPI]
-public interface IAsyncDisposableCollectionDataSource<out T> : ICollectionDataSource<T>, IAsyncDisposable
+public interface IDisposableCollectionDataSource<out T> : ICollectionDataSource<T>, IDisposable, IAsyncDisposable
 {
     // nothing
 }

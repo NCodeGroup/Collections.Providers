@@ -70,7 +70,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
-    : IAsyncDisposableCollectionDataSource<TItem>
+    : IDisposableCollectionDataSource<TItem>
 {
     private LockAlias SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
@@ -187,32 +187,76 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// <para>
+    /// Cancels the token the refresh delegate gets and ends polling, but doesn't wait for a refresh that is
+    /// still running: it finishes on its own, and its result is dropped. Use <see cref="DisposeAsync"/> to
+    /// wait for the polling loop to end.
+    /// </para>
+    /// <para>
+    /// This method is idempotent and can be called multiple times safely.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="AggregateException">
+    /// A callback registered on the refresh delegate's token threw. The timer and the change token are released
+    /// all the same.
+    /// </exception>
+    public void Dispose()
+    {
+        var disposables = Close();
+        if (disposables is null) return;
+
+        try
+        {
+            PeriodicCancellationSource.Cancel();
+        }
+        finally
+        {
+            disposables.DisposeAll();
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Cancels the token the refresh delegate gets and waits for the polling loop, and so for a refresh that is
+    /// still running, to end.
+    /// </remarks>
     public async ValueTask DisposeAsync()
     {
-        if (IsDisposed) return;
-
-        List<IDisposable?>? disposables;
-
-        lock (SyncObj)
-        {
-            if (IsDisposed) return;
-            IsDisposed = true;
-
-            disposables =
-            [
-                PeriodicTimer,
-                PeriodicTimerTask,
-                PeriodicCancellationSource,
-                Signal.Close()
-            ];
-
-            CurrentCollection = [];
-        }
+        var disposables = Close();
+        if (disposables is null) return;
 
         await PeriodicCancellationSource.CancelAsync();
         await PeriodicTimerTask;
 
         disposables.DisposeAll();
+    }
+
+    /// <summary>
+    /// Marks the data source disposed and empties its collection.
+    /// </summary>
+    /// <returns>
+    /// What the caller disposes after it has cancelled the polling loop, or <c>null</c> when an earlier call has
+    /// closed the data source already.
+    /// </returns>
+    private List<IDisposable?>? Close()
+    {
+        if (IsDisposed) return null;
+
+        lock (SyncObj)
+        {
+            if (IsDisposed) return null;
+            IsDisposed = true;
+
+            CurrentCollection = [];
+
+            return
+            [
+                PeriodicTimer,
+                PeriodicCancellationSource,
+                Signal.Close()
+            ];
+        }
     }
 
     /// <inheritdoc />

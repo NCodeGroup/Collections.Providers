@@ -47,7 +47,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="NullChangeToken"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreateStatic{T}"/>
 [PublicAPI]
-public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, IDisposable
+public sealed class StaticCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
     private bool IsDisposed { get; set; }
     private bool Owns { get; }
@@ -119,6 +119,13 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
 
         Items.OfType<IDisposable>().DisposeAll();
     }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Disposes what <see cref="Dispose"/> disposes. Nothing here is asynchronous, so the returned task is
+    /// already complete.
+    /// </remarks>
+    public ValueTask DisposeAsync() => SynchronousDisposal.Run(Dispose);
 
     /// <inheritdoc />
     /// <remarks>
