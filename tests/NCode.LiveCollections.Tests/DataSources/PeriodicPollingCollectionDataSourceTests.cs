@@ -1388,6 +1388,35 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task RefreshAsync_WhenDisposedWhileWaiting_ThrowsWithoutRefreshing()
+    {
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                started.TrySetResult();
+                await release.Task.WaitAsync(cancellationToken);
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            });
+
+        time.Advance(RefreshInterval);
+        await started.Task.WaitAsync(Deadline);
+
+        var refresh = dataSource.RefreshAsync().AsTask();
+        dataSource.Dispose();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => refresh.WaitAsync(Deadline));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRun);
+    }
+
+    [Fact]
     public async Task RefreshAsync_WhenTheCallerTokenIsCancelledDuringTheRefresh_CancelsTheCallbackToken()
     {
         var time = CreateTimeProvider();
