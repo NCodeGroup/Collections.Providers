@@ -66,7 +66,9 @@ this record decides what `owns: true` does to it.
     stories wait, which the bullet above rules out, and the replacement is to pass the provider itself.
   - An outer provider that owns an inner provider disposes it, where the adapter left it open.
   - The intended break against the 2.0.0 package validation baseline, the removed `CollectionProviderExtensions`, is
-    recorded in `src/NCode.LiveCollections/CompatibilitySuppressions.xml`.
+    recorded in `src/NCode.LiveCollections/CompatibilitySuppressions.xml`. Package validation reports nothing for
+    `ICollectionProvider<TItem, TCollection>` gaining a base interface, as it reported nothing when 3.0.0 added
+    `IDisposable` to it, so the Abstractions package's `CompatibilitySuppressions.xml` is unchanged.
 
 ## Options considered
 
