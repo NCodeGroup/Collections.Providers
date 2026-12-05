@@ -51,8 +51,12 @@ this record decides what `owns: true` does to it.
   - by passing `owns: false` to the outer provider, which then disposes none of its sources; or
   - when the outer provider owns its other sources, by wrapping the inner provider in a composite that doesn't own it,
     `CreateComposite([inner], owns: false)`, and giving the outer provider that composite.
-- The remaining breaking stories, #116, #117, #118, #120 and #121, release together as one major, 4.0.0. This is the
-  maintainer's decision of 2026-12-05, recorded in the epic #105:
+- The remaining breaking stories, [#116](https://github.com/NCodeGroup/LiveCollections/issues/116),
+  [#117](https://github.com/NCodeGroup/LiveCollections/issues/117),
+  [#118](https://github.com/NCodeGroup/LiveCollections/issues/118),
+  [#120](https://github.com/NCodeGroup/LiveCollections/issues/120) and
+  [#121](https://github.com/NCodeGroup/LiveCollections/issues/121), release together as one major, 4.0.0. This is the
+  maintainer's decision of 2026-12-05, recorded in the epic [#105](https://github.com/NCodeGroup/LiveCollections/issues/105):
   - This story is the first of them to land, so it sets `version.json`'s `version` to 4.0.0.
   - Each of them lands with no `Release:` line, so no merge tags a release, and its changelog entries wait in
     `changelog.d/`. The last of them to land carries `Release: 4.0.0`, and that release's notes collect every entry file
