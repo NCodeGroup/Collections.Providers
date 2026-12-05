@@ -152,6 +152,18 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
+    public void AddCollectionProvider_WhenCalled_RegistersTheProviderAsASingleton()
+    {
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+
+        services.AddCollectionProvider<int, IReadOnlyList<int>>(_ => provider);
+        var descriptor = services[^1];
+
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+    }
+
+    [Fact]
     public void AddCollectionProvider_WhenLiveCollectionsIsAdded_AddsOnlyTheProvider()
     {
         var services = new ServiceCollection();
@@ -351,6 +363,19 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
+    public void AddKeyedCollectionProvider_WhenCalled_RegistersTheProviderAsASingleton()
+    {
+        const string key = "orders";
+        var services = new ServiceCollection();
+        var provider = new RecordingProvider();
+
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(key, (_, _) => provider);
+        var descriptor = services[^1];
+
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+    }
+
+    [Fact]
     public void AddKeyedCollectionProvider_WhenCalled_RegistersOnlyTheProviderUnderTheKey()
     {
         const string key = "orders";
@@ -435,6 +460,23 @@ public class DefaultRegistrationTests
         var resolved = container.GetRequiredService<ICollectionProvider<int, IReadOnlyList<int>>>();
 
         Assert.Same(provider, resolved);
+    }
+
+    [Fact]
+    public async Task AddKeyedCollectionProvider_WhenServiceKeyIsNull_PassesNullToTheFactory()
+    {
+        object? receivedKey = "not called";
+        var services = new ServiceCollection();
+        services.AddKeyedCollectionProvider<int, IReadOnlyList<int>>(null, (_, serviceKey) =>
+        {
+            receivedKey = serviceKey;
+            return new RecordingProvider();
+        });
+        await using var container = services.BuildServiceProvider(ValidationOptions);
+
+        container.GetRequiredService<ICollectionProvider<int, IReadOnlyList<int>>>();
+
+        Assert.Null(receivedKey);
     }
 
     [Fact]
