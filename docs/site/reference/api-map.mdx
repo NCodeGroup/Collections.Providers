@@ -115,6 +115,8 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 
 ## Derived data sources
 
+- `CollectionDataSourceDebounceExtensions`: the extension members on `ICollectionDataSource<T>` that debounce any data source or provider, each an `IDisposableCollectionDataSource<T>` that owns its source unless `owns` is `false`. See [react to changes](/guides/react-to-changes/#rebuild-once-per-burst).
+  - `Debounce`: signals once after the source has been quiet for `quietPeriod`, timed on the `TimeProvider` it is given, and hands out the source's latest snapshot.
 - `CollectionDataSourceTransformExtensions`: the extension members on `ICollectionDataSource<T>` that derive a live data source from any data source or provider, each an `IDisposableCollectionDataSource<T>` that owns its source unless `owns` is `false`. See [derive a data source](/guides/derive-a-data-source/).
   - `ConcatSources`: concatenates the source and the others, in order, and signals when any of them does.
   - `SelectItems`: maps each item.

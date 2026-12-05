@@ -34,6 +34,15 @@ A provider can rebuild for reasons other than its data source, such as a setting
 
 `new CollectionProvider<TItem, TCollection>(...)` takes the same options, and a class derived from `BaseCollectionProvider<TItem, TCollection>` passes the producers to its base constructor.
 
+## Rebuild once per burst
+
+Wrap the source in `Debounce` to rebuild once per burst of edits. Each signal of the source restarts a timer, and once `quietPeriod` passes with no further signal, the debounced source reads its source once and signals once, so the provider rebuilds once.
+
+```cs snippet=DebounceBurst
+```
+
+Ten adds restart the timer ten times, and the provider rebuilds once with all ten items. Until then readers see the collection from before the burst. A failure of the first read of the source reaches the reader of the debounced source's collection, which is the first read of `Collection`. A read of the source that throws at the end of a quiet period keeps the collection from before and signals nothing, because it runs on the timer's thread with no caller to reach, so the exception is dropped. The signal and the rebuild run on the timer's thread. A source that never stays quiet that long never signals, so pick a shorter period. `quietPeriod` must be from 1 to 4,294,967,294 milliseconds, or `Debounce` throws `ArgumentOutOfRangeException`. The clock is a `TimeProvider`, here the one `AddLiveCollections()` registers, which is `TimeProvider.System` unless you register another. A test registers a `FakeTimeProvider` and calls `Advance`, as [poll a remote source](/guides/poll-a-remote-source/) shows. The debounced source owns its source unless you pass `owns: false`, and disposing it cancels a pending signal.
+
 ## Pitfalls
 
 <Pitfalls>
@@ -51,6 +60,6 @@ A provider can rebuild for reasons other than its data source, such as a setting
 - **Expecting one rebuild per burst.**
   - *You write* ten edits to an observable collection and a callback that counts rebuilds.
   - *What happens:* each edit signals, and each signal is one full rebuild, so ten edits make ten rebuilds and ten callbacks.
-  - *Write instead:* push the whole burst into a [mutable source](/guides/push-or-reload-items/) with one `Replace`, `AddRange` or `Update` call, which is one rebuild.
+  - *Write instead:* wrap the source in `Debounce`, which signals once after the burst goes quiet, as [rebuild once per burst](/guides/react-to-changes/#rebuild-once-per-burst) shows; or, when your own code makes the whole burst, push it into a [mutable source](/guides/push-or-reload-items/) with one `Replace`, `AddRange` or `Update` call.
 
 </Pitfalls>
