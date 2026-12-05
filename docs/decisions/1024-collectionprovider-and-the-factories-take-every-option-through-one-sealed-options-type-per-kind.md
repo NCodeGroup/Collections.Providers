@@ -1,6 +1,6 @@
 # 1024. `CollectionProvider` and the factories take every option through one sealed options type per kind
 
-- **Status:** Accepted (amends 1007)
+- **Status:** Accepted (amends 1007; amended by 1027)
 - **Date:** 2026-12-05
 - **Deciders:** @polewskm (maintainer)
 

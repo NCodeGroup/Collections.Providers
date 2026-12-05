@@ -1,6 +1,6 @@
 # 1018. An owning static or observable source disposes each item that implements IDisposable at run time
 
-- **Status:** Accepted (amends 1009)
+- **Status:** Accepted (amends 1009; amended by 1027)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
