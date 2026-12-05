@@ -633,7 +633,7 @@ public class DefaultCollectionDataSourceFactoryTests
     #region CreateMutable Tests
 
     [Fact]
-    public void CreateMutable_ReturnsAnEmptyMutableCollectionDataSource()
+    public void CreateMutable_WithoutItems_ReturnsAnEmptyMutableSource()
     {
         var factory = new DefaultCollectionDataSourceFactory();
 
@@ -685,7 +685,7 @@ public class DefaultCollectionDataSourceFactoryTests
     #region CreateChangeToken Tests
 
     [Fact]
-    public void CreateChangeToken_ReturnsAChangeTokenCollectionDataSource()
+    public void CreateChangeToken_WithAProducerAndLoad_ReturnsAChangeTokenSource()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         using var producer = new TestChangeTokenProducer();
@@ -697,7 +697,7 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public void CreateChangeToken_ReloadsWhenTheProducerSignals()
+    public void CreateChangeToken_WhenTheProducerSignals_Reloads()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         using var producer = new TestChangeTokenProducer();
@@ -716,7 +716,7 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public void CreateChangeToken_PassesTheHandler()
+    public void CreateChangeToken_WithAHandler_PassesItToTheSource()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         using var producer = new TestChangeTokenProducer();
