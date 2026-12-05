@@ -23,7 +23,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack); it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
-- Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme sample checks, the Markdown link check CI's Markdown checks job runs (`node .template/check-markdown.mjs`, so Node.js must be on `PATH`), the API map checks and the gate's own check, then `./build/dod.ps1`. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
+- Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme sample checks, the Markdown link checks (the check CI's Markdown checks job runs, `node .template/check-markdown.mjs`, so Node.js must be on `PATH`, and its proof), the API map checks and the gate's own check, then `./build/dod.ps1`. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
 - Site: pages in `docs/site/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, with NCodeGroup/docs cloned as `docs` beside the main checkout; the API map is checked by `./build/Assert-ApiMap.ps1` (ADR-1012).
 
 ## Landing

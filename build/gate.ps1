@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    The project's gate: the Markdown sample checks, the Markdown link check, the API map checks and the gate's own
+    The project's gate: the Markdown sample checks, the Markdown link checks, the API map checks and the gate's own
     check, then the Definition of Done.
 
 .DESCRIPTION
