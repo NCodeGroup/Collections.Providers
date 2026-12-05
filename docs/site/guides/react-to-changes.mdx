@@ -18,6 +18,8 @@ A token signals once, so `ChangeToken.OnChange` asks for a fresh one after each 
 
 Each `Add` signals the observable source, and each signal rebuilds the collection once. Two adds give two callbacks. Dispose the subscription when you stop listening.
 
+An exception your callback throws stays with you. The source that signalled drops it: `Add` and the other edits of the observable collection never throw it, and every other callback on the token still runs. Catch the exception in your callback to see it. A `CreateCollection` that throws is dropped the same way, so the provider keeps its previous collection and the signal that follows rebuilds it.
+
 ## Rebuild on a signal of your own
 
 A provider can rebuild for reasons other than its data source, such as a setting that changes how it filters. Implement `ISupportChangeToken` for the setting, and pass it to the provider's base constructor as an additional change token producer.

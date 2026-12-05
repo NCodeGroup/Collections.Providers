@@ -47,6 +47,11 @@ namespace NCode.LiveCollections.DataSources;
 /// change notifications.
 /// </para>
 /// <para>
+/// An exception thrown by a consumer's change callback, which runs when the change token signals, is dropped:
+/// it never reaches the source that signalled the composite, and every other consumer still receives the change.
+/// A consumer that wants to observe its own failures catches them in its callback.
+/// </para>
+/// <para>
 /// By default, this class does not take ownership of the individual data sources (<see cref="Owns"/>
 /// defaults to <c>false</c>) because data sources are typically resolved from dependency injection,
 /// which manages their lifetimes. Set <see cref="Owns"/> to <c>true</c> if the composite should
@@ -316,11 +321,29 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
 
             // this will trigger the consumer change token
             // and most importantly after the collection has been refreshed
-            oldTokenSource?.Cancel();
+            CancelAndDropConsumerExceptions(oldTokenSource);
         }
         finally
         {
             oldTokenSource?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Cancels the token source, which runs every consumer's change callback, and drops the
+    /// <see cref="AggregateException"/> that holds whatever those callbacks threw (ADR-1016).
+    /// </summary>
+    /// <param name="tokenSource">The token source to cancel, or <c>null</c> to do nothing.</param>
+    private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
+    {
+        try
+        {
+            tokenSource?.Cancel();
+        }
+        catch (AggregateException)
+        {
+            // a consumer's callback threw; the exception is the consumer's to handle, so it is dropped rather
+            // than thrown into the source that signalled this one (ADR-1019, ADR-1016)
         }
     }
 

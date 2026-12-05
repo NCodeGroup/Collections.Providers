@@ -57,6 +57,11 @@ namespace NCode.LiveCollections;
 /// This class also implements <see cref="ICollectionDataSource{T}"/> to allow providers
 /// to be composed hierarchically.
 /// </para>
+/// <para>
+/// An exception thrown by a consumer's change callback, which runs when the change token signals, is dropped:
+/// it never reaches the source that signalled the provider, and every other consumer still receives the change.
+/// A consumer that wants to observe its own failures catches them in its callback.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionProvider{TItem,TCollection}"/>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -451,11 +456,29 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
 
             // this will trigger the consumer change token
             // and most importantly after the collection has been refreshed
-            oldTokenSource?.Cancel();
+            CancelAndDropConsumerExceptions(oldTokenSource);
         }
         finally
         {
             oldTokenSource?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Cancels the token source, which runs every consumer's change callback, and drops the
+    /// <see cref="AggregateException"/> that holds whatever those callbacks threw (ADR-1016).
+    /// </summary>
+    /// <param name="tokenSource">The token source to cancel, or <c>null</c> to do nothing.</param>
+    private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
+    {
+        try
+        {
+            tokenSource?.Cancel();
+        }
+        catch (AggregateException)
+        {
+            // a consumer's callback threw; the exception is the consumer's to handle, so it is dropped rather
+            // than thrown into the source that signalled this one (ADR-1019, ADR-1016)
         }
     }
 
