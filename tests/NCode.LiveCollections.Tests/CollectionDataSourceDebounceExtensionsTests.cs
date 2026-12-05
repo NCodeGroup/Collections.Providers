@@ -668,6 +668,91 @@ public class CollectionDataSourceDebounceExtensionsTests
 
     #endregion
 
+    #region Concurrency Tests
+
+    [Fact]
+    public async Task Debounce_WhenTheSourceSignalsFromManyThreads_SignalsOnceWithEveryItem()
+    {
+        const int writers = 8;
+        const int itemsPerWriter = 500;
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>();
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        using var start = new ManualResetEventSlim();
+        using var writersDone = new ManualResetEventSlim();
+        _ = debounced.Collection;
+        var signals = 0;
+        using var registration = ChangeToken.OnChange(debounced.GetChangeToken, () => Interlocked.Increment(ref signals));
+        Exception? readerException = null;
+
+        var reader = Task.Run(() =>
+        {
+            try
+            {
+                start.Wait();
+                while (!writersDone.IsSet)
+                {
+                    _ = debounced.Collection.Count();
+                }
+            }
+            catch (Exception ex)
+            {
+                readerException = ex;
+            }
+        });
+
+        var writerTasks = Enumerable
+            .Range(0, writers)
+            .Select(writer => Task.Run(() =>
+            {
+                start.Wait();
+                for (var i = 0; i < itemsPerWriter; i++)
+                {
+                    source.Add(writer * itemsPerWriter + i);
+                }
+            }))
+            .ToArray();
+
+        start.Set();
+        await Task.WhenAll(writerTasks);
+        writersDone.Set();
+        await reader;
+
+        time.Advance(QuietPeriod);
+
+        Assert.Null(readerException);
+        Assert.Equal(1, signals);
+        Assert.Equal(writers * itemsPerWriter, debounced.Collection.Count());
+    }
+
+    [Fact]
+    public async Task Collection_WhenFirstReadFromManyThreads_ReadsTheSourceOnce()
+    {
+        const int readers = 8;
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        using var start = new ManualResetEventSlim();
+
+        var readerTasks = Enumerable
+            .Range(0, readers)
+            .Select(_ => Task.Run(() =>
+            {
+                start.Wait();
+                return debounced.Collection.ToList();
+            }))
+            .ToArray();
+
+        start.Set();
+        var results = await Task.WhenAll(readerTasks);
+
+        Assert.Equal(1, source.Reads);
+        Assert.All(results, result => Assert.Equal([1, 2], result));
+    }
+
+    #endregion
+
     private sealed class RecordingTimeProvider(FakeTimeProvider inner) : TimeProvider
     {
         public List<RecordingTimer> Timers { get; } = [];
