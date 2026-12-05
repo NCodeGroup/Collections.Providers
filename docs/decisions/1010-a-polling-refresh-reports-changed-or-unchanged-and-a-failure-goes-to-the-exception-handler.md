@@ -25,8 +25,11 @@ column, and a remote call fails at times. The delegate names follow
   Refreshes run one after another on one thread-pool task and never overlap. A tick that falls during a refresh is kept,
   so the next refresh then starts at once.
 - `HandleExceptionCallback` receives each exception the refresh throws, as an `ExceptionDispatchInfo`, with the same
-  token (`RefreshException_IsPassedToExceptionHandler`), except an `OperationCanceledException` for that token, which ends
-  polling. A handler that returns keeps the collection and polling goes on
+  token (`RefreshException_IsPassedToExceptionHandler`), except an `OperationCanceledException` thrown while that token
+  is cancelled, whichever token the exception carries, which ends polling
+  (`RefreshCancellation_FromLinkedTokenDuringDispose_DoesNotCallExceptionHandler`). One thrown while the token is not
+  cancelled still goes to the handler (`RefreshCancellation_FromUnrelatedToken_ReachesExceptionHandler`). A handler that
+  returns keeps the collection and polling goes on
   (`RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow`, `RefreshException_PreservesCollection_WhenExceptionOccurs`).
   A handler that throws ends polling, and the exception is swallowed.
 - Without a handler, `DefaultHandleExceptionAsync` rethrows, so the first failure ends polling.

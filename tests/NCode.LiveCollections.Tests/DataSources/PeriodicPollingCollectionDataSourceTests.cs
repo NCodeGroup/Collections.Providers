@@ -514,8 +514,9 @@ public class PeriodicPollingCollectionDataSourceTests
         await refreshStarted.Task.WaitAsync(Deadline);
         await dataSource.DisposeAsync();
 
+        var calls = Volatile.Read(ref handlerCalls);
         Assert.True(dataSource.PollingTask.IsCompleted);
-        Assert.Equal(0, Volatile.Read(ref handlerCalls));
+        Assert.Equal(0, calls);
     }
 
     [Fact]
@@ -532,7 +533,7 @@ public class PeriodicPollingCollectionDataSourceTests
             "state",
             [1, 2, 3],
             RefreshInterval,
-            (_, _, _) => throw expectedException,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(expectedException),
             (exceptionInfo, _) =>
             {
                 receivedException = exceptionInfo.SourceException;
