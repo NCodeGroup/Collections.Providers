@@ -7,7 +7,7 @@ sidebar:
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-The built-in sources cover static lists, observable collections, several sources at once and polling. Implement `ICollectionDataSource<T>` when your items come from somewhere else, such as a file watcher or a message queue. To use a provider as a source instead, see [a provider as a source](/guides/combine-data-sources/#a-provider-as-a-source).
+The built-in sources cover static lists, observable collections, lists you push from your code, items reloaded when an `IChangeToken` signals, several sources at once and polling. Implement `ICollectionDataSource<T>` when your items come from somewhere else, such as a message queue; a file watcher or a configuration reload needs no source of your own, as [reload on a change token](/guides/push-or-reload-items/#reload-on-a-change-token) shows. To use a provider as a source instead, see [a provider as a source](/guides/combine-data-sources/#a-provider-as-a-source).
 
 ## The contract
 
