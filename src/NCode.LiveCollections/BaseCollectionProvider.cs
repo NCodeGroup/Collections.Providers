@@ -17,6 +17,7 @@
 
 #endregion
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
@@ -87,7 +88,9 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// when any underlying data source signals a change.
     /// </para>
     /// <para>
-    /// This property is thread-safe and can be accessed from multiple threads concurrently.
+    /// This property is thread-safe and can be accessed from multiple threads concurrently. It returns what
+    /// <see cref="CreateCollection"/> built, which is a snapshot when the data sources' collections are snapshots, as
+    /// every built-in data source's is, even when <see cref="CreateCollection"/> returns its items as given.
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the provider has been disposed.</exception>
@@ -253,7 +256,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// from the provided items.
     /// </summary>
     /// <param name="items">
-    /// The <see cref="IEnumerable{T}"/> containing all items from the underlying data source(s).
+    /// The <see cref="IEnumerable{T}"/> containing all items from the underlying data source(s): the data source's own
+    /// collection for one source, and an immutable concatenation of their collections, in source order, for several.
+    /// Every built-in data source's collection is an immutable snapshot, so the items never change after this call
+    /// and returning them as given is safe.
     /// </param>
     /// <returns>
     /// A new <typeparamref name="TCollection"/> instance containing the provided items.
@@ -262,7 +268,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// <para>
     /// This method is called during initial collection creation and whenever the underlying
     /// data sources signal a change. Implementations should create a new collection instance
-    /// rather than modifying an existing one.
+    /// rather than modifying an existing one, or return the items as given.
     /// </para>
     /// <para>
     /// This method is called while holding a lock, so implementations should avoid long-running
@@ -367,8 +373,12 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     ) => new(this, producers, () => CreateCollection(readItems()));
 
     /// <summary>
-    /// Concatenates the data sources' collections in source order, reading each one when it is enumerated.
+    /// Concatenates the data sources' collections in source order into an immutable snapshot, so a collection factory
+    /// that returns its items as given hands out a snapshot rather than a query that reads the sources again.
     /// </summary>
-    private static IEnumerable<TItem> CombineCollections(IEnumerable<ICollectionDataSource<TItem>> dataSources) =>
-        CompositeCollectionDataSource<TItem>.DefaultCombineFunc(dataSources.Select(dataSource => dataSource.Collection));
+    private static ImmutableArray<TItem> CombineCollections(IEnumerable<ICollectionDataSource<TItem>> dataSources)
+    {
+        var collections = dataSources.Select(dataSource => dataSource.Collection);
+        return CompositeCollectionDataSource<TItem>.DefaultCombineFunc(collections).ToImmutableArray();
+    }
 }

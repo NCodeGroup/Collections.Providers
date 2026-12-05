@@ -60,7 +60,8 @@ public sealed class StaticCollectionDataSource<T> : IDisposableCollectionDataSou
     /// <inheritdoc />
     /// <remarks>
     /// Returns the static collection provided during construction. This collection is
-    /// materialized as a <see cref="List{T}"/> and will not change.
+    /// materialized as a <see cref="List{T}"/> that the data source never modifies, so it is a snapshot that is
+    /// safe to enumerate from any thread.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IEnumerable<T> Collection

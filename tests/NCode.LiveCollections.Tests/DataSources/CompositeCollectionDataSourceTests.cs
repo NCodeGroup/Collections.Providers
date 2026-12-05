@@ -210,6 +210,35 @@ public class CompositeCollectionDataSourceTests
         Assert.Equal([2, 4, 6], collection);
     }
 
+    [Fact]
+    public async Task CombineFunc_ResultIsEnumeratedOncePerBuild()
+    {
+        var enumerations = 0;
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+
+        await using var composite = new CompositeCollectionDataSource<int>([dataSource])
+        {
+            CombineFunc = collections =>
+            {
+                var items = collections.SelectMany(c => c);
+                return CountEnumerations(items);
+            }
+        };
+
+        Assert.Equal([1, 2, 3], composite.Collection);
+        Assert.Equal([1, 2, 3], composite.Collection);
+        Assert.Equal(1, enumerations);
+
+        IEnumerable<int> CountEnumerations(IEnumerable<int> items)
+        {
+            enumerations++;
+            foreach (var item in items)
+            {
+                yield return item;
+            }
+        }
+    }
+
     #endregion
 
     #region Collection Property Tests
@@ -291,6 +320,24 @@ public class CompositeCollectionDataSourceTests
         await composite.DisposeAsync();
 
         Assert.Throws<ObjectDisposedException>(() => composite.Collection);
+    }
+
+    [Fact]
+    public async Task Collection_DoesNotChange_WhenASourceChanges()
+    {
+        var observableCollection = new ObservableCollection<int>([3, 4]);
+        var staticSource = new StaticCollectionDataSource<int>([1, 2]);
+        var observableSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var composite = new CompositeCollectionDataSource<int>([staticSource, observableSource])
+        {
+            Owns = true
+        };
+        var snapshot = composite.Collection;
+
+        observableCollection.Add(5);
+        Assert.Equal([3, 4, 5], observableCollection);
+
+        Assert.Equal([1, 2, 3, 4], snapshot);
     }
 
     [Fact]
@@ -507,6 +554,32 @@ public class CompositeCollectionDataSourceTests
         Assert.Null(exception);
         Assert.Same(previous, composite.Collection);
         Assert.Equal([1], composite.Collection);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCombineFuncResultThrowsWhileEnumerated_KeepsPreviousCollection()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var fail = false;
+        await using var composite = new CompositeCollectionDataSource<int>([source])
+        {
+            CombineFunc = collections => fail ? ThrowOnSecondItem(collections) : collections.SelectMany(c => c),
+        };
+        var previous = composite.Collection;
+
+        fail = true;
+        var exception = Record.Exception(() => items.Add(2));
+
+        Assert.Null(exception);
+        Assert.Same(previous, composite.Collection);
+
+        static IEnumerable<int> ThrowOnSecondItem(IEnumerable<IEnumerable<int>> collections)
+        {
+            var first = collections.SelectMany(c => c).First();
+            yield return first;
+            throw new InvalidOperationException();
+        }
     }
 
     [Fact]
@@ -876,6 +949,36 @@ public class CompositeCollectionDataSourceTests
         var results = await Task.WhenAll(tasks);
 
         Assert.All(results, r => Assert.Equal([1, 2, 3], r));
+    }
+
+    [Fact]
+    public async Task Collection_WhileAnotherThreadEditsASource_EnumeratesTheSnapshot()
+    {
+        var first = new ObservableCollection<int>([1, 2]);
+        var second = new ObservableCollection<int>([3, 4]);
+        var firstSource = new ObservableCollectionDataSource<int>(first);
+        var secondSource = new ObservableCollectionDataSource<int>(second);
+        await using var composite = new CompositeCollectionDataSource<int>([firstSource, secondSource])
+        {
+            Owns = true
+        };
+        using var enumerator = composite.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            first.Add(10);
+            second.Add(5);
+        });
+        Assert.Equal([3, 4, 5], second);
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3, 4], rest);
     }
 
     [Fact]

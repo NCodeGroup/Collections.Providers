@@ -379,6 +379,61 @@ public class CollectionProviderTests
         Assert.Contains("c", collection);
     }
 
+    [Fact]
+    public async Task Collection_WithItemsAsGivenAndOneObservableSource_EnumeratesTheSnapshotWhileAnotherThreadEdits()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var provider = new CollectionProvider<int, IEnumerable<int>>(items => items, dataSource);
+        using var enumerator = provider.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            observableCollection.RemoveAt(2);
+            observableCollection.Add(4);
+        });
+        Assert.Equal([1, 2, 4], observableCollection);
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3], rest);
+    }
+
+    [Fact]
+    public async Task Collection_WithItemsAsGivenAndSeveralSources_EnumeratesTheSnapshotWhileAnotherThreadEdits()
+    {
+        var first = new ObservableCollection<int>([1, 2]);
+        var second = new ObservableCollection<int>([3, 4]);
+        var firstSource = new ObservableCollectionDataSource<int>(first);
+        var secondSource = new ObservableCollectionDataSource<int>(second);
+        await using var provider = new CollectionProvider<int, IEnumerable<int>>(
+            items => items,
+            [firstSource, secondSource],
+            owns: true);
+        using var enumerator = provider.Collection.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+
+        await Task.Run(() =>
+        {
+            first.Add(10);
+            second.Add(5);
+        });
+        Assert.Equal([3, 4, 5], second);
+
+        List<int> rest = [];
+        while (enumerator.MoveNext())
+        {
+            rest.Add(enumerator.Current);
+        }
+
+        Assert.Equal([2, 3, 4], rest);
+    }
+
     #endregion
 
     #region Change Notification Tests

@@ -16,6 +16,7 @@
 
 #endregion
 
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using JetBrains.Annotations;
@@ -36,8 +37,16 @@ namespace NCode.LiveCollections.DataSources;
 /// replaced, moved, or cleared).
 /// </para>
 /// <para>
-/// This is ideal for scenarios where you want to expose a mutable collection that can be modified
-/// at runtime, with automatic propagation of changes to any subscribed consumers.
+/// <see cref="Collection"/> never returns the <see cref="ObservableCollection{T}"/> itself. The data source copies
+/// the items into an immutable snapshot at construction and on each change, under its lock and before it signals,
+/// so a reader on any thread enumerates a snapshot that never changes while the collection is edited. A caller that
+/// edits the collection, or reads it live, keeps its own reference to the <see cref="ObservableCollection{T}"/>
+/// it passed in.
+/// </para>
+/// <para>
+/// This is ideal for scenarios where you want to edit a collection at runtime, with automatic propagation of
+/// changes to any subscribed consumers. The <see cref="ObservableCollection{T}"/> isn't thread-safe, so edit it from
+/// one thread at a time.
 /// </para>
 /// <para>
 /// An exception thrown by a consumer's change callback, which runs when the change token signals, is dropped:
@@ -62,11 +71,21 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     private ChangeSignal Signal { get; }
     private ObservableCollection<T> ObservableCollection { get; }
 
+    /// <summary>
+    /// Gets or sets the snapshot of the items that <see cref="Collection"/> returns. It is replaced whole under
+    /// <see cref="SyncObj"/> on each change and read without the lock. It holds the immutable array as an interface,
+    /// so the array is boxed once per change instead of on each read.
+    /// </summary>
+    private IReadOnlyList<T> Items { get; set; }
+
     /// <inheritdoc />
     /// <remarks>
     /// <para>
-    /// Returns the underlying <see cref="ObservableCollection{T}"/> directly. Unlike other data source
-    /// implementations, this collection is mutable and changes made to it will trigger change notifications.
+    /// Returns an immutable snapshot of the items, copied from the <see cref="ObservableCollection{T}"/> at
+    /// construction and on each change, before the change token signals. The snapshot is safe to enumerate from any
+    /// thread and never changes after it is returned; read this property again after the change token signals to see
+    /// the change. To edit the items, or to read them live, use the <see cref="ObservableCollection{T}"/> passed to
+    /// the constructor.
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
@@ -75,7 +94,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         get
         {
             ThrowIfDisposed();
-            return ObservableCollection;
+            return Items;
         }
     }
 
@@ -107,6 +126,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         Owns = owns;
         Signal = new ChangeSignal(this);
         ObservableCollection = observableCollection;
+        Items = observableCollection.ToImmutableArray();
         ObservableCollection.CollectionChanged += HandleChange;
     }
 
@@ -173,6 +193,8 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         {
             if (IsDisposed) return;
 
+            // copy before the swap, so a consumer that re-reads the collection when the token signals sees the change
+            Items = ObservableCollection.ToImmutableArray();
             oldTokenSource = Signal.Swap();
         }
 
