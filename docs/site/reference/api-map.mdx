@@ -10,12 +10,16 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `DefaultRegistration`: registers the default factories in a service collection. See the [quick start](/quick-start/).
   - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered.
 - `ICollectionDataSourceFactory`: creates data sources. See [combine data sources](/guides/combine-data-sources/).
+  - `CreateChangeToken`: loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload. See [push or reload items](/guides/push-or-reload-items/#reload-on-a-change-token).
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
+  - `CreateMutable`: creates a source your code pushes items into, empty or with a copy of the items given.
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
   - `CreatePeriodicPolling`: polls a remote source on an interval. See [poll a remote source](/guides/poll-a-remote-source/).
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
 - `DefaultCollectionDataSourceFactory`: the default implementation of the data source factory, sealed.
+  - `CreateChangeToken`: loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload.
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
+  - `CreateMutable`: creates a source your code pushes items into, empty or with a copy of the items given.
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
   - `CreatePeriodicPolling`: polls a remote source on an interval.
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
@@ -54,6 +58,13 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `ICollectionDataSource<T>`: supplies a collection and signals when it changes. See [implement a data source](/guides/implement-a-data-source/).
   - `Collection`: the current items.
 - `IDisposableCollectionDataSource<T>`: a data source that is disposed synchronously or asynchronously, which every built-in source and every provider is, and every factory method returns. See [own and dispose](/guides/own-and-dispose/).
+- `IMutableCollectionDataSource<T>`: a disposable data source whose items your code replaces or edits, each call one signal. See [push or reload items](/guides/push-or-reload-items/).
+  - `Add`: appends one item.
+  - `AddRange`: appends the items, and signals nothing when there are none.
+  - `Clear`: removes every item, and signals nothing when there are none.
+  - `Remove`: removes the first equal item, and signals nothing when there is none.
+  - `Replace`: swaps in a copy of the items.
+  - `Update`: swaps in what a function returns for the current items, running it under the source's lock.
 - `StaticCollectionDataSource<T>`: a data source over a fixed collection.
   - `Collection`: the items it was given.
   - `Dispose`: disposes the items when `disposeItems` is `true`.
@@ -66,6 +77,24 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `DisposeAsync`: does what `Dispose` does.
   - `GetChangeToken`: returns a token that signals the next change.
   - `ObservableCollectionDataSource`: the constructor.
+- `MutableCollectionDataSource<T>`: the mutable source, which never disposes its items.
+  - `Add`: appends one item.
+  - `AddRange`: appends the items, and signals nothing when there are none.
+  - `Clear`: removes every item, and signals nothing when there are none.
+  - `Collection`: the current items.
+  - `Dispose`: drops the items.
+  - `DisposeAsync`: does what `Dispose` does.
+  - `GetChangeToken`: returns a token that signals the next change.
+  - `MutableCollectionDataSource`: the constructors, empty or with a copy of the items.
+  - `Remove`: removes the first equal item, and signals nothing when there is none.
+  - `Replace`: swaps in a copy of the items.
+  - `Update`: swaps in what a function returns for the current items, running it under the source's lock.
+- `ChangeTokenCollectionDataSource<T>`: a data source that loads its items on first read and reloads them each time its producer's change token signals. See [push or reload items](/guides/push-or-reload-items/#reload-on-a-change-token).
+  - `ChangeTokenCollectionDataSource`: the constructor, with an optional `handleException` for a failed reload.
+  - `Collection`: the last loaded items, loaded on the first read.
+  - `Dispose`: stops listening and drops the items.
+  - `DisposeAsync`: does what `Dispose` does.
+  - `GetChangeToken`: returns a token that signals after the next reload.
 - `CompositeCollectionDataSource<T>`: a data source that combines several data sources. See [combine data sources](/guides/combine-data-sources/).
   - `Collection`: the combined items.
   - `CombineFunc`: the function that combines the sources' items.
