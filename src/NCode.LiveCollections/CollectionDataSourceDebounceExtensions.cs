@@ -47,13 +47,17 @@ public static class CollectionDataSourceDebounceExtensions
         /// 4,294,967,294 milliseconds.
         /// </param>
         /// <param name="timeProvider">
-        /// The clock that the quiet period is timed on, such as <c>TimeProvider.System</c>.
+        /// The clock that the quiet period is timed on, such as <c>TimeProvider.System</c>. Its <c>CreateTimer</c> and
+        /// <c>GetTimestamp</c> must follow the same clock, as those of <c>TimeProvider.System</c> and
+        /// <c>FakeTimeProvider</c> do.
         /// </param>
         /// <returns>A data source that disposes this data source when it is disposed.</returns>
         /// <remarks>
         /// <para>
         /// The result signals once, on the timer's thread, after this data source has been quiet for
-        /// <paramref name="quietPeriod"/>. A data source that never stays quiet that long never signals through the
+        /// <paramref name="quietPeriod"/>. The result never signals before this data source has been quiet for the
+        /// whole <paramref name="quietPeriod"/>, measured on the clock's timestamps: a timer that fires early is
+        /// re-armed for the remainder. A data source that never stays quiet that long never signals through the
         /// result.
         /// </para>
         /// <para>
@@ -87,7 +91,9 @@ public static class CollectionDataSourceDebounceExtensions
         /// 4,294,967,294 milliseconds.
         /// </param>
         /// <param name="timeProvider">
-        /// The clock that the quiet period is timed on, such as <c>TimeProvider.System</c>.
+        /// The clock that the quiet period is timed on, such as <c>TimeProvider.System</c>. Its <c>CreateTimer</c> and
+        /// <c>GetTimestamp</c> must follow the same clock, as those of <c>TimeProvider.System</c> and
+        /// <c>FakeTimeProvider</c> do.
         /// </param>
         /// <param name="owns">
         /// <c>true</c> to dispose this data source when the result is disposed; <c>false</c> to leave it to the caller.
@@ -96,7 +102,9 @@ public static class CollectionDataSourceDebounceExtensions
         /// <remarks>
         /// <para>
         /// The result signals once, on the timer's thread, after this data source has been quiet for
-        /// <paramref name="quietPeriod"/>. A data source that never stays quiet that long never signals through the
+        /// <paramref name="quietPeriod"/>. The result never signals before this data source has been quiet for the
+        /// whole <paramref name="quietPeriod"/>, measured on the clock's timestamps: a timer that fires early is
+        /// re-armed for the remainder. A data source that never stays quiet that long never signals through the
         /// result.
         /// </para>
         /// <para>

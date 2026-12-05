@@ -17,7 +17,10 @@ namespace NCode.LiveCollections.DataSources;
 /// Each signal of the source restarts a one-shot timer. When the quiet period passes with no further signal, this data
 /// source signals once, on the timer's thread and after it has released its lock. It signals on the trailing edge
 /// only and has no maximum wait, so a source that never stays quiet for the whole period never signals through this
-/// data source.
+/// data source. A timer callback that runs before the source has been quiet for the whole period, because the thread
+/// pool dispatched it before a restart or the system timer fired a little early, re-arms the timer for the remainder
+/// and neither reads the source nor signals. The period is measured on the clock's timestamps, so the clock's timers
+/// and timestamps must follow the same clock.
 /// </para>
 /// <para>
 /// The first read of <see cref="Collection"/> reads the source and caches what it returns, and the first read of
@@ -232,7 +235,8 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
     }
 
     /// <summary>
-    /// Caches the source's latest collection and signals, when the source has been quiet for the whole quiet period.
+    /// Caches the source's latest collection and signals when the source has been quiet for the whole quiet period, and
+    /// otherwise re-arms the timer for the remainder.
     /// </summary>
     private void HandleQuietPeriodEnd()
     {
