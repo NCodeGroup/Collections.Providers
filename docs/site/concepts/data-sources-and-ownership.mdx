@@ -40,6 +40,7 @@ A data source can hold a timer, an event subscription or disposable items, and i
 - A polling source owns neither its state nor its items.
 - A mutable or change-token source has no `owns` and no `disposeItems`, and never disposes its items, which a reader may still hold in an older snapshot. See [push or reload items](/guides/push-or-reload-items/).
 - An inner provider given to another provider or a composite is a source like any other: an owner disposes it, and `owns: false` leaves it to its caller.
+- A derived source, which `Transform`, `SelectItems`, `WhereItems` or `ConcatSources` makes, disposes the source or sources it is made from unless `owns` is `false`, so disposing the last link of a chain disposes the whole chain. See [derive a data source](/guides/derive-a-data-source/).
 
 The factory defaults match: each factory method's overload without `owns` passes `true`, `Create` with one source or several and `CreateComposite` alike. `CreateStatic` and `CreateObservable` default `disposeItems` to `false`.
 

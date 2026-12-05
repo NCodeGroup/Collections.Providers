@@ -110,6 +110,14 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `GetChangeToken`: returns a token that signals the next change.
   - `PeriodicPollingCollectionDataSource`: the constructor, whose optional `timeProvider` is the clock its timer ticks on.
 
+## Derived data sources
+
+- `CollectionDataSourceTransformExtensions`: the extension members on `ICollectionDataSource<T>` that derive a live data source from any data source or provider, each an `IDisposableCollectionDataSource<T>` that owns its source unless `owns` is `false`. See [derive a data source](/guides/derive-a-data-source/).
+  - `ConcatSources`: concatenates the source and the others, in order, and signals when any of them does.
+  - `SelectItems`: maps each item.
+  - `Transform`: derives the items from the whole collection.
+  - `WhereItems`: keeps the items that match.
+
 ## Periodic polling
 
 - `RefreshCollectionCallback<TItem, TState>`: the delegate a polling source calls to refresh. See [poll a remote source](/guides/poll-a-remote-source/).
