@@ -1183,7 +1183,7 @@ public class PeriodicPollingCollectionDataSourceTests
             (_, _, _) => ValueTask.FromResult(changed));
 
         var token = dataSource.GetChangeToken();
-        token.RegisterChangeCallback(
+        using var registration = token.RegisterChangeCallback(
             _ =>
             {
                 consumerRan.TrySetResult();
