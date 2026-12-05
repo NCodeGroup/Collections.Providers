@@ -1422,6 +1422,111 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.True(callbackToken.IsCancellationRequested);
     }
 
+    [Fact]
+    public async Task RefreshAsync_WhenTheCallbackThrows_ThrowsTheExceptionToTheCaller()
+    {
+        var time = CreateTimeProvider();
+        var expected = new InvalidOperationException("Test exception");
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                return ValueTask.FromException<RefreshCollectionResult<int>>(expected);
+            });
+
+        var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        Assert.Same(expected, actual);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheCallbackThrows_DoesNotCallTheExceptionHandler()
+    {
+        var time = CreateTimeProvider();
+        var expected = new InvalidOperationException("Test exception");
+        var refreshCount = 0;
+        var handlerCalls = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                return ValueTask.FromException<RefreshCollectionResult<int>>(expected);
+            },
+            (_, _) =>
+            {
+                Interlocked.Increment(ref handlerCalls);
+                return ValueTask.CompletedTask;
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+
+        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        Assert.Equal(0, Volatile.Read(ref handlerCalls));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheCallbackThrows_KeepsPolling()
+    {
+        var time = CreateTimeProvider();
+        var expected = new InvalidOperationException("Test exception");
+        using var timerRefreshed = new SemaphoreSlim(0);
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    return ValueTask.FromException<RefreshCollectionResult<int>>(expected);
+                }
+
+                timerRefreshed.Release();
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+
+        time.Advance(RefreshInterval);
+        await timerRefreshed.WaitAsync(Deadline);
+
+        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        Assert.False(dataSource.PollingTask.IsCompleted);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenAPreviousCallFailed_RunsTheNextCall()
+    {
+        var time = CreateTimeProvider();
+        var expected = new InvalidOperationException("Test exception");
+        var refreshCount = 0;
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    return ValueTask.FromException<RefreshCollectionResult<int>>(expected);
+                }
+
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4]));
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+
+        await dataSource.RefreshAsync().AsTask().WaitAsync(Deadline);
+
+        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        Assert.Equal([4], dataSource.Collection);
+    }
+
     #endregion
 
     #region Interface Implementation Tests
