@@ -1,1 +1,5 @@
 #nullable enable
+*REMOVED*NCode.LiveCollections.CollectionProviderExtensions
+*REMOVED*NCode.LiveCollections.CollectionProviderExtensions.extension<TItem>(NCode.LiveCollections.ICollectionProvider<TItem, System.Collections.Generic.IEnumerable<TItem>!>!)
+*REMOVED*NCode.LiveCollections.CollectionProviderExtensions.extension<TItem>(NCode.LiveCollections.ICollectionProvider<TItem, System.Collections.Generic.IEnumerable<TItem>!>!).AsDataSource() -> NCode.LiveCollections.ICollectionDataSource<TItem>!
+*REMOVED*static NCode.LiveCollections.CollectionProviderExtensions.AsDataSource<TItem>(this NCode.LiveCollections.ICollectionProvider<TItem, System.Collections.Generic.IEnumerable<TItem>!>! provider) -> NCode.LiveCollections.ICollectionDataSource<TItem>!

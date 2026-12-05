@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.LiveCollections.DataSources;
@@ -80,18 +81,11 @@ public sealed class CombineDataSourcesSamples
         var observable = new ObservableCollection<string> { "alpha" };
         var source = dataSourceFactory.CreateObservable(observable);
 
-        await using var inner = providerFactory.Create<string, IEnumerable<string>>(
-            items => items.ToList(),
-            source
-        );
+        // A provider is a data source, whatever its collection type, so it feeds another provider as it is.
+        var inner = providerFactory.Create(items => items.ToImmutableArray(), source);
 
-        var innerSource = inner.AsDataSource();
-
-        await using var outer = providerFactory.Create(
-            items => items.ToList(),
-            innerSource,
-            owns: false
-        );
+        // The outer provider owns the inner one by default, so disposing it disposes the inner provider and its source.
+        await using var outer = providerFactory.Create(items => items.ToList(), inner);
 
         var before = outer.Collection;
 
@@ -102,5 +96,10 @@ public sealed class CombineDataSourcesSamples
 
         Assert.Equal(["alpha"], before);
         Assert.Equal(["alpha", "beta"], after);
+
+        await outer.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => inner.Collection);
+        Assert.Throws<ObjectDisposedException>(() => source.Collection);
     }
 }
