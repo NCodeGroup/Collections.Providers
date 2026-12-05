@@ -51,13 +51,22 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
 {
     private bool IsDisposed { get; set; }
     private bool Owns { get; }
+    private List<T> Items { get; }
 
     /// <inheritdoc />
     /// <remarks>
     /// Returns the static collection provided during construction. This collection is
     /// materialized as a <see cref="List{T}"/> and will not change.
     /// </remarks>
-    public IEnumerable<T> Collection { get; }
+    /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
+    public IEnumerable<T> Collection
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
+            return Items;
+        }
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StaticCollectionDataSource{T}"/> class
@@ -69,8 +78,8 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
     /// </param>
     /// <param name="owns">
     /// When <c>true</c>, the data source takes ownership of the collection items (not the
-    /// collection itself) and will dispose any items that implement <see cref="IDisposable"/>
-    /// when the data source is disposed. When <c>false</c>, the caller retains ownership.
+    /// collection itself) and will dispose each item that implements <see cref="IDisposable"/>
+    /// at run time, whatever <typeparamref name="T"/> is declared as, when the data source is disposed. When <c>false</c>, the caller retains ownership.
     /// Defaults to <c>true</c>.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> is <c>null</c>.</exception>
@@ -79,14 +88,19 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
         ArgumentNullException.ThrowIfNull(collection);
 
         Owns = owns;
-        Collection = collection.ToList();
+        Items = collection.ToList();
     }
 
     /// <inheritdoc />
     /// <remarks>
     /// <para>
-    /// When <see cref="Owns"/> is <c>true</c> and the items implement <see cref="IDisposable"/>,
-    /// all items in the collection are disposed. The collection itself is not disposed.
+    /// When <see cref="Owns"/> is <c>true</c>, each item that implements <see cref="IDisposable"/> at
+    /// run time is disposed, whatever <typeparamref name="T"/> is declared as, and any other item is
+    /// skipped. The collection itself is not disposed.
+    /// </para>
+    /// <para>
+    /// Whether or not the data source owns its items, it is marked disposed, and <see cref="Collection"/>
+    /// throws <see cref="ObjectDisposedException"/> afterwards.
     /// </para>
     /// <para>
     /// This method is idempotent and can be called multiple times safely.
@@ -94,11 +108,12 @@ public sealed class StaticCollectionDataSource<T> : ICollectionDataSource<T>, ID
     /// </remarks>
     public void Dispose()
     {
-        if (!Owns || IsDisposed) return;
+        if (IsDisposed) return;
         IsDisposed = true;
 
-        var disposableCollection = Collection as IEnumerable<IDisposable>;
-        disposableCollection?.DisposeAll();
+        if (!Owns) return;
+
+        Items.OfType<IDisposable>().DisposeAll();
     }
 
     /// <inheritdoc />

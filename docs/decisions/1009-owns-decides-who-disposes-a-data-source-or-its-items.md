@@ -1,6 +1,6 @@
 # 1009. owns decides who disposes a data source or its items
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1018)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 

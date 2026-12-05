@@ -48,7 +48,8 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// <para>
 /// When <see cref="Dispose"/> is called, the event subscription is removed. If the data source owns
-/// the collection items and they implement <see cref="IDisposable"/>, they will also be disposed.
+/// the collection items, each item that implements <see cref="IDisposable"/> at run time is also disposed,
+/// whatever <typeparamref name="T"/> is declared as.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -91,7 +92,8 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// </param>
     /// <param name="owns">
     /// When <c>true</c>, the data source takes ownership of the collection items (not the collection itself)
-    /// and will dispose any items that implement <see cref="IDisposable"/> when the data source is disposed.
+    /// and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
+    /// <typeparamref name="T"/> is declared as, when the data source is disposed.
     /// When <c>false</c>, the caller retains ownership of the items. Defaults to <c>true</c>.
     /// </param>
     /// <remarks>
@@ -146,9 +148,9 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
 
             disposables = [];
 
-            if (Owns && ObservableCollection is IEnumerable<IDisposable> disposableCollection)
+            if (Owns)
             {
-                disposables.AddRange(disposableCollection);
+                disposables.AddRange(ObservableCollection.OfType<IDisposable>());
             }
 
             if (ChangeTokenSource is not null)

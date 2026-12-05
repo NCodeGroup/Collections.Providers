@@ -79,8 +79,9 @@ public interface ICollectionDataSourceFactory
     /// being passed to this method.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the collection and will
-    /// dispose it (if disposable) when disposed. When <c>false</c>, the caller retains ownership.
+    /// When <c>true</c>, the created data source takes ownership of the collection's items (not the collection itself)
+    /// and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
+    /// <typeparamref name="T"/> is declared as, when disposed. When <c>false</c>, the caller retains ownership.
     /// Defaults to <c>true</c>.
     /// </param>
     /// <returns>
@@ -108,8 +109,9 @@ public interface ICollectionDataSourceFactory
     /// <see cref="ObservableCollection{T}.CollectionChanged"/> events to detect changes.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the observable collection
-    /// and will dispose it (if disposable) when disposed. When <c>false</c>, the caller retains ownership.
+    /// When <c>true</c>, the created data source takes ownership of the observable collection's items (not the collection itself)
+    /// and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
+    /// <typeparamref name="T"/> is declared as, when disposed. When <c>false</c>, the caller retains ownership.
     /// Defaults to <c>true</c>.
     /// </param>
     /// <returns>
