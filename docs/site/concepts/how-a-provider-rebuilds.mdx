@@ -15,7 +15,7 @@ A source reports a change through `GetChangeToken()`, which returns an `IChangeT
 
 A provider subscribes to its change-token producers on the first read of `Collection` or the first call of `GetChangeToken()`. It never subscribes in the constructor, so a provider that is never read pays for neither the subscription nor the build.
 
-The producers are the data source and any extra producers passed to the provider's constructor. With several sources, an internal composite aggregates them.
+The producers are the data sources and any extra producers passed to the provider's constructor. With several sources, the provider subscribes to each of them and concatenates their collections in source order.
 
 ## A full rebuild
 

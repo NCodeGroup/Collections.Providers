@@ -1,6 +1,6 @@
 # 1011. Reads take no lock, and rebuilds run one at a time under the provider's lock
 
-- **Status:** Accepted (amended by 1016, 1020)
+- **Status:** Accepted (amended by 1016, 1020, 1021)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
@@ -12,7 +12,7 @@ edited an `ObservableCollection<T>`, or the polling task's thread-pool thread.
 ## Decision
 
 - `Collection` and `GetChangeToken()` return their cached value without a lock. The first call takes the provider's lock,
-  a `System.Threading.Lock` where the target framework has one (the `LockAlias` in `BaseCollectionProvider.cs`), and
+  a `System.Threading.Lock` where the target framework has one (the `LockAlias` in `ChangeSignalingCache.cs`), and
   initializes once under it (`Collection_IsThreadSafe_ForConcurrentAccess`: 100 concurrent reads, one `CreateCollection`
   call, one instance; `GetChangeToken_IsThreadSafe_ForConcurrentAccess`).
 - A rebuild runs under the same lock on the signalling thread, so rebuilds never overlap, and it replaces the cached
@@ -23,7 +23,8 @@ edited an `ObservableCollection<T>`, or the polling task's thread-pool thread.
   `GetChangeToken_ThrowsObjectDisposedException_WhenDisposed`) and a late signal does nothing
   (`ChangeNotification_DoesNotFire_WhenDisposed`, `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`).
 - `CompositeCollectionDataSource`, `ObservableCollectionDataSource` and `PeriodicPollingCollectionDataSource` follow the
-  same pattern.
+  same pattern, through the shared `ChangeSignal` and `ChangeSignalingCache<TValue>`
+  ([ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)).
 
 ## Options considered
 
@@ -44,7 +45,8 @@ edited an `ObservableCollection<T>`, or the polling task's thread-pool thread.
 ## References
 
 - [BaseCollectionProvider.cs](../../src/NCode.LiveCollections/BaseCollectionProvider.cs)
-- [CompositeCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/CompositeCollectionDataSource.cs)
+- [ChangeSignal.cs](../../src/NCode.LiveCollections/ChangeSignal.cs)
+- [ChangeSignalingCache.cs](../../src/NCode.LiveCollections/ChangeSignalingCache.cs)- [CompositeCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/CompositeCollectionDataSource.cs)
 - [ObservableCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/ObservableCollectionDataSource.cs)
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
 - [BaseCollectionProviderTests.cs](../../tests/NCode.LiveCollections.Tests/BaseCollectionProviderTests.cs)

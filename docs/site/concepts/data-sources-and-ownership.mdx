@@ -29,7 +29,7 @@ A source of your own implements `ICollectionDataSource<T>`.
 A data source can hold a timer, an event subscription or disposable items, and it reaches a provider either made for that provider or resolved from a DI container, which disposes what it resolved. The `owns` flag settles who disposes it.
 
 - A provider's single-source constructors default `owns` to `true`, and the provider disposes that source in `DisposeAsync`.
-- Its several-source constructors default `owns` to `false`, because such sources usually come from DI. The provider always disposes its internal composite, and the composite's `Owns` decides whether it disposes each source.
+- Its several-source constructors default `owns` to `false`, because such sources usually come from DI. The provider disposes each source only when `owns` is `true`.
 - Extra change-token producers are never disposed.
 - `CompositeCollectionDataSource<T>.Owns` defaults to `false`.
 - On static and observable sources, `owns` defaults to `true` and means the items: disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped, and the collection itself is never disposed.
