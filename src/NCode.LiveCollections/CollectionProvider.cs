@@ -242,6 +242,6 @@ public class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TIt
     private static ImmutableArray<ISupportChangeToken> ProducersOf(CollectionProviderOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return options.AdditionalChangeTokenProducers.IsDefault ? [] : options.AdditionalChangeTokenProducers;
+        return ChangeTokenProducers.OrEmpty(options.AdditionalChangeTokenProducers);
     }
 }

@@ -114,9 +114,9 @@ public class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
         ArgumentNullException.ThrowIfNull(dataSources);
         ArgumentNullException.ThrowIfNull(options);
 
-        var producers = options.AdditionalChangeTokenProducers;
+        var producers = ChangeTokenProducers.OrEmpty(options.AdditionalChangeTokenProducers);
 
-        return new CompositeCollectionDataSource<T>(dataSources, producers.IsDefault ? [] : producers)
+        return new CompositeCollectionDataSource<T>(dataSources, producers)
         {
             Owns = owns,
             CombineFunc = options.CombineFunc ?? CompositeCollectionDataSource<T>.DefaultCombineFunc,
