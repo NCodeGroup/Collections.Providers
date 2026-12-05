@@ -548,6 +548,146 @@ public class PeriodicPollingCollectionDataSourceTests
         await dataSource.DisposeAsync();
     }
 
+    [Fact]
+    public async Task ConsumerCallbackException_DoesNotEndPolling_WhenUsingDefaultHandler()
+    {
+        var time = CreateTimeProvider();
+        var refreshCount = 0;
+        using var refreshed = new SemaphoreSlim(0);
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [0],
+            RefreshInterval,
+            (_, _, _) =>
+            {
+                var count = Interlocked.Increment(ref refreshCount);
+                refreshed.Release();
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([count]));
+            },
+            timeProvider: time);
+        dataSource.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
+
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+
+        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        Assert.False(dataSource.PollingTask.IsCompleted);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_IsNotPassedToExceptionHandler()
+    {
+        var time = CreateTimeProvider();
+        var handled = new List<Exception>();
+        using var refreshed = new SemaphoreSlim(0);
+        var consumerRan = new TaskCompletionSource();
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [0],
+            RefreshInterval,
+            (_, _, _) =>
+            {
+                refreshed.Release();
+                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1]));
+            },
+            (exceptionInfo, _) =>
+            {
+                lock (handled) handled.Add(exceptionInfo.SourceException);
+                return ValueTask.CompletedTask;
+            },
+            time);
+        dataSource.GetChangeToken().RegisterChangeCallback(
+            _ =>
+            {
+                consumerRan.TrySetResult();
+                throw new InvalidOperationException("Consumer");
+            },
+            null);
+
+        time.Advance(RefreshInterval);
+        await consumerRan.Task.WaitAsync(Deadline);
+        time.Advance(RefreshInterval);
+        Assert.True(await refreshed.WaitAsync(Deadline));
+        Assert.True(await refreshed.WaitAsync(Deadline));
+
+        lock (handled) Assert.Empty(handled);
+    }
+
+    [Fact]
+    public async Task RefreshException_IsStillHandled_AfterConsumerCallbackThrew()
+    {
+        var time = CreateTimeProvider();
+        var expectedException = new InvalidOperationException("Refresh");
+        var handled = new List<Exception>();
+        var handledTcs = new TaskCompletionSource();
+        var consumerRan = new TaskCompletionSource();
+        var refreshCount = 0;
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [0],
+            RefreshInterval,
+            (_, _, _) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    return ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1]));
+                }
+
+                throw expectedException;
+            },
+            (exceptionInfo, _) =>
+            {
+                lock (handled) handled.Add(exceptionInfo.SourceException);
+                handledTcs.TrySetResult();
+                return ValueTask.CompletedTask;
+            },
+            time);
+        dataSource.GetChangeToken().RegisterChangeCallback(
+            _ =>
+            {
+                consumerRan.TrySetResult();
+                throw new InvalidOperationException("Consumer");
+            },
+            null);
+
+        time.Advance(RefreshInterval);
+        await consumerRan.Task.WaitAsync(Deadline);
+        time.Advance(RefreshInterval);
+        await handledTcs.Task.WaitAsync(Deadline);
+
+        lock (handled) Assert.Same(expectedException, Assert.Single(handled));
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_UpdatesCollection_AndSignalsOtherConsumers()
+    {
+        var time = CreateTimeProvider();
+        var otherConsumerRan = new TaskCompletionSource();
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [0],
+            RefreshInterval,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1, 2])),
+            timeProvider: time);
+        var oldToken = dataSource.GetChangeToken();
+        oldToken.RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
+        oldToken.RegisterChangeCallback(_ => otherConsumerRan.TrySetResult(), null);
+
+        time.Advance(RefreshInterval);
+        await otherConsumerRan.Task.WaitAsync(Deadline);
+
+        var newToken = dataSource.GetChangeToken();
+        Assert.Equal([1, 2], dataSource.Collection);
+        Assert.NotSame(oldToken, newToken);
+        Assert.False(newToken.HasChanged);
+    }
+
     #endregion
 
     #region Dispose Tests
