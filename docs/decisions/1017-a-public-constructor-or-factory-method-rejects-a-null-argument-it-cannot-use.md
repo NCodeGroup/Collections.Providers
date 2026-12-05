@@ -1,6 +1,6 @@
 # 1017. A public constructor or factory method rejects a null argument it cannot use
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1023)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
