@@ -326,7 +326,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        await DisposeAsyncCore();
+        await DisposeAsyncCore().ConfigureAwait(false);
         GC.SuppressFinalize(this);
     }
 
@@ -351,7 +351,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         var disposables = Cache.Close(Owned);
         if (disposables is null) return;
 
-        await disposables.DisposeAllAsync();
+        await disposables.DisposeAllAsync().ConfigureAwait(false);
     }
 
     /// <summary>

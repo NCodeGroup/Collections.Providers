@@ -19,12 +19,6 @@
 
 using Microsoft.Extensions.Primitives;
 
-#if NET10_0_OR_GREATER
-using LockAlias = System.Threading.Lock;
-#else
-using LockAlias = object;
-#endif
-
 namespace NCode.LiveCollections;
 
 /// <summary>
@@ -67,7 +61,7 @@ internal class ChangeSignalingCache<TValue>(
     /// <summary>
     /// Gets the lock that guards every write of the cache's state.
     /// </summary>
-    private LockAlias SyncObj { get; } = new();
+    private Lock SyncObj { get; } = new();
 
     /// <summary>
     /// Gets the token that consumers hold. It is swapped under <see cref="SyncObj"/>.

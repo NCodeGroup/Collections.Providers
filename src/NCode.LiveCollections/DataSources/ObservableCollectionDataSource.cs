@@ -22,12 +22,6 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
 
-#if NET10_0_OR_GREATER
-using LockAlias = System.Threading.Lock;
-#else
-using LockAlias = object;
-#endif
-
 namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
@@ -63,7 +57,7 @@ namespace NCode.LiveCollections.DataSources;
 public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
     private bool Owns { get; }
-    private LockAlias SyncObj { get; } = new();
+    private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
     private ChangeSignal Signal { get; }
     private ObservableCollection<T> ObservableCollection { get; }
