@@ -230,6 +230,8 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
             if (IsDisposed) return;
 
             LastSignalTimestamp = TimeProvider.GetTimestamp();
+
+            // this arms the one-shot quiet-period timer again, and the result isn't needed
             _ = QuietTimer?.Change(QuietPeriod, Timeout.InfiniteTimeSpan);
         }
     }
@@ -254,6 +256,8 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
             if (elapsed < QuietPeriod)
             {
                 var remainder = QuietPeriod - elapsed;
+
+                // this re-arms the one-shot quiet-period timer for the remainder, and the result isn't needed
                 _ = QuietTimer?.Change(remainder, Timeout.InfiniteTimeSpan);
                 return;
             }
@@ -302,8 +306,9 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
     /// Marks this data source disposed and drops what it caches.
     /// </summary>
     /// <returns>
-    /// Everything for the caller to dispose after this call, outside the lock, timer last so that it is disposed first,
-    /// or <c>null</c> when an earlier call has closed this data source already.
+    /// Everything for the caller to dispose after this call, outside the lock, listed as the owned source, the
+    /// subscription, the change token's owner and the timer, so that disposing the list in reverse order disposes the
+    /// timer first and the owned source last, or <c>null</c> when an earlier call has closed this data source already.
     /// </returns>
     private List<object>? Close()
     {
@@ -314,6 +319,8 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
             if (IsDisposed) return null;
             IsDisposed = true;
 
+            // DisposeAll and DisposeAllAsync dispose a list in reverse order, so the timer is added last to be disposed
+            // first, which keeps a pending signal from firing while the rest is disposed
             List<object> disposables = [];
 
             if (Owns)

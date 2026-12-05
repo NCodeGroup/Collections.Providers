@@ -40,17 +40,12 @@ public static class CollectionDataSourceDebounceExtensions
     {
         /// <summary>
         /// Debounces this data source, so that a burst of its signals becomes one signal after it has been quiet for a
-        /// period of time.
+        /// period of time. The result owns this data source and disposes it when it is disposed.
         /// </summary>
-        /// <param name="quietPeriod">
-        /// The time that this data source must stay quiet before the result signals, from 1 millisecond to
-        /// 4,294,967,294 milliseconds.
-        /// </param>
-        /// <param name="timeProvider">
-        /// The clock that the quiet period is timed on, such as <c>TimeProvider.System</c>. Its <c>CreateTimer</c> and
-        /// <c>GetTimestamp</c> must follow the same clock, as those of <c>TimeProvider.System</c> and
-        /// <c>FakeTimeProvider</c> do.
-        /// </param>
+        /// <inheritdoc cref="Debounce{T}(ICollectionDataSource{T}, TimeSpan, TimeProvider, bool)"
+        ///     path="/param[@name='quietPeriod']"/>
+        /// <inheritdoc cref="Debounce{T}(ICollectionDataSource{T}, TimeSpan, TimeProvider, bool)"
+        ///     path="/param[@name='timeProvider']"/>
         /// <returns>A data source that disposes this data source when it is disposed.</returns>
         /// <remarks>
         /// <para>
@@ -84,7 +79,8 @@ public static class CollectionDataSourceDebounceExtensions
 
         /// <summary>
         /// Debounces this data source, so that a burst of its signals becomes one signal after it has been quiet for a
-        /// period of time.
+        /// period of time. The result disposes this data source when it is disposed only when <paramref name="owns"/>
+        /// is <c>true</c>.
         /// </summary>
         /// <param name="quietPeriod">
         /// The time that this data source must stay quiet before the result signals, from 1 millisecond to
