@@ -107,6 +107,9 @@ public sealed class DeriveDataSourceSamples
         // end-snippet
 
         Assert.Equal(["SEARCH", "EXPORT"], derived);
+
+        await upper.DisposeAsync();
+
         Assert.Equal(["search", "export"], provider.Collection);
     }
 }
