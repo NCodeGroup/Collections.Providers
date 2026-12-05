@@ -376,8 +376,9 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// Concatenates the data sources' collections in source order into an immutable snapshot, so a collection factory
     /// that returns its items as given hands out a snapshot rather than a query that reads the sources again.
     /// </summary>
-    private static ImmutableArray<TItem> CombineCollections(IEnumerable<ICollectionDataSource<TItem>> dataSources) =>
-        CompositeCollectionDataSource<TItem>
-            .DefaultCombineFunc(dataSources.Select(dataSource => dataSource.Collection))
-            .ToImmutableArray();
+    private static ImmutableArray<TItem> CombineCollections(IEnumerable<ICollectionDataSource<TItem>> dataSources)
+    {
+        var collections = dataSources.Select(dataSource => dataSource.Collection);
+        return CompositeCollectionDataSource<TItem>.DefaultCombineFunc(collections).ToImmutableArray();
+    }
 }
