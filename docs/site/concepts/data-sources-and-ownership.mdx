@@ -22,7 +22,7 @@ A source of your own implements `ICollectionDataSource<T>`.
 
 ## A provider is a source
 
-`BaseCollectionProvider` implements `ICollectionDataSource<TItem>`, so one provider can feed another. `AsDataSource()` wraps an `ICollectionProvider<TItem, IEnumerable<TItem>>` as a source.
+`ICollectionProvider<TItem, TCollection>` is an `IDisposableCollectionDataSource<TItem>`, so every provider, whatever its collection type, can feed another provider or a composite. Its data source `Collection` returns the same items as its own `Collection`.
 
 ## Who disposes what
 
@@ -34,7 +34,7 @@ A data source can hold a timer, an event subscription or disposable items, and i
 - `CompositeCollectionDataSource<T>.Owns` defaults to `false`.
 - On static and observable sources, `owns` defaults to `true` and means the items: disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped, and the collection itself is never disposed.
 - A polling source owns neither its state nor its items.
-- The `AsDataSource()` adapter disposes nothing, so the provider it wraps stays its caller's to dispose.
+- An inner provider given to another provider or a composite is a source like any other: an owner disposes it, and `owns: false` leaves it to its caller.
 
 The factory defaults match. `Create` with one source defaults to `true`, and with several to `false`. `CreateStatic` and `CreateObservable` default to `true`, and `CreateComposite` to `false`.
 

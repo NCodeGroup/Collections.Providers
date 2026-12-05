@@ -36,7 +36,7 @@ public sealed class MyDataSource : ICollectionDataSource<string>, IDisposable
 ## The Abstractions
 
 - `ICollectionDataSource<T>`: a source of items with change token support.
-- `ICollectionProvider<TItem, TCollection>`: aggregates several data sources into one collection.
+- `ICollectionProvider<TItem, TCollection>`: aggregates several data sources into one collection, and is itself a disposable data source that can feed another provider.
 - `ISupportChangeToken`: an object that signals changes through `IChangeToken`.
 - `INullChangeToken`: a change token that never signals.
 - `ICollectionDataSourceFactory` and `ICollectionProviderFactory`: create data sources and providers.

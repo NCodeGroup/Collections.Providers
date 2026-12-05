@@ -47,8 +47,8 @@ namespace NCode.LiveCollections;
 /// <typeparamref name="TCollection"/> is constructed from the source items.
 /// </para>
 /// <para>
-/// This class also implements <see cref="ICollectionDataSource{T}"/> to allow providers
-/// to be composed hierarchically.
+/// Through <see cref="ICollectionProvider{TItem,TCollection}"/>, the provider is itself an
+/// <see cref="IDisposableCollectionDataSource{T}"/>, so it can be passed to another provider as a data source.
 /// </para>
 /// <para>
 /// An exception thrown by a consumer's change callback, which runs when the change token signals, is dropped:
@@ -60,9 +60,7 @@ namespace NCode.LiveCollections;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="CollectionProvider{TItem,TCollection}"/>
 [PublicAPI]
-public abstract class BaseCollectionProvider<TItem, TCollection> :
-    ICollectionProvider<TItem, TCollection>,
-    ICollectionDataSource<TItem>
+public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionProvider<TItem, TCollection>
     where TCollection : IEnumerable<TItem>
 {
     /// <summary>
@@ -74,6 +72,12 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// Gets the cache that builds the collection, subscribes to the producers and signals the change token.
     /// </summary>
     private ChangeSignalingCache<TCollection> Cache { get; }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Returns <see cref="Collection"/>, so a provider of any collection type can feed another provider.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">Thrown if the provider has been disposed.</exception>
     IEnumerable<TItem> ICollectionDataSource<TItem>.Collection => Collection;
 
     /// <inheritdoc />

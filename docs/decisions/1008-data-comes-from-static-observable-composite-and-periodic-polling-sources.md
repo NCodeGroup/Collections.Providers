@@ -1,6 +1,6 @@
 # 1008. Data comes from static, observable, composite and periodic polling sources
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1023)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
@@ -53,13 +53,13 @@ Data arrives fixed, pushed in-process, from several sources, or only by asking a
 - [ObservableCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/ObservableCollectionDataSource.cs)
 - [CompositeCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/CompositeCollectionDataSource.cs)
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
-- [CollectionProviderExtensions.cs](../../src/NCode.LiveCollections/CollectionProviderExtensions.cs)
+- [CollectionProviderExtensions.cs](https://github.com/NCodeGroup/LiveCollections/blob/v3.0.1/src/NCode.LiveCollections/CollectionProviderExtensions.cs)
 - [DefaultCollectionDataSourceFactory.cs](../../src/NCode.LiveCollections/DefaultCollectionDataSourceFactory.cs)
 - [ICollectionDataSourceFactory.cs](../../src/NCode.LiveCollections.Abstractions/ICollectionDataSourceFactory.cs)
 - [StaticCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/StaticCollectionDataSourceTests.cs)
 - [ObservableCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/ObservableCollectionDataSourceTests.cs)
 - [CompositeCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/CompositeCollectionDataSourceTests.cs)
 - [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs)
-- [CollectionDataSourceAdapterTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/CollectionDataSourceAdapterTests.cs)
+- [CollectionDataSourceAdapterTests.cs](https://github.com/NCodeGroup/LiveCollections/blob/v3.0.1/tests/NCode.LiveCollections.Tests/DataSources/CollectionDataSourceAdapterTests.cs)
 - [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
 - [#52](https://github.com/NCodeGroup/Collections.Providers/issues/52)
