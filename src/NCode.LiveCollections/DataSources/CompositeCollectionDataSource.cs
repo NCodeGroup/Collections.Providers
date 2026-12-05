@@ -212,6 +212,6 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         return CombineFunc(collections);
     }
 
-    private static IEnumerable<T> DefaultCombineFunc(IEnumerable<IEnumerable<T>> collections) =>
+    internal static IEnumerable<T> DefaultCombineFunc(IEnumerable<IEnumerable<T>> collections) =>
         collections.SelectMany(collection => collection);
 }

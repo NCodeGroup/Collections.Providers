@@ -29,7 +29,7 @@ namespace NCode.LiveCollections;
 
 /// <summary>
 /// Caches a value that is rebuilt whenever one of its change token producers signals, and hands consumers a change
-/// token that signals after each rebuild. This is ADR-1011's pattern, shared by providers and composite data sources.
+/// token that signals after each rebuild. Providers and composite data sources share it.
 /// </summary>
 /// <typeparam name="TValue">The type of the cached value, which may be a value type.</typeparam>
 /// <remarks>
@@ -42,18 +42,42 @@ namespace NCode.LiveCollections;
 /// <param name="owner">The object that exposes the value, named by the <see cref="ObjectDisposedException"/> thrown after disposal.</param>
 /// <param name="producers">The change token producers whose signals rebuild the value.</param>
 /// <param name="build">Builds the value. It runs under the lock, and an exception it throws leaves the cache as it was.</param>
-internal sealed class ChangeSignalingCache<TValue>(
+// the lock, rebuild and cancel-after-unlock order is ADR-1011's pattern
+internal class ChangeSignalingCache<TValue>(
     object owner,
     IReadOnlyCollection<ISupportChangeToken> producers,
     Func<TValue> build
 )
 {
+    /// <summary>
+    /// Gets the object that exposes the value.
+    /// </summary>
     private object Owner { get; } = owner;
+
+    /// <summary>
+    /// Gets the change token producers whose signals rebuild the value.
+    /// </summary>
     private IReadOnlyCollection<ISupportChangeToken> Producers { get; } = producers;
+
+    /// <summary>
+    /// Gets the function that builds the value, which runs while the lock is held.
+    /// </summary>
     private Func<TValue> Build { get; } = build;
 
+    /// <summary>
+    /// Gets the lock that guards every write of the cache's state.
+    /// </summary>
     private LockAlias SyncObj { get; } = new();
-    private ChangeSignal Signal { get; } = new();
+
+    /// <summary>
+    /// Gets the token that consumers hold. It is swapped under <see cref="SyncObj"/>.
+    /// </summary>
+    private ChangeSignal Signal { get; } = new(owner);
+
+    /// <summary>
+    /// Gets or sets the subscriptions to the producers, or <c>null</c> until the first read and after disposal.
+    /// Callers hold <see cref="SyncObj"/>.
+    /// </summary>
     private List<IDisposable>? Registrations { get; set; }
 
     /// <summary>
@@ -62,9 +86,16 @@ internal sealed class ChangeSignalingCache<TValue>(
     /// </summary>
     private sealed class Snapshot(TValue value)
     {
+        /// <summary>
+        /// Gets the built value.
+        /// </summary>
         public TValue Value { get; } = value;
     }
 
+    /// <summary>
+    /// Gets or sets the built value, or <c>null</c> until it is first built and after disposal.
+    /// It is replaced whole under <see cref="SyncObj"/> and read without the lock.
+    /// </summary>
     private Snapshot? Current { get; set; }
 
     /// <summary>
@@ -120,8 +151,14 @@ internal sealed class ChangeSignalingCache<TValue>(
         }
     }
 
+    /// <summary>
+    /// Throws when the cache has been closed.
+    /// </summary>
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, Owner);
 
+    /// <summary>
+    /// Subscribes to the producers and builds the value, on the first read of the value.
+    /// </summary>
     private Snapshot Initialize()
     {
         lock (SyncObj)
@@ -130,11 +167,16 @@ internal sealed class ChangeSignalingCache<TValue>(
             if (snapshot is not null) return snapshot;
 
             ThrowIfDisposed();
-            InitializeChangeToken();
+
+            // the call subscribes to the producers and creates the token; without it the value would never rebuild
+            _ = InitializeChangeToken();
             return Refresh();
         }
     }
 
+    /// <summary>
+    /// Subscribes to the producers and creates the token, on the first read of the value or the token.
+    /// </summary>
     private IChangeToken InitializeChangeToken()
     {
         lock (SyncObj)
@@ -147,10 +189,13 @@ internal sealed class ChangeSignalingCache<TValue>(
             [
                 ..Producers.Select(producer => ChangeToken.OnChange(producer.GetChangeToken, HandleChange)),
             ];
-            return Signal.GetOrCreate();
+            return Signal.GetOrCreate(SyncObj);
         }
     }
 
+    /// <summary>
+    /// Rebuilds the value and swaps the token when a producer signals, then signals the old token.
+    /// </summary>
     private void HandleChange()
     {
         if (IsDisposed) return;
@@ -179,7 +224,10 @@ internal sealed class ChangeSignalingCache<TValue>(
         ChangeSignal.CancelAndDispose(oldTokenSource);
     }
 
-    // callers hold the lock
+    /// <summary>
+    /// Builds the value and caches it. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The build closed the cache, which caches nothing.</exception>
     private Snapshot Refresh()
     {
         var snapshot = Create();
@@ -188,6 +236,8 @@ internal sealed class ChangeSignalingCache<TValue>(
         return snapshot;
     }
 
-    // callers hold the lock
+    /// <summary>
+    /// Builds the value without caching it. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
     private Snapshot Create() => new(Build());
 }

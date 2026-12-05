@@ -74,7 +74,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 {
     private LockAlias SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
-    private ChangeSignal Signal { get; } = new();
+    private ChangeSignal Signal { get; }
 
     private TState State { get; }
     private IReadOnlyCollection<TItem> CurrentCollection { get; set; }
@@ -166,6 +166,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
 
         State = state;
+        Signal = new ChangeSignal(this);
         CurrentCollection = initialCollection;
         RefreshCollectionAsync = refreshCollectionAsync;
         HandleExceptionAsync = handleExceptionAsync ?? DefaultHandleExceptionAsync;
@@ -226,19 +227,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
-    public IChangeToken GetChangeToken() => Signal.Token ?? InitializeChangeToken();
+    public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
-    private IChangeToken InitializeChangeToken()
-    {
-        lock (SyncObj)
-        {
-            var token = Signal.Token;
-            if (token is not null) return token;
-
-            ThrowIfDisposed();
-            return Signal.GetOrCreate();
-        }
-    }
     private async ValueTask PeriodicTimerAsync()
     {
         var cancellationToken = PeriodicCancellationSource.Token;

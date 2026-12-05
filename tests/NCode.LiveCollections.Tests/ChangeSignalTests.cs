@@ -20,12 +20,18 @@ namespace NCode.LiveCollections.Tests;
 
 public class ChangeSignalTests
 {
+    #region Test Helpers
+
+    private static ChangeSignal CreateSignal() => new(new object());
+
+    #endregion
+
     #region Token Property Tests
 
     [Fact]
     public void Token_BeforeFirstUse_IsNull()
     {
-        var signal = new ChangeSignal();
+        var signal = CreateSignal();
 
         Assert.Null(signal.Token);
     }
@@ -37,13 +43,27 @@ public class ChangeSignalTests
     [Fact]
     public void GetOrCreate_CalledTwice_ReturnsTheSameToken()
     {
-        var signal = new ChangeSignal();
+        var signal = CreateSignal();
+        var syncObj = new Lock();
 
-        var first = signal.GetOrCreate();
-        var second = signal.GetOrCreate();
+        var first = signal.GetOrCreate(syncObj);
+        var second = signal.GetOrCreate(syncObj);
 
         Assert.Same(first, second);
         Assert.Same(first, signal.Token);
+    }
+
+    [Fact]
+    public void GetOrCreate_AfterClose_ThrowsObjectDisposedExceptionNamingTheOwner()
+    {
+        var owner = new List<int>();
+        var signal = new ChangeSignal(owner);
+        var syncObj = new Lock();
+        signal.Close();
+
+        var exception = Assert.Throws<ObjectDisposedException>(() => signal.GetOrCreate(syncObj));
+
+        Assert.Equal(typeof(List<int>).FullName, exception.ObjectName);
     }
 
     #endregion
@@ -53,7 +73,7 @@ public class ChangeSignalTests
     [Fact]
     public void Swap_WhenNoConsumerHoldsAToken_ReturnsNullAndCreatesNoToken()
     {
-        var signal = new ChangeSignal();
+        var signal = CreateSignal();
 
         var oldTokenSource = signal.Swap();
 
@@ -64,8 +84,8 @@ public class ChangeSignalTests
     [Fact]
     public void Swap_WhenAConsumerHoldsAToken_ReturnsItsSourceUncancelledAndCreatesANewToken()
     {
-        var signal = new ChangeSignal();
-        var oldToken = signal.GetOrCreate();
+        var signal = CreateSignal();
+        var oldToken = signal.GetOrCreate(new Lock());
 
         var oldTokenSource = signal.Swap();
 
@@ -84,23 +104,26 @@ public class ChangeSignalTests
     [Fact]
     public void Close_WhenAConsumerHoldsAToken_ReturnsItsSourceAndClearsTheToken()
     {
-        var signal = new ChangeSignal();
-        signal.GetOrCreate();
+        var signal = CreateSignal();
+        signal.GetOrCreate(new Lock());
 
         var tokenSource = signal.Close();
+        var swapped = signal.Swap();
 
         Assert.NotNull(tokenSource);
         Assert.Null(signal.Token);
-        Assert.Null(signal.Swap());
+        Assert.Null(swapped);
         tokenSource.Dispose();
     }
 
     [Fact]
     public void Close_WhenNoTokenWasCreated_ReturnsNull()
     {
-        var signal = new ChangeSignal();
+        var signal = CreateSignal();
 
-        Assert.Null(signal.Close());
+        var tokenSource = signal.Close();
+
+        Assert.Null(tokenSource);
     }
 
     #endregion
@@ -118,23 +141,25 @@ public class ChangeSignalTests
     [Fact]
     public void CancelAndDispose_SignalsTheOldTokenOnly()
     {
-        var signal = new ChangeSignal();
-        var oldToken = signal.GetOrCreate();
+        var signal = CreateSignal();
+        var oldToken = signal.GetOrCreate(new Lock());
         var changed = 0;
         using var registration = oldToken.RegisterChangeCallback(_ => changed++, null);
+        var oldTokenSource = signal.Swap();
 
-        ChangeSignal.CancelAndDispose(signal.Swap());
+        ChangeSignal.CancelAndDispose(oldTokenSource);
 
         Assert.True(oldToken.HasChanged);
         Assert.Equal(1, changed);
-        Assert.False(signal.Token?.HasChanged);
+        Assert.NotNull(signal.Token);
+        Assert.False(signal.Token.HasChanged);
     }
 
     [Fact]
     public void CancelAndDispose_WhenAConsumerCallbackThrows_DropsTheExceptionAndStillNotifiesTheOthers()
     {
-        var signal = new ChangeSignal();
-        var token = signal.GetOrCreate();
+        var signal = CreateSignal();
+        var token = signal.GetOrCreate(new Lock());
         var notified = 0;
         using var throwing = token.RegisterChangeCallback(_ => throw new InvalidOperationException("consumer"), null);
         using var counting = token.RegisterChangeCallback(_ => notified++, null);
@@ -149,8 +174,8 @@ public class ChangeSignalTests
     [Fact]
     public void CancelAndDispose_DisposesTheTokenSource()
     {
-        var signal = new ChangeSignal();
-        signal.GetOrCreate();
+        var signal = CreateSignal();
+        signal.GetOrCreate(new Lock());
         var tokenSource = signal.Swap();
         Assert.NotNull(tokenSource);
 

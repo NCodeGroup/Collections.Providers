@@ -1,6 +1,7 @@
 # 1007. A provider rebuilds its collection when any change token it aggregates signals
 
-- **Status:** Accepted (amended by 1021)- **Date:** 2026-12-04
+- **Status:** Accepted (amended by 1021)
+- **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
 ## Context

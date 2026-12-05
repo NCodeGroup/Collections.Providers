@@ -65,7 +65,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     private bool Owns { get; }
     private LockAlias SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
-    private ChangeSignal Signal { get; } = new();
+    private ChangeSignal Signal { get; }
     private ObservableCollection<T> ObservableCollection { get; }
 
     /// <inheritdoc />
@@ -111,6 +111,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         ArgumentNullException.ThrowIfNull(observableCollection);
 
         Owns = owns;
+        Signal = new ChangeSignal(this);
         ObservableCollection = observableCollection;
         ObservableCollection.CollectionChanged += HandleChange;
     }
@@ -127,7 +128,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
-    public IChangeToken GetChangeToken() => Signal.Token ?? InitializeChangeToken();
+    public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
 
@@ -159,18 +160,6 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         }
 
         disposables.DisposeAll();
-    }
-
-    private IChangeToken InitializeChangeToken()
-    {
-        lock (SyncObj)
-        {
-            var token = Signal.Token;
-            if (token is not null) return token;
-
-            ThrowIfDisposed();
-            return Signal.GetOrCreate();
-        }
     }
 
     private void HandleChange(object? sender, NotifyCollectionChangedEventArgs e)

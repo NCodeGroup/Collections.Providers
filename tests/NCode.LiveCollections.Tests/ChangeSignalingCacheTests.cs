@@ -23,33 +23,45 @@ namespace NCode.LiveCollections.Tests;
 
 public class ChangeSignalingCacheTests
 {
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
+
     #region Test Helpers
 
     private sealed class TestProducer : ISupportChangeToken
     {
-        private ChangeSignal Signal { get; } = new();
+        private Lock SyncObj { get; } = new();
+        private ChangeSignal Signal { get; } = new(new object());
 
-        public IChangeToken GetChangeToken() => Signal.GetOrCreate();
+        public IChangeToken GetChangeToken() => Signal.GetOrCreate(SyncObj);
 
-        public void TriggerChange() => ChangeSignal.CancelAndDispose(Signal.Swap());
+        public void TriggerChange()
+        {
+            var tokenSource = Signal.Swap();
+            ChangeSignal.CancelAndDispose(tokenSource);
+        }
     }
 
     private sealed class Counter
     {
-        public int Builds { get; private set; }
+        private int _builds;
+
+        public int Builds => Volatile.Read(ref _builds);
 
         public bool Fail { get; set; }
 
+        public ManualResetEventSlim? Gate { get; init; }
+
         public int Build()
         {
-            Builds++;
+            var build = Interlocked.Increment(ref _builds);
+            Gate?.Wait(Deadline);
             if (Fail) throw new InvalidOperationException("build failed");
-            return Builds;
+            return build;
         }
     }
 
     private static ChangeSignalingCache<int> CreateCache(TestProducer producer, Counter counter) =>
-        new(new object(), [producer], counter.Build);
+        new(new Counter(), [producer], counter.Build);
 
     #endregion
 
@@ -72,25 +84,40 @@ public class ChangeSignalingCacheTests
     [Fact]
     public void Value_WithAValueTypeValue_ReturnsTheBuiltValue()
     {
-        var cache = new ChangeSignalingCache<ImmutableArray<int>>(new object(), [], () => [1, 2, 3]);
+        var cache = new ChangeSignalingCache<ImmutableArray<int>>(new Counter(), [], () => [1, 2, 3]);
 
-        Assert.False(cache.Value.IsDefault);
-        Assert.True(cache.Value.SequenceEqual([1, 2, 3]));
+        var value = cache.Value;
+
+        Assert.False(value.IsDefault);
+        Assert.True(value.SequenceEqual([1, 2, 3]));
     }
 
     [Fact]
-    public void Value_ForConcurrentReads_BuildsOnce()
+    public async Task Value_ForConcurrentReadsOfAnUnbuiltCache_BuildsOnce()
     {
-        var counter = new Counter();
+        const int readers = 8;
+        using var gate = new ManualResetEventSlim();
+        using var started = new CountdownEvent(readers);
+        var counter = new Counter { Gate = gate };
         var cache = CreateCache(new TestProducer(), counter);
+        var reads = Enumerable.Range(0, readers)
+            .Select(_ => Task.Run(() =>
+            {
+                started.Signal();
+                return cache.Value;
+            }))
+            .ToList();
+        Assert.True(started.Wait(Deadline));
 
-        Parallel.For(0, 100, _ => Assert.Equal(1, cache.Value));
+        gate.Set();
+        var values = await Task.WhenAll(reads);
 
+        Assert.All(values, value => Assert.Equal(1, value));
         Assert.Equal(1, counter.Builds);
     }
 
     [Fact]
-    public void Value_AfterClose_ThrowsObjectDisposedException()
+    public void Value_AfterClose_ThrowsObjectDisposedExceptionNamingTheOwner()
     {
         var cache = new ChangeSignalingCache<int>(new Counter(), [], () => 1);
         cache.Close([]);
@@ -123,7 +150,10 @@ public class ChangeSignalingCacheTests
     {
         var cache = CreateCache(new TestProducer(), new Counter());
 
-        Assert.Same(cache.GetChangeToken(), cache.GetChangeToken());
+        var first = cache.GetChangeToken();
+        var second = cache.GetChangeToken();
+
+        Assert.Same(first, second);
     }
 
     [Fact]
@@ -148,11 +178,12 @@ public class ChangeSignalingCacheTests
         var oldToken = cache.GetChangeToken();
 
         producer.TriggerChange();
+        var newToken = cache.GetChangeToken();
 
         Assert.Equal(2, cache.Value);
         Assert.True(oldToken.HasChanged);
-        Assert.NotSame(oldToken, cache.GetChangeToken());
-        Assert.False(cache.GetChangeToken().HasChanged);
+        Assert.NotSame(oldToken, newToken);
+        Assert.False(newToken.HasChanged);
     }
 
     [Fact]
@@ -177,15 +208,28 @@ public class ChangeSignalingCacheTests
         var cache = CreateCache(producer, counter);
         var value = cache.Value;
         var token = cache.GetChangeToken();
-
         counter.Fail = true;
+
         producer.TriggerChange();
+        var tokenAfterFailure = cache.GetChangeToken();
 
         Assert.Equal(value, cache.Value);
-        Assert.Same(token, cache.GetChangeToken());
+        Assert.Same(token, tokenAfterFailure);
         Assert.False(token.HasChanged);
+    }
 
+    [Fact]
+    public void Signal_AfterAFailedBuild_RebuildsAndSignalsTheTokenTakenBeforeTheFailure()
+    {
+        var counter = new Counter();
+        var producer = new TestProducer();
+        var cache = CreateCache(producer, counter);
+        _ = cache.Value;
+        var token = cache.GetChangeToken();
+        counter.Fail = true;
+        producer.TriggerChange();
         counter.Fail = false;
+
         producer.TriggerChange();
 
         Assert.True(token.HasChanged);
@@ -249,7 +293,8 @@ public class ChangeSignalingCacheTests
         var disposables = cache.Close([owned]);
 
         Assert.NotNull(disposables);
-        Assert.Same(owned, Assert.Single(disposables));
+        var single = Assert.Single(disposables);
+        Assert.Same(owned, single);
         Assert.True(cache.IsDisposed);
     }
 
@@ -258,8 +303,11 @@ public class ChangeSignalingCacheTests
     {
         var cache = CreateCache(new TestProducer(), new Counter());
 
-        Assert.NotNull(cache.Close([]));
-        Assert.Null(cache.Close([]));
+        var first = cache.Close([]);
+        var second = cache.Close([]);
+
+        Assert.NotNull(first);
+        Assert.Null(second);
     }
 
     #endregion

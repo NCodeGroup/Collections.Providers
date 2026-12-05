@@ -20,6 +20,7 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
+using NCode.LiveCollections.DataSources;
 
 namespace NCode.LiveCollections;
 
@@ -64,7 +65,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     ICollectionDataSource<TItem>
     where TCollection : IEnumerable<TItem>
 {
+    /// <summary>
+    /// Gets what the provider disposes with itself: the data sources it owns, which come first.
+    /// </summary>
     private IReadOnlyCollection<object> Owned { get; }
+
+    /// <summary>
+    /// Gets the cache that builds the collection, subscribes to the producers and signals the change token.
+    /// </summary>
     private ChangeSignalingCache<TCollection> Cache { get; }
     IEnumerable<TItem> ICollectionDataSource<TItem>.Collection => Collection;
 
@@ -165,9 +173,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </param>
     /// <remarks>
     /// <para>
-    /// This constructor concatenates the items of all provided data sources, in the order given,
-    /// and subscribes to each of them. Ownership of the
-    /// individual data sources is controlled by the <paramref name="owns"/> parameter.
+    /// This constructor concatenates the items of all provided data sources, in the order given, and subscribes
+    /// to each of them. Ownership of the individual data sources is controlled by the <paramref name="owns"/> parameter.
     /// </para>
     /// <para>
     /// The default value of <c>false</c> for <paramref name="owns"/> is appropriate when data
@@ -207,9 +214,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// </param>
     /// <remarks>
     /// <para>
-    /// This constructor concatenates the items of all provided data sources, in the order given,
-    /// and subscribes to each of them. Ownership of the
-    /// individual data sources is controlled by the <paramref name="owns"/> parameter.
+    /// This constructor concatenates the items of all provided data sources, in the order given, and subscribes
+    /// to each of them. Ownership of the individual data sources is controlled by the <paramref name="owns"/> parameter.
     /// </para>
     /// <para>
     /// Use this constructor when the collection should be refreshed not only when data sources
@@ -305,11 +311,17 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         await disposables.DisposeAllAsync();
     }
 
+    /// <summary>
+    /// Creates the cache, which calls <see cref="CreateCollection"/> with the items that <paramref name="readItems"/> reads.
+    /// </summary>
     private ChangeSignalingCache<TCollection> CreateCache(
         Func<IEnumerable<TItem>> readItems,
         IReadOnlyCollection<ISupportChangeToken> producers
     ) => new(this, producers, () => CreateCollection(readItems()));
 
+    /// <summary>
+    /// Concatenates the data sources' collections in source order, reading each one when it is enumerated.
+    /// </summary>
     private static IEnumerable<TItem> CombineCollections(IEnumerable<ICollectionDataSource<TItem>> dataSources) =>
-        dataSources.SelectMany(dataSource => dataSource.Collection);
+        CompositeCollectionDataSource<TItem>.DefaultCombineFunc(dataSources.Select(dataSource => dataSource.Collection));
 }

@@ -19,6 +19,12 @@
 
 using Microsoft.Extensions.Primitives;
 
+#if NET10_0_OR_GREATER
+using LockAlias = System.Threading.Lock;
+#else
+using LockAlias = object;
+#endif
+
 namespace NCode.LiveCollections;
 
 /// <summary>
@@ -26,14 +32,29 @@ namespace NCode.LiveCollections;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The type does no locking of its own. The owner calls <see cref="GetOrCreate"/>, <see cref="Swap"/> and
-/// <see cref="Close"/> while it holds its lock, and then calls <see cref="CancelAndDispose"/> after it has released
-/// the lock, so that consumers' callbacks run outside it (ADR-1011). <see cref="Token"/> may be read without the lock.
+/// <see cref="Swap"/> and <see cref="Close"/> do no locking: the owner calls them while it holds its lock, and then
+/// calls <see cref="CancelAndDispose"/> after it has released the lock, so that consumers' callbacks run outside it.
+/// <see cref="Token"/> may be read without the lock.
 /// </para>
 /// </remarks>
-internal sealed class ChangeSignal
+/// <param name="owner">The object that exposes the token, named by the <see cref="ObjectDisposedException"/> thrown after <see cref="Close"/>.</param>
+// the lock-then-swap-then-cancel order is ADR-1011's pattern
+internal class ChangeSignal(object owner)
 {
+    /// <summary>
+    /// Gets the object that exposes the token.
+    /// </summary>
+    private object Owner { get; } = owner;
+
+    /// <summary>
+    /// Gets or sets the source behind <see cref="Token"/>. Callers hold the owner's lock to change it.
+    /// </summary>
     private CancellationTokenSource? TokenSource { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether <see cref="Close"/> has run, after which no token is created.
+    /// </summary>
+    private bool IsClosed { get; set; }
 
     /// <summary>
     /// Gets the token that consumers hold, or <c>null</c> until it is first created and after <see cref="Close"/>.
@@ -43,7 +64,19 @@ internal sealed class ChangeSignal
     /// <summary>
     /// Returns the current token, creating it on first use.
     /// </summary>
-    public IChangeToken GetOrCreate() => Token ?? Create();
+    /// <param name="syncObj">The owner's lock, which this method takes.</param>
+    /// <exception cref="ObjectDisposedException">The signal has been closed.</exception>
+    public IChangeToken GetOrCreate(LockAlias syncObj)
+    {
+        lock (syncObj)
+        {
+            var token = Token;
+            if (token is not null) return token;
+
+            ObjectDisposedException.ThrowIf(IsClosed, Owner);
+            return Create();
+        }
+    }
 
     /// <summary>
     /// Replaces the current token with a new one, but only when a consumer has asked for the current one.
@@ -75,6 +108,7 @@ internal sealed class ChangeSignal
     {
         var tokenSource = TokenSource;
 
+        IsClosed = true;
         TokenSource = null;
         Token = null;
 
@@ -105,6 +139,9 @@ internal sealed class ChangeSignal
         }
     }
 
+    /// <summary>
+    /// Creates a source and the token that consumers hold. Callers hold the owner's lock.
+    /// </summary>
     private CancellationChangeToken Create()
     {
         var tokenSource = new CancellationTokenSource();

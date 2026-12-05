@@ -321,6 +321,41 @@ public class BaseCollectionProviderTests
         Assert.Equal([1, 2, 3, 4, 5, 6], collection);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task ChangeNotification_WhenAnyOfSeveralDataSourcesChanges_RebuildsAndSignalsTheToken(int changedIndex)
+    {
+        ObservableCollection<int>[] items = [[1], [2]];
+        using var dataSource1 = new ObservableCollectionDataSource<int>(items[0]);
+        using var dataSource2 = new ObservableCollectionDataSource<int>(items[1]);
+        await using var provider = new TestCollectionProvider([dataSource1, dataSource2]);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+
+        items[changedIndex].Add(3);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, provider.CreateCollectionCallCount);
+        Assert.Equal(changedIndex == 0 ? [1, 3, 2] : [1, 2, 3], provider.Collection);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenAnAdditionalProducerOfSeveralDataSourcesSignals_RebuildsAndSignalsTheToken()
+    {
+        var dataSource1 = new StaticCollectionDataSource<int>([1]);
+        var dataSource2 = new StaticCollectionDataSource<int>([2]);
+        using var producer = new TestChangeTokenProducer();
+        await using var provider = new TestCollectionProvider([dataSource1, dataSource2], [producer], owns: true);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+
+        producer.TriggerChange();
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, provider.CreateCollectionCallCount);
+    }
+
     [Fact]
     public async Task Collection_ThrowsObjectDisposedException_WhenDisposed()
     {
