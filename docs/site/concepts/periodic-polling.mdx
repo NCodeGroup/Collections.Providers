@@ -35,6 +35,8 @@ Each exception the refresh throws goes to `HandleExceptionCallback`, as an `Exce
 - With no handler, the default rethrows, so the first failure ends polling.
 - An `OperationCanceledException` for the disposal token ends polling.
 
+The handler receives only what the refresh throws. An exception thrown by a consumer's change callback, such as a provider's `CreateCollection`, a composite's `CombineFunc` or a callback registered on the change token, never reaches the handler and never ends polling: the source drops it, every other consumer is still signalled, and the next tick refreshes as usual. A consumer that wants to see its own failures catches them in its callback.
+
 Once polling ends, consumers see no signal and no exception, and the collection stays as last stored. A caller that wants retries passes a handler that logs and returns.
 
 ## Stopping

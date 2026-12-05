@@ -51,6 +51,10 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// A handler that returns normally keeps the existing collection and polling continues with the
 /// next tick of the timer. A handler that throws also ends polling.
 /// </para>
+/// <para>
+/// The handler receives only what the refresh throws. An exception thrown by a consumer's change callback,
+/// which runs when the data source signals a change, is dropped and never reaches the handler or ends polling.
+/// </para>
 /// <example>
 /// <para>Example implementation with logging:</para>
 /// <code>
