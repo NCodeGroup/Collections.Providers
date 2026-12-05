@@ -484,9 +484,9 @@ public class CompositeCollectionDataSourceTests
         var previous = composite.Collection;
 
         fail = true;
-        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        var exception = Record.Exception(() => items.Add(2));
 
+        Assert.Null(exception);
         Assert.Same(previous, composite.Collection);
         Assert.Equal([1], composite.Collection);
     }
@@ -505,8 +505,7 @@ public class CompositeCollectionDataSourceTests
         var token = composite.GetChangeToken();
 
         fail = true;
-        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        items.Add(2);
 
         Assert.False(token.HasChanged);
 
@@ -534,13 +533,47 @@ public class CompositeCollectionDataSourceTests
         var token = composite.GetChangeToken();
 
         fail = true;
-        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        items.Add(2);
 
         var current = composite.GetChangeToken();
 
         Assert.Same(token, current);
     }
+    #endregion
+
+    #region Consumer Callback Exception Tests
+
+    [Fact]
+    public async Task ConsumerCallbackException_DoesNotReachTheSourceThatSignalled()
+    {
+        using var producer = new TestChangeTokenProducer();
+        await using var composite = new CompositeCollectionDataSource<int>([], [producer]);
+        composite.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        var exception = Record.Exception(producer.TriggerChange);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillSignalsOtherConsumersAndRefreshesCollection()
+    {
+        var observableCollection = new ObservableCollection<int>([1]);
+        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var composite = new CompositeCollectionDataSource<int>([observableDataSource]);
+        _ = composite.Collection;
+        var token = composite.GetChangeToken();
+        var otherCallbackCount = 0;
+        token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+        token.RegisterChangeCallback(_ => otherCallbackCount++, null);
+
+        observableCollection.Add(2);
+
+        Assert.Equal(1, otherCallbackCount);
+        Assert.Equal([1, 2], composite.Collection);
+        Assert.NotSame(token, composite.GetChangeToken());
+    }
+
     #endregion
 
     #region Dispose Tests

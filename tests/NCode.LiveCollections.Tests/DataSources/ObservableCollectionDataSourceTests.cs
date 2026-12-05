@@ -367,6 +367,56 @@ public class ObservableCollectionDataSourceTests
 
     #endregion
 
+    #region Consumer Callback Exception Tests
+
+    [Fact]
+    public void ConsumerCallbackException_DoesNotReachTheCodeThatEditedTheCollection()
+    {
+        var observableCollection = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        dataSource.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        var exception = Record.Exception(() => observableCollection.Add(2));
+
+        Assert.Null(exception);
+        Assert.Equal([1, 2], observableCollection);
+    }
+
+    [Fact]
+    public void ConsumerCallbackException_StillSignalsOtherConsumers()
+    {
+        var observableCollection = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        var token = dataSource.GetChangeToken();
+        var otherCallbackCount = 0;
+        token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+        token.RegisterChangeCallback(_ => otherCallbackCount++, null);
+
+        observableCollection.Add(2);
+
+        Assert.Equal(1, otherCallbackCount);
+    }
+
+    [Fact]
+    public void ConsumerCallbackException_StillRefreshesChangeToken()
+    {
+        var observableCollection = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        var originalToken = dataSource.GetChangeToken();
+        originalToken.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+        observableCollection.Add(2);
+        var newToken = dataSource.GetChangeToken();
+        var callbackCount = 0;
+        newToken.RegisterChangeCallback(_ => callbackCount++, null);
+
+        observableCollection.Add(3);
+
+        Assert.NotSame(originalToken, newToken);
+        Assert.Equal(1, callbackCount);
+    }
+
+    #endregion
+
     #region Dispose Tests
 
     [Fact]

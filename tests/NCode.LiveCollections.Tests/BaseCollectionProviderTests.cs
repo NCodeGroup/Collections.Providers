@@ -571,9 +571,9 @@ public class BaseCollectionProviderTests
         var previous = provider.Collection;
 
         provider.Fail = true;
-        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        var exception = Record.Exception(() => items.Add(2));
 
+        Assert.Null(exception);
         Assert.Same(previous, provider.Collection);
         Assert.Equal([1], provider.Collection);
     }
@@ -588,8 +588,7 @@ public class BaseCollectionProviderTests
         var token = provider.GetChangeToken();
 
         provider.Fail = true;
-        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        items.Add(2);
 
         Assert.False(token.HasChanged);
 
@@ -613,12 +612,47 @@ public class BaseCollectionProviderTests
         var token = provider.GetChangeToken();
 
         provider.Fail = true;
-        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        items.Add(2);
 
         var current = provider.GetChangeToken();
 
         Assert.Same(token, current);
+    }
+
+    #endregion
+
+    #region Consumer Callback Exception Tests
+
+    [Fact]
+    public async Task ConsumerCallbackException_DoesNotReachTheSourceThatSignalled()
+    {
+        using var producer = new TestChangeTokenProducer();
+        using var dataSource = new ObservableCollectionDataSource<int>([1]);
+        await using var provider = new TestCollectionProvider(dataSource, [producer], owns: false);
+        provider.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+
+        var exception = Record.Exception(producer.TriggerChange);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillSignalsOtherConsumersAndRebuildsCollection()
+    {
+        using var producer = new TestChangeTokenProducer();
+        using var dataSource = new ObservableCollectionDataSource<int>([1]);
+        await using var provider = new TestCollectionProvider(dataSource, [producer], owns: false);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+        var otherCallbackCount = 0;
+        token.RegisterChangeCallback(_ => throw new InvalidOperationException(), null);
+        token.RegisterChangeCallback(_ => otherCallbackCount++, null);
+
+        producer.TriggerChange();
+
+        Assert.Equal(1, otherCallbackCount);
+        Assert.Equal(2, provider.CreateCollectionCallCount);
+        Assert.NotSame(token, provider.GetChangeToken());
     }
 
     #endregion

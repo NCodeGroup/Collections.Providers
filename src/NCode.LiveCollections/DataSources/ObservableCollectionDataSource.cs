@@ -47,6 +47,11 @@ namespace NCode.LiveCollections.DataSources;
 /// at runtime, with automatic propagation of changes to any subscribed consumers.
 /// </para>
 /// <para>
+/// An exception thrown by a consumer's change callback, which runs when the change token signals, is dropped:
+/// it never reaches the code that edited the collection, and every other consumer still receives the change.
+/// A consumer that wants to observe its own failures catches them in its callback.
+/// </para>
+/// <para>
 /// When <see cref="Dispose"/> is called, the event subscription is removed. If the data source owns
 /// the collection items, each item that implements <see cref="IDisposable"/> at run time is also disposed,
 /// whatever <typeparamref name="T"/> is declared as.
@@ -201,11 +206,24 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
                 }
             }
 
-            oldTokenSource?.Cancel();
+            CancelAndDropConsumerExceptions(oldTokenSource);
         }
         finally
         {
             oldTokenSource?.Dispose();
+        }
+    }
+
+    private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
+    {
+        try
+        {
+            tokenSource?.Cancel();
+        }
+        catch (AggregateException)
+        {
+            // a consumer's callback threw; the exception is the consumer's to handle, so it is dropped rather
+            // than thrown from the edit of the collection that signalled it (ADR-1019, ADR-1016)
         }
     }
 
