@@ -73,7 +73,8 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
 
     /// <summary>
     /// Gets or sets the snapshot of the items that <see cref="Collection"/> returns. It is replaced whole under
-    /// <see cref="SyncObj"/> on each change and read without the lock.
+    /// <see cref="SyncObj"/> on each change and read without the lock. It holds the immutable array as an interface,
+    /// so the array is boxed once per change instead of on each read.
     /// </summary>
     private IReadOnlyList<T> Items { get; set; }
 

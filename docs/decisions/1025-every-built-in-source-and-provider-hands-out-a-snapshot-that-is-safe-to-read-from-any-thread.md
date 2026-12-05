@@ -50,9 +50,8 @@ unsafe one, and code written against the interface broke with two built-in imple
   built-in sources, a factory that returns its items as given hands out a snapshot too
   (`Collection_WithItemsAsGivenAndOneObservableSource_EnumeratesTheSnapshotWhileAnotherThreadEdits`,
   `Collection_WithItemsAsGivenAndSeveralSources_EnumeratesTheSnapshotWhileAnotherThreadEdits`).
-- The snapshot type is `ImmutableArray<T>`, stored as an `IEnumerable<T>` and boxed once per copy, so a reader can't
-  cast it back to a collection it can edit, and a collection factory that calls `ToImmutableArray()` on it reuses its
-  array instead of copying it.
+- The snapshot type is `ImmutableArray<T>`, stored boxed, once per copy, so a reader can't cast it back to a collection
+  it can edit, and a collection factory that calls `ToImmutableArray()` on it reuses its array instead of copying it.
 - A caller who wants the live `ObservableCollection<T>`, to edit it or read it as it changes, already holds it: it is the
   collection the caller passed to the constructor or to `CreateObservable`. The source exposes no member for it.
 - The XML docs of `ICollectionDataSource<T>`, `ICollectionProvider<TItem, TCollection>`, the factories and each built-in
