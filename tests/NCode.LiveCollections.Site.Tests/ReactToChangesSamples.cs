@@ -4,6 +4,7 @@
 using System.Collections.ObjectModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Extensions.Time.Testing;
 
 namespace NCode.LiveCollections.Site.Tests;
 
@@ -76,6 +77,46 @@ public sealed class ReactToChangesSamples
 
         Assert.Equal(["a1", "a2"], before);
         Assert.Equal(["b1", "b2"], after);
+    }
+
+    [Fact]
+    public async Task Debounce_WhenABurstEnds_RebuildsTheProviderOnce()
+    {
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        // begin-snippet: DebounceBurst
+        var clock = serviceProvider.GetRequiredService<TimeProvider>();
+        var quietPeriod = TimeSpan.FromMilliseconds(200);
+        var observable = new ObservableCollection<string>();
+        var dataSource = dataSourceFactory.CreateObservable(observable);
+
+        var debounced = dataSource.Debounce(quietPeriod, clock);
+        await using var provider = providerFactory.Create(items => items.ToList(), debounced);
+
+        var before = provider.Collection;
+        var rebuilds = 0;
+        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () => rebuilds++);
+
+        for (var i = 0; i < 10; i++)
+        {
+            observable.Add($"edit {i}");
+        }
+        // end-snippet
+
+        Assert.Empty(before);
+        Assert.Equal(0, rebuilds);
+
+        time.Advance(quietPeriod);
+
+        Assert.Equal(1, rebuilds);
+        Assert.Equal(10, provider.Collection.Count);
     }
 
     // begin-snippet: FilterSettings
