@@ -16,6 +16,7 @@
 
 #endregion
 
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using Microsoft.Extensions.Primitives;
 using Moq;
@@ -82,6 +83,20 @@ public class BaseCollectionProviderTests
         public void Dispose()
         {
             _cancellationTokenSource?.Dispose();
+        }
+    }
+
+    private sealed class ImmutableArrayCollectionProvider(ICollectionDataSource<int> dataSource, bool owns = true)
+        : BaseCollectionProvider<int, ImmutableArray<int>>(dataSource, owns)
+    {
+        private int _createCollectionCallCount;
+
+        public int CreateCollectionCallCount => _createCollectionCallCount;
+
+        protected override ImmutableArray<int> CreateCollection(IEnumerable<int> items)
+        {
+            Interlocked.Increment(ref _createCollectionCallCount);
+            return [..items];
         }
     }
 
@@ -606,6 +621,72 @@ public class BaseCollectionProviderTests
         Assert.All(readCounts, count => Assert.True(count >= 2));
         Assert.True(provider.CreateCollectionCallCount > 1);
         Assert.Equal(expected, provider.Collection);
+    }
+
+    #endregion
+
+    #region Struct Collection Tests
+
+    [Fact]
+    public async Task Collection_WhenCollectionIsStruct_ReturnsSourceItemsOnFirstRead()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = new ImmutableArrayCollectionProvider(dataSource);
+
+        var collection = provider.Collection;
+
+        Assert.False(collection.IsDefault);
+        Assert.Equal<int>([1, 2, 3], collection.ToArray());
+    }
+
+    [Fact]
+    public async Task Collection_WhenOnlyCollectionIsRead_PicksUpSourceChange()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var provider = new ImmutableArrayCollectionProvider(observableDataSource, owns: false);
+        _ = provider.Collection;
+
+        ResetObservableCollection(observableCollection, [4, 5, 6]);
+
+        Assert.Equal<int>([4, 5, 6], provider.Collection.ToArray());
+    }
+
+    [Fact]
+    public async Task Collection_WhenCollectionIsStructAndDisposed_ThrowsObjectDisposedException()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var provider = new ImmutableArrayCollectionProvider(dataSource);
+        _ = provider.Collection;
+
+        await provider.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
+    }
+
+    [Fact]
+    public async Task GetChangeToken_WhenCollectionIsStructAndDisposed_ThrowsObjectDisposedException()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var provider = new ImmutableArrayCollectionProvider(dataSource);
+        _ = provider.Collection;
+
+        await provider.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => provider.GetChangeToken());
+    }
+
+    [Fact]
+    public async Task Collection_WhenCollectionIsStruct_IsThreadSafeForConcurrentAccess()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = new ImmutableArrayCollectionProvider(dataSource);
+
+        var tasks = Enumerable.Range(0, 100).Select(_ => Task.Run(() => provider.Collection)).ToArray();
+        var results = await Task.WhenAll(tasks);
+
+        Assert.All(results, result => Assert.Equal<int>([1, 2, 3], result.ToArray()));
+        Assert.Equal(1, provider.CreateCollectionCallCount);
     }
 
     #endregion
