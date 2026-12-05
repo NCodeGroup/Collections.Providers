@@ -143,6 +143,173 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.Equal([1, 2, 3], debounced.Collection);
     }
 
+    [Fact]
+    public void Debounce_WhenTheQuietPeriodEnds_HandsOutTheSourcesLatestSnapshot()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        Assert.Equal([1, 2], debounced.Collection);
+
+        source.Add(3);
+        time.Advance(QuietPeriod);
+
+        var expected = source.Collection;
+        var actual = debounced.Collection;
+        Assert.Same(expected, actual);
+        Assert.Equal([1, 2, 3], actual);
+    }
+
+    [Fact]
+    public void Debounce_WhenTheSourceThrowsAtTheEndOfTheQuietPeriod_SignalsNothing()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var token = debounced.GetChangeToken();
+
+        source.ThrowOnRead = true;
+        inner.Add(3);
+        var exception = Record.Exception(() => time.Advance(QuietPeriod));
+
+        Assert.Null(exception);
+        Assert.False(token.HasChanged);
+    }
+
+    [Fact]
+    public void Debounce_WhenTheSourceThrowsAtTheEndOfTheQuietPeriod_KeepsTheSnapshot()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        var snapshot = debounced.Collection;
+
+        source.ThrowOnRead = true;
+        inner.Add(3);
+        time.Advance(QuietPeriod);
+
+        Assert.Same(snapshot, debounced.Collection);
+    }
+
+    [Fact]
+    public void Debounce_WhenAReadThrewAndTheNextQuietPeriodReadsCleanly_Signals()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var signals = 0;
+        using var registration = ChangeToken.OnChange(debounced.GetChangeToken, () => signals++);
+        source.ThrowOnRead = true;
+        inner.Add(3);
+        time.Advance(QuietPeriod);
+        Assert.Equal(0, signals);
+
+        source.ThrowOnRead = false;
+        inner.Add(4);
+        time.Advance(QuietPeriod);
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Debounce_WhenTheQuietPeriodReadDisposesIt_SignalsNothing()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var token = debounced.GetChangeToken();
+
+        source.OnRead = () => debounced.Dispose();
+        inner.Add(3);
+        time.Advance(QuietPeriod);
+
+        Assert.False(token.HasChanged);
+        Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
+    }
+
+    [Fact]
+    public void Debounce_WhenAConsumersCallbackThrows_DoesNotThrowFromTheTimer()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        var token = debounced.GetChangeToken();
+        using var registration = token.RegisterChangeCallback(
+            _ => throw new InvalidOperationException("The consumer failed."),
+            null);
+
+        source.Add(3);
+        var exception = Record.Exception(() => time.Advance(QuietPeriod));
+
+        Assert.Null(exception);
+    }
+
+    #endregion
+
+    #region Collection Property Tests
+
+    [Fact]
+    public void Collection_DuringABurst_ReturnsTheSnapshotFromBeforeIt()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        Assert.Equal([1, 2], debounced.Collection);
+
+        source.Add(3);
+
+        Assert.Equal([1, 2], debounced.Collection);
+    }
+
+    [Fact]
+    public void Collection_WhenReadTwice_ReadsTheSourceOnce()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+
+        _ = debounced.Collection;
+        _ = debounced.Collection;
+
+        Assert.Equal(1, source.Reads);
+    }
+
+    [Fact]
+    public void Collection_WhenTheFirstReadOfTheSourceThrows_ThrowsToTheReader()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner) { ThrowOnRead = true };
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => debounced.Collection);
+
+        Assert.Equal("The source failed.", exception.Message);
+    }
+
+    [Fact]
+    public void Collection_AfterTheFirstReadThrew_ReadsTheSourceAgain()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner) { ThrowOnRead = true };
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        Assert.Throws<InvalidOperationException>(() => debounced.Collection);
+
+        source.ThrowOnRead = false;
+
+        Assert.Equal([1, 2], debounced.Collection);
+        Assert.Equal(2, source.Reads);
+    }
+
     #endregion
 
     private sealed class RecordingTimeProvider(FakeTimeProvider inner) : TimeProvider
