@@ -23,7 +23,9 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   provider over one source owns it, and a composite source or a provider over several sources owns none.
 - **R4.** Polling stops with its owner and never overlaps itself: the next refresh starts one interval after the last
   one finished, and `DisposeAsync` cancels the token the refresh delegate gets, waits for the polling loop to end and
-  only then releases the timer, so no refresh runs and no change is signaled once it returns. A refresh that throws
+  only then releases the timer, so no refresh runs and no change is signaled once it returns; `Dispose` cancels the
+  token and releases the timer without waiting, so a refresh already running finishes on its own and signals nothing.
+  A refresh that throws
   leaves the collection as it was and passes the exception to `handleExceptionAsync`; polling goes on when the handler
   returns, and no exception escapes to the thread pool.
 - **R5.** A package can be traced to its source: CI builds the packages deterministically, and its `reproducible-build`

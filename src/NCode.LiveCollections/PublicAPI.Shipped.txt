@@ -6,6 +6,7 @@ NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionP
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns = false) -> void
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers, bool owns = false) -> void
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.Collection.get -> TCollection
+NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.Dispose() -> void
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
 NCode.LiveCollections.CollectionProvider<TItem, TCollection>
@@ -20,6 +21,7 @@ NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CombineFunc.g
 NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CombineFunc.init -> void
 NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CompositeCollectionDataSource(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers) -> void
 NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CompositeCollectionDataSource(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources) -> void
+NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Dispose() -> void
 NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
 NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Owns.get -> bool
@@ -27,23 +29,26 @@ NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Owns.init -> 
 NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>
 NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!
 NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.Dispose() -> void
+NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
 NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.ObservableCollectionDataSource(System.Collections.ObjectModel.ObservableCollection<T>! observableCollection, bool owns = true) -> void
 NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>
 NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.Collection.get -> System.Collections.Generic.IEnumerable<TItem>!
+NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.Dispose() -> void
 NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
 NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.PeriodicPollingCollectionDataSource(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync = null, System.TimeProvider? timeProvider = null) -> void
 NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>
 NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!
 NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.Dispose() -> void
+NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!
 NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.StaticCollectionDataSource(System.Collections.Generic.IEnumerable<T>! collection, bool owns = true) -> void
 NCode.LiveCollections.DefaultCollectionDataSourceFactory
-NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns = false) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<T>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateObservable<T>(System.Collections.ObjectModel.ObservableCollection<T>! observableCollection, bool owns = true) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
-NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync = null) -> NCode.LiveCollections.IAsyncDisposableCollectionDataSource<TItem>!
-NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool owns = true) -> NCode.LiveCollections.ICollectionDataSource<T>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<TItem>!
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool owns = true) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory() -> void
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory(System.TimeProvider! timeProvider) -> void
 NCode.LiveCollections.DefaultCollectionProviderFactory
@@ -63,3 +68,4 @@ static NCode.LiveCollections.CollectionProviderExtensions.AsDataSource<TItem>(th
 static NCode.LiveCollections.DefaultRegistration.AddLiveCollections(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.LiveCollections.NullChangeToken.Singleton.get -> NCode.LiveCollections.NullChangeToken!
 virtual NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeAsyncCore() -> System.Threading.Tasks.ValueTask
+virtual NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeCore() -> void

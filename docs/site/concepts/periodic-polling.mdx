@@ -17,7 +17,7 @@ Refreshes run one after another on one thread-pool task and never overlap. A tic
 
 ## The refresh callback
 
-The callback receives three things: the `state` passed to the constructor, `current`, the collection last stored (the initial one, or the last changed one), and a cancellation token that `DisposeAsync` cancels.
+The callback receives three things: the `state` passed to the constructor, `current`, the collection last stored (the initial one, or the last changed one), and a cancellation token that `Dispose` and `DisposeAsync` cancel.
 
 It returns one of two results:
 
@@ -41,4 +41,4 @@ Once polling ends, consumers see no signal and no exception, and the collection 
 
 ## Stopping
 
-`DisposeAsync` cancels the token, awaits the polling task and empties the collection.
+`DisposeAsync` cancels the token, awaits the polling task and empties the collection. `Dispose` cancels the token and empties the collection too, but returns without awaiting the polling task: a refresh that is still running finishes on its own, and its result is dropped.
