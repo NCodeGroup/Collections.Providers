@@ -1,20 +1,5 @@
-#region Copyright Preamble
-
-// Copyright @ 2024 NCode Group
-//
-//    Licensed under the Apache License, Version 2.0 (the "License");
-//    you may not use this file except in compliance with the License.
-//    You may obtain a copy of the License at
-//
-//        http://www.apache.org/licenses/LICENSE-2.0
-//
-//    Unless required by applicable law or agreed to in writing, software
-//    distributed under the License is distributed on an "AS IS" BASIS,
-//    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//    See the License for the specific language governing permissions and
-//    limitations under the License.
-
-#endregion
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.DataSources;
@@ -26,7 +11,7 @@ public class ChangeTokenCollectionDataSourceTests
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_DoesNotLoad()
+    public void Constructor_WhenCalled_DoesNotLoad()
     {
         using var producer = new TestChangeTokenProducer();
         var loads = 0;
@@ -111,7 +96,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void Collection_IsReadOnly_RejectsEdits()
+    public void Collection_WhenEdited_RejectsEdits()
     {
         using var producer = new TestChangeTokenProducer();
         using var dataSource = new ChangeTokenCollectionDataSource<int>(producer.GetChangeToken, () => [1, 2, 3]);
@@ -149,13 +134,31 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void Collection_ThrowsObjectDisposedException_WhenDisposed()
+    public void Collection_WhenDisposed_ThrowsObjectDisposedException()
     {
         using var producer = new TestChangeTokenProducer();
         var dataSource = new ChangeTokenCollectionDataSource<int>(producer.GetChangeToken, () => [1, 2, 3]);
 
         dataSource.Dispose();
 
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public void Collection_WhenTheFirstLoadDisposesTheSource_ThrowsObjectDisposedException()
+    {
+        using var producer = new TestChangeTokenProducer();
+        ChangeTokenCollectionDataSource<int>? dataSource = null;
+        dataSource = new ChangeTokenCollectionDataSource<int>(
+            producer.GetChangeToken,
+            () =>
+            {
+                dataSource?.Dispose();
+                return [1];
+            }
+        );
+
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
         Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
     }
 
@@ -185,7 +188,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void GetChangeToken_ThrowsObjectDisposedException_WhenDisposed()
+    public void GetChangeToken_WhenDisposed_ThrowsObjectDisposedException()
     {
         using var producer = new TestChangeTokenProducer();
         var dataSource = new ChangeTokenCollectionDataSource<int>(producer.GetChangeToken, () => [1, 2, 3]);
@@ -200,7 +203,7 @@ public class ChangeTokenCollectionDataSourceTests
     #region Reload Tests
 
     [Fact]
-    public void ProducerSignal_ReloadsTheItems_AndSignals()
+    public void ProducerSignal_WhenTheItemsLoaded_ReloadsAndSignals()
     {
         using var producer = new TestChangeTokenProducer();
         var loads = 0;
@@ -241,7 +244,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void Reload_WhenLoadThrows_KeepsTheItemsAndTheToken_AndCallsTheHandler()
+    public void Reload_WhenLoadThrows_KeepsTheItemsTokenAndCallsTheHandler()
     {
         using var producer = new TestChangeTokenProducer();
         var loads = 0;
@@ -320,7 +323,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void Reload_WhenTheHandlerThrows_EndsReloading_AndDropsTheException()
+    public void Reload_WhenTheHandlerThrows_EndsReloadingAndDropsTheException()
     {
         using var producer = new TestChangeTokenProducer();
         var loads = 0;
@@ -347,7 +350,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void ConsumerCallbackException_DoesNotReachTheProducer_AndIsNoReloadFailure()
+    public void ConsumerCallback_WhenItThrows_DoesNotReachTheProducerOrCountAsReloadFailure()
     {
         using var producer = new TestChangeTokenProducer();
         var loads = 0;
@@ -379,12 +382,19 @@ public class ChangeTokenCollectionDataSourceTests
     #region Dispose Tests
 
     [Fact]
-    public void Dispose_EndsTheSubscription()
+    public void Dispose_WhenTheProducerSignalsAfterwards_EndsTheSubscription()
     {
         using var producer = new TestChangeTokenProducer();
         var loads = 0;
+        var producerCalls = 0;
+        IChangeToken? Producer()
+        {
+            producerCalls++;
+            return producer.GetChangeToken();
+        }
+
         var dataSource = new ChangeTokenCollectionDataSource<int>(
-            producer.GetChangeToken,
+            Producer,
             () =>
             {
                 loads++;
@@ -392,10 +402,12 @@ public class ChangeTokenCollectionDataSourceTests
             }
         );
         _ = dataSource.Collection;
+        var callsBeforeDispose = producerCalls;
 
         dataSource.Dispose();
         producer.TriggerChange();
 
+        Assert.Equal(callsBeforeDispose, producerCalls);
         Assert.Equal(1, loads);
     }
 
@@ -424,7 +436,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public void Dispose_IsIdempotent()
+    public void Dispose_WhenCalledTwice_DoesNotThrow()
     {
         using var producer = new TestChangeTokenProducer();
         var dataSource = new ChangeTokenCollectionDataSource<int>(producer.GetChangeToken, () => [1, 2, 3]);
@@ -437,7 +449,7 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
-    public async Task DisposeAsync_DisposesTheSource()
+    public async Task DisposeAsync_WhenCalled_DisposesTheSource()
     {
         using var producer = new TestChangeTokenProducer();
         var dataSource = new ChangeTokenCollectionDataSource<int>(producer.GetChangeToken, () => [1, 2, 3]);
