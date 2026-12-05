@@ -77,4 +77,58 @@ public class DefaultRegistrationTests
     }
 
     #endregion
+
+    #region Synchronous Disposal Tests
+
+    [Fact]
+    public void BuildServiceProvider_WhenProviderOwnsStaticSource_DisposesThemSynchronously() =>
+        AssertDisposedSynchronously(factory => factory.CreateStatic<int>([1, 2, 3]));
+
+    [Fact]
+    public void BuildServiceProvider_WhenProviderOwnsObservableSource_DisposesThemSynchronously() =>
+        AssertDisposedSynchronously(factory => factory.CreateObservable<int>([1, 2, 3]));
+
+    [Fact]
+    public void BuildServiceProvider_WhenProviderOwnsCompositeSource_DisposesThemSynchronously() =>
+        AssertDisposedSynchronously(factory => factory.CreateComposite<int>(
+            [factory.CreateStatic<int>([1]), factory.CreateStatic<int>([2, 3])],
+            owns: true
+        ));
+
+    [Fact]
+    public void BuildServiceProvider_WhenProviderOwnsPollingSource_DisposesThemSynchronously() =>
+        AssertDisposedSynchronously(factory => factory.CreatePeriodicPolling<int, object?>(
+            state: null,
+            initialCollection: [1, 2, 3],
+            refreshInterval: TimeSpan.FromHours(1),
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>())
+        ));
+
+    private static void AssertDisposedSynchronously(
+        Func<ICollectionDataSourceFactory, IDisposableCollectionDataSource<int>> createDataSource
+    )
+    {
+        IDisposableCollectionDataSource<int>? dataSource = null;
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        services.AddSingleton<ICollectionProvider<int, IReadOnlyList<int>>>(serviceProvider =>
+        {
+            dataSource = createDataSource(serviceProvider.GetRequiredService<ICollectionDataSourceFactory>());
+            return serviceProvider
+                .GetRequiredService<ICollectionProviderFactory>()
+                .Create<int, IReadOnlyList<int>>(items => items.ToList(), dataSource);
+        });
+        var container = services.BuildServiceProvider(ValidationOptions);
+        var provider = container.GetRequiredService<ICollectionProvider<int, IReadOnlyList<int>>>();
+        Assert.Equal([1, 2, 3], provider.Collection);
+
+        var exception = Record.Exception(container.Dispose);
+
+        Assert.Null(exception);
+        Assert.NotNull(dataSource);
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    #endregion
 }

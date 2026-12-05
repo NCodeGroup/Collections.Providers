@@ -317,6 +317,58 @@ public class StaticCollectionDataSourceTests
 
     #endregion
 
+    #region DisposeAsync Tests
+
+    [Fact]
+    public async Task DisposeAsync_DisposesOwnedItems()
+    {
+        var disposableItems = new[] { new DisposableItem(), new DisposableItem() };
+
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, owns: true);
+        await dataSource.DisposeAsync();
+
+        Assert.All(disposableItems, item => Assert.True(item.IsDisposed));
+    }
+
+    [Fact]
+    public async Task DisposeAsync_DoesNotDisposeUnownedItems()
+    {
+        var disposableItems = new[] { new DisposableItem(), new DisposableItem() };
+
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(disposableItems, owns: false);
+        await dataSource.DisposeAsync();
+
+        Assert.All(disposableItems, item => Assert.False(item.IsDisposed));
+    }
+
+    [Fact]
+    public async Task DisposeAsync_CollectionThrowsObjectDisposedException_AfterDisposeAsync()
+    {
+        int[] collection = [1, 2, 3];
+
+        var dataSource = new StaticCollectionDataSource<int>(collection);
+        await dataSource.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_IsIdempotent()
+    {
+        var disposeCount = 0;
+        DisposableItem[] collection = [new() { OnDispose = () => disposeCount++ }];
+
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection);
+
+        await dataSource.DisposeAsync();
+        await dataSource.DisposeAsync();
+        dataSource.Dispose();
+
+        Assert.Equal(1, disposeCount);
+    }
+
+    #endregion
+
     #region Interface Implementation Tests
 
     [Fact]
@@ -340,25 +392,24 @@ public class StaticCollectionDataSourceTests
     }
 
     [Fact]
-    public void DataSource_DoesNotImplementIDisposableCollectionDataSource()
+    public void DataSource_ImplementsIDisposableCollectionDataSource()
     {
         int[] collection = [1, 2, 3];
 
         using var dataSource = new StaticCollectionDataSource<int>(collection);
         ICollectionDataSource<int> abstractDataSource = dataSource;
 
-        Assert.False(abstractDataSource is IDisposableCollectionDataSource<int>);
+        Assert.IsAssignableFrom<IDisposableCollectionDataSource<int>>(abstractDataSource);
     }
 
     [Fact]
-    public void DataSource_DoesNotImplementIAsyncDisposable()
+    public void DataSource_ImplementsIAsyncDisposable()
     {
         int[] collection = [1, 2, 3];
 
         using var dataSource = new StaticCollectionDataSource<int>(collection);
-        ICollectionDataSource<int> abstractDataSource = dataSource;
 
-        Assert.False(abstractDataSource is IAsyncDisposable);
+        Assert.IsAssignableFrom<IAsyncDisposable>(dataSource);
     }
 
     #endregion

@@ -87,7 +87,7 @@ public class DefaultCollectionProviderFactoryTests
         var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource.Setup(x => x.Dispose());
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
 
         var provider = factory.Create<string, IReadOnlyList<string>>(
             items => items.ToList(),
@@ -97,7 +97,7 @@ public class DefaultCollectionProviderFactoryTests
 
         await provider.DisposeAsync();
 
-        mockDataSource.Verify(x => x.Dispose(), Times.Once);
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class DefaultCollectionProviderFactoryTests
         var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource.Setup(x => x.Dispose());
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
 
         var provider = factory.Create<string, IReadOnlyList<string>>(
             items => items.ToList(),
@@ -135,7 +135,7 @@ public class DefaultCollectionProviderFactoryTests
 
         await provider.DisposeAsync();
 
-        mockDataSource.Verify(x => x.Dispose(), Times.Once);
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]
@@ -326,11 +326,11 @@ public class DefaultCollectionProviderFactoryTests
         var mockDataSource1 = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource1.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource1.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource1.Setup(x => x.Dispose());
+        mockDataSource1.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         var mockDataSource2 = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource2.Setup(x => x.Collection).Returns(["item2"]);
         mockDataSource2.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource2.Setup(x => x.Dispose());
+        mockDataSource2.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         ICollectionDataSource<string>[] dataSources = [mockDataSource1.Object, mockDataSource2.Object];
 
         var provider = factory.Create<string, IReadOnlyList<string>>(
@@ -341,8 +341,8 @@ public class DefaultCollectionProviderFactoryTests
 
         await provider.DisposeAsync();
 
-        mockDataSource1.Verify(x => x.Dispose(), Times.Once);
-        mockDataSource2.Verify(x => x.Dispose(), Times.Once);
+        mockDataSource1.Verify(x => x.DisposeAsync(), Times.Once);
+        mockDataSource2.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]

@@ -92,7 +92,7 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public async Task CreateComposite_ReturnsIAsyncDisposableCollectionDataSource()
+    public async Task CreateComposite_ReturnsIDisposableCollectionDataSource()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var mockDataSource = new Mock<ICollectionDataSource<string>>(MockBehavior.Strict);
@@ -102,7 +102,7 @@ public class DefaultCollectionDataSourceFactoryTests
 
         await using var result = factory.CreateComposite(dataSources);
 
-        Assert.IsAssignableFrom<IAsyncDisposableCollectionDataSource<string>>(result);
+        Assert.IsAssignableFrom<IDisposableCollectionDataSource<string>>(result);
     }
 
     [Fact]
@@ -177,14 +177,14 @@ public class DefaultCollectionDataSourceFactoryTests
         var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource.Setup(x => x.Dispose());
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         ICollectionDataSource<string>[] dataSources = [mockDataSource.Object];
 
         var result = factory.CreateComposite(dataSources, owns: true);
 
         await result.DisposeAsync();
 
-        mockDataSource.Verify(x => x.Dispose(), Times.Once);
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]
@@ -524,7 +524,7 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public async Task CreatePeriodicPolling_ReturnsIAsyncDisposableCollectionDataSource()
+    public async Task CreatePeriodicPolling_ReturnsIDisposableCollectionDataSource()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         string[] initialCollection = ["item1"];
@@ -537,7 +537,7 @@ public class DefaultCollectionDataSourceFactoryTests
             refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
         );
 
-        Assert.IsAssignableFrom<IAsyncDisposableCollectionDataSource<string>>(result);
+        Assert.IsAssignableFrom<IDisposableCollectionDataSource<string>>(result);
     }
 
     [Fact]
