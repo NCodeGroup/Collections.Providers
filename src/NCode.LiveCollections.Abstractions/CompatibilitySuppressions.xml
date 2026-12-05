@@ -38,6 +38,13 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:NCode.LiveCollections.ICollectionDataSourceFactory.CreateChangeToken``1(System.Func{Microsoft.Extensions.Primitives.IChangeToken},System.Func{System.Collections.Generic.IEnumerable{``0}},System.Action{System.Exception})</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite``1(System.Collections.Generic.IEnumerable{NCode.LiveCollections.ICollectionDataSource{``0}},System.Boolean,NCode.LiveCollections.CompositeCollectionDataSourceOptions{``0})</Target>
     <Left>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Left>
     <Right>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Right>
@@ -53,6 +60,20 @@
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite``1(System.Collections.Generic.IEnumerable{NCode.LiveCollections.ICollectionDataSource{``0}})</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:NCode.LiveCollections.ICollectionDataSourceFactory.CreateMutable``1</Target>
+    <Left>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:NCode.LiveCollections.ICollectionDataSourceFactory.CreateMutable``1(System.Collections.Generic.IEnumerable{``0})</Target>
     <Left>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Left>
     <Right>lib/net10.0/NCode.LiveCollections.Abstractions.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
