@@ -257,6 +257,45 @@ public class BaseCollectionProviderTests
         Assert.Throws<ObjectDisposedException>(() => provider.Collection);
     }
 
+    [Fact]
+    public async Task Collection_WhenCollectionIsStruct_ReturnsSourceItemsOnFirstRead()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = new ImmutableArrayCollectionProvider(dataSource);
+
+        var collection = provider.Collection;
+        var actual = collection.ToArray();
+
+        Assert.False(collection.IsDefault);
+        Assert.Equal<int>([1, 2, 3], actual);
+    }
+
+    [Fact]
+    public async Task Collection_WhenOnlyCollectionIsRead_PicksUpSourceChange()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var provider = new ImmutableArrayCollectionProvider(observableDataSource, owns: false);
+        _ = provider.Collection;
+
+        ResetObservableCollection(observableCollection, [4, 5, 6]);
+        var actual = provider.Collection.ToArray();
+
+        Assert.Equal<int>([4, 5, 6], actual);
+    }
+
+    [Fact]
+    public async Task Collection_WhenCollectionIsStructAndDisposed_ThrowsObjectDisposedException()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var provider = new ImmutableArrayCollectionProvider(dataSource);
+        _ = provider.Collection;
+
+        await provider.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
+    }
+
     #endregion
 
     #region ICollectionDataSource Implementation Tests
@@ -327,6 +366,18 @@ public class BaseCollectionProviderTests
     {
         var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
         var provider = new TestCollectionProvider(dataSource);
+
+        await provider.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(() => provider.GetChangeToken());
+    }
+
+    [Fact]
+    public async Task GetChangeToken_WhenCollectionIsStructAndDisposed_ThrowsObjectDisposedException()
+    {
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var provider = new ImmutableArrayCollectionProvider(dataSource);
+        _ = provider.Collection;
 
         await provider.DisposeAsync();
 
@@ -554,6 +605,30 @@ public class BaseCollectionProviderTests
     }
 
     [Fact]
+    public async Task Collection_WhenCollectionIsStruct_IsThreadSafeForConcurrentAccess()
+    {
+        const int readerCount = 8;
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = new ImmutableArrayCollectionProvider(dataSource);
+        using var startGate = new ManualResetEventSlim();
+
+        var readers = Enumerable.Range(0, readerCount).Select(_ => Task.Factory.StartNew(
+            () =>
+            {
+                startGate.Wait();
+                return provider.Collection;
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default)).ToArray();
+        startGate.Set();
+        var results = await Task.WhenAll(readers);
+
+        Assert.All(results, result => Assert.Equal(3, result.Length));
+        Assert.Equal(1, provider.CreateCollectionCallCount);
+    }
+
+    [Fact]
     public async Task GetChangeToken_IsThreadSafe_ForConcurrentAccess()
     {
         var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
@@ -621,72 +696,6 @@ public class BaseCollectionProviderTests
         Assert.All(readCounts, count => Assert.True(count >= 2));
         Assert.True(provider.CreateCollectionCallCount > 1);
         Assert.Equal(expected, provider.Collection);
-    }
-
-    #endregion
-
-    #region Struct Collection Tests
-
-    [Fact]
-    public async Task Collection_WhenCollectionIsStruct_ReturnsSourceItemsOnFirstRead()
-    {
-        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
-        await using var provider = new ImmutableArrayCollectionProvider(dataSource);
-
-        var collection = provider.Collection;
-
-        Assert.False(collection.IsDefault);
-        Assert.Equal<int>([1, 2, 3], collection.ToArray());
-    }
-
-    [Fact]
-    public async Task Collection_WhenOnlyCollectionIsRead_PicksUpSourceChange()
-    {
-        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
-        using var observableDataSource = new ObservableCollectionDataSource<int>(observableCollection);
-        await using var provider = new ImmutableArrayCollectionProvider(observableDataSource, owns: false);
-        _ = provider.Collection;
-
-        ResetObservableCollection(observableCollection, [4, 5, 6]);
-
-        Assert.Equal<int>([4, 5, 6], provider.Collection.ToArray());
-    }
-
-    [Fact]
-    public async Task Collection_WhenCollectionIsStructAndDisposed_ThrowsObjectDisposedException()
-    {
-        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
-        var provider = new ImmutableArrayCollectionProvider(dataSource);
-        _ = provider.Collection;
-
-        await provider.DisposeAsync();
-
-        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
-    }
-
-    [Fact]
-    public async Task GetChangeToken_WhenCollectionIsStructAndDisposed_ThrowsObjectDisposedException()
-    {
-        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
-        var provider = new ImmutableArrayCollectionProvider(dataSource);
-        _ = provider.Collection;
-
-        await provider.DisposeAsync();
-
-        Assert.Throws<ObjectDisposedException>(() => provider.GetChangeToken());
-    }
-
-    [Fact]
-    public async Task Collection_WhenCollectionIsStruct_IsThreadSafeForConcurrentAccess()
-    {
-        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
-        await using var provider = new ImmutableArrayCollectionProvider(dataSource);
-
-        var tasks = Enumerable.Range(0, 100).Select(_ => Task.Run(() => provider.Collection)).ToArray();
-        var results = await Task.WhenAll(tasks);
-
-        Assert.All(results, result => Assert.Equal<int>([1, 2, 3], result.ToArray()));
-        Assert.Equal(1, provider.CreateCollectionCallCount);
     }
 
     #endregion

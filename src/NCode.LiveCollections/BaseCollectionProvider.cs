@@ -76,11 +76,20 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     private bool Owns { get; }
     private ICollectionDataSource<TItem> DataSource { get; }
     private IReadOnlyCollection<ISupportChangeToken> ChangeTokenProducers { get; }
+    /// <summary>
+    /// Gets or sets the built collection, or <c>null</c> until it is first built and after disposal.
+    /// </summary>
     private CollectionHolder? CurrentCollection { get; set; }
 
-    // a reference to the built collection, so that "built" is distinguishable from default(TCollection) for a value type
+    /// <summary>
+    /// Holds the built collection by reference, so that "built" is distinguishable from
+    /// <c>default(TCollection)</c> when <typeparamref name="TCollection"/> is a value type.
+    /// </summary>
     private sealed class CollectionHolder(TCollection value)
     {
+        /// <summary>
+        /// Gets the built collection.
+        /// </summary>
         public TCollection Value { get; } = value;
     }
 
@@ -351,6 +360,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         await disposables.DisposeAllAsync();
     }
 
+    /// <summary>
+    /// Returns the built collection, building it and subscribing to the change token producers on the first call.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">Thrown if the provider has been disposed.</exception>
     private CollectionHolder EnsureCollectionInitialized()
     {
         var holder = CurrentCollection;
@@ -428,9 +441,13 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
         ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
     }
 
+    /// <summary>
+    /// Builds a new collection from the data source and returns it as the current one. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
     private CollectionHolder RefreshCollection()
     {
-        var holder = new CollectionHolder(CreateCollection(DataSource.Collection));
+        var collection = CreateCollection(DataSource.Collection);
+        var holder = new CollectionHolder(collection);
         CurrentCollection = holder;
         return holder;
     }
