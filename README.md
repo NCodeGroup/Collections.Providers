@@ -81,6 +81,7 @@ using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
 - **Change Token Data Source** - Loads items from a function and reloads them whenever an `IChangeToken` signals, such as a configuration reload
 - **Composite Data Source** - Aggregates multiple data sources into a single unified collection with consolidated change notifications
 - **Derived Data Sources** - `Transform`, `SelectItems`, `WhereItems` and `ConcatSources` derive a live source from any data source or provider, rebuilding when it signals
+- **Debounced Data Source** - `Debounce` wraps any data source or provider and signals once after it has been quiet for a period, so a burst of edits is one rebuild
 - **Periodic Polling Data Source** - Periodically fetches data from external sources (APIs, databases, files) with configurable refresh intervals and error handling
 
 ### Factory Interfaces
