@@ -45,4 +45,30 @@ public sealed class QuickStartSamples
         Assert.Equal(["alpha", "beta"], provider.Collection);
         Assert.Equal(["alpha", "beta"], rebuilt);
     }
+
+    [Fact]
+    public async Task RegisterProvider_WhenResolved_ReadsTheCollection()
+    {
+        var services = new ServiceCollection();
+
+        // begin-snippet: RegisterProvider
+        services.AddCollectionProvider(serviceProvider =>
+        {
+            var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+            var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+            var dataSource = dataSourceFactory.CreateStatic(["alpha", "beta"]);
+
+            return providerFactory.Create<string, IReadOnlyList<string>>(
+                collectionFactory: items => items.ToList(),
+                dataSource: dataSource
+            );
+        });
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        var provider = serviceProvider.GetRequiredService<ICollectionProvider<string, IReadOnlyList<string>>>();
+        var items = provider.Collection;
+        // end-snippet
+
+        Assert.Equal(["alpha", "beta"], items);
+    }
 }
