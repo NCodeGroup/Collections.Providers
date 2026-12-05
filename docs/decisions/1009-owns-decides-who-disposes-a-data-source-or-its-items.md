@@ -1,6 +1,6 @@
 # 1009. owns decides who disposes a data source or its items
 
-- **Status:** Accepted (amended by 1018)
+- **Status:** Accepted (amended by 1018, 1021)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
@@ -13,8 +13,8 @@ provider or resolved from a DI container, which disposes what it resolved.
 
 - A provider's single-source constructors default `owns` to `true` and dispose that source in `DisposeAsync`
   (`DisposeAsync_DisposesOwnedDataSource`, `DisposeAsync_DoesNotDisposeUnownedDataSource`).
-- Its several-source constructors default `owns` to `false`, since such sources usually come from DI. The provider always
-  disposes its internal composite, whose `Owns` is set to `owns` and decides whether each source is disposed
+- Its several-source constructors default `owns` to `false`, since such sources usually come from DI. The provider
+  disposes each source only when `owns` is `true`
   (`DisposeAsync_DisposesOwnedDataSourcesInComposite`).
 - `additionalChangeTokenProducers` are never disposed.
 - `CompositeCollectionDataSource<T>.Owns` is an `init` property, `false` by default (`Owns_DefaultsToFalse`).

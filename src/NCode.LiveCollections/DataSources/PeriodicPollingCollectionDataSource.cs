@@ -16,7 +16,6 @@
 
 #endregion
 
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
@@ -75,8 +74,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 {
     private LockAlias SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
-    private CancellationTokenSource? ChangeTokenSource { get; set; }
-    private CancellationChangeToken? ConsumerChangeToken { get; set; }
+    private ChangeSignal Signal { get; }
 
     private TState State { get; }
     private IReadOnlyCollection<TItem> CurrentCollection { get; set; }
@@ -168,6 +166,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
 
         State = state;
+        Signal = new ChangeSignal(this);
         CurrentCollection = initialCollection;
         RefreshCollectionAsync = refreshCollectionAsync;
         HandleExceptionAsync = handleExceptionAsync ?? DefaultHandleExceptionAsync;
@@ -204,13 +203,10 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
                 PeriodicTimer,
                 PeriodicTimerTask,
                 PeriodicCancellationSource,
-                ChangeTokenSource
+                Signal.Close()
             ];
 
             CurrentCollection = [];
-
-            ChangeTokenSource = null;
-            ConsumerChangeToken = null;
         }
 
         await PeriodicCancellationSource.CancelAsync();
@@ -231,31 +227,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
-    public IChangeToken GetChangeToken()
-    {
-        EnsureChangeTokenInitialized();
-        return ConsumerChangeToken;
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void EnsureChangeTokenInitialized()
-    {
-        if (ConsumerChangeToken is not null) return;
-        lock (SyncObj)
-        {
-            if (ConsumerChangeToken is not null) return;
-
-            ThrowIfDisposed();
-            RefreshChangeToken();
-        }
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void RefreshChangeToken()
-    {
-        ChangeTokenSource = new CancellationTokenSource();
-        ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
-    }
+    public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
     private async ValueTask PeriodicTimerAsync()
     {
@@ -293,47 +265,25 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         var result = await RefreshCollectionAsync(State, CurrentCollection, cancellationToken);
         if (result.IsChanged)
         {
-            await NotifyChangeAsync(result.NewCollection);
+            NotifyChange(result.NewCollection);
         }
     }
 
-    private async ValueTask NotifyChangeAsync(IReadOnlyCollection<TItem> newCollection)
+    private void NotifyChange(IReadOnlyCollection<TItem> newCollection)
     {
         if (IsDisposed) return;
 
-        CancellationTokenSource? oldTokenSource = null;
-        try
+        CancellationTokenSource? oldTokenSource;
+
+        lock (SyncObj)
         {
-            lock (SyncObj)
-            {
-                if (IsDisposed) return;
+            if (IsDisposed) return;
 
-                oldTokenSource = ChangeTokenSource;
+            oldTokenSource = Signal.Swap();
 
-                ChangeTokenSource = null;
-                ConsumerChangeToken = null;
-
-                RefreshChangeToken();
-
-                CurrentCollection = newCollection;
-            }
-
-            if (oldTokenSource is not null)
-            {
-                try
-                {
-                    await oldTokenSource.CancelAsync();
-                }
-                catch (AggregateException)
-                {
-                    // a consumer's callback threw; the exception is the consumer's to handle, so it is
-                    // dropped rather than passed to the exception handler (ADR-1016)
-                }
-            }
+            CurrentCollection = newCollection;
         }
-        finally
-        {
-            oldTokenSource?.Dispose();
-        }
+
+        ChangeSignal.CancelAndDispose(oldTokenSource);
     }
 }

@@ -1,6 +1,6 @@
 # 1007. A provider rebuilds its collection when any change token it aggregates signals
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1021)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 
@@ -12,9 +12,8 @@ signals once, and the caller asks for a fresh one.
 
 ## Decision
 
-- A `BaseCollectionProvider<TItem, TCollection>`'s change-token producers are its data source, with several sources an
-  internal `CompositeCollectionDataSource<TItem>` over them, plus the `additionalChangeTokenProducers` its constructors
-  take.
+- A `BaseCollectionProvider<TItem, TCollection>`'s change-token producers are its data sources, plus the
+  `additionalChangeTokenProducers` its constructors take.
 - It subscribes to each producer with `ChangeToken.OnChange(producer.GetChangeToken, HandleChange)` on the first read of
   `Collection` or the first call of `GetChangeToken()`, never in the constructor.
 - On any signal it replaces its own token and, only when its collection is already built, calls `CreateCollection` with

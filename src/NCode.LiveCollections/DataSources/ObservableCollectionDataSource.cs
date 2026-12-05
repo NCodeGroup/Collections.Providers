@@ -18,7 +18,6 @@
 
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
@@ -66,8 +65,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     private bool Owns { get; }
     private LockAlias SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
-    private CancellationTokenSource? ChangeTokenSource { get; set; }
-    private CancellationChangeToken? ConsumerChangeToken { get; set; }
+    private ChangeSignal Signal { get; }
     private ObservableCollection<T> ObservableCollection { get; }
 
     /// <inheritdoc />
@@ -113,6 +111,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
         ArgumentNullException.ThrowIfNull(observableCollection);
 
         Owns = owns;
+        Signal = new ChangeSignal(this);
         ObservableCollection = observableCollection;
         ObservableCollection.CollectionChanged += HandleChange;
     }
@@ -129,11 +128,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// </para>
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
-    public IChangeToken GetChangeToken()
-    {
-        EnsureChangeTokenInitialized();
-        return ConsumerChangeToken;
-    }
+    public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
 
@@ -158,84 +153,28 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
                 disposables.AddRange(ObservableCollection.OfType<IDisposable>());
             }
 
-            if (ChangeTokenSource is not null)
+            if (Signal.Close() is { } tokenSource)
             {
-                disposables.Add(ChangeTokenSource);
+                disposables.Add(tokenSource);
             }
-
-            ChangeTokenSource = null;
-            ConsumerChangeToken = null;
         }
 
         disposables.DisposeAll();
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void EnsureChangeTokenInitialized()
-    {
-        if (ConsumerChangeToken is not null) return;
-        lock (SyncObj)
-        {
-            if (ConsumerChangeToken is not null) return;
-
-            ThrowIfDisposed();
-            RefreshChangeToken();
-        }
     }
 
     private void HandleChange(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (IsDisposed) return;
 
-        CancellationTokenSource? oldTokenSource = null;
-        try
+        CancellationTokenSource? oldTokenSource;
+
+        lock (SyncObj)
         {
-            lock (SyncObj)
-            {
-                if (IsDisposed) return;
+            if (IsDisposed) return;
 
-                oldTokenSource = ChangeTokenSource;
-
-                ChangeTokenSource = null;
-                ConsumerChangeToken = null;
-
-                // refresh the cached change token
-                if (oldTokenSource is not null)
-                {
-                    RefreshChangeToken();
-                }
-            }
-
-            CancelAndDropConsumerExceptions(oldTokenSource);
+            oldTokenSource = Signal.Swap();
         }
-        finally
-        {
-            oldTokenSource?.Dispose();
-        }
-    }
 
-    /// <summary>
-    /// Cancels the token source, which runs every consumer's change callback, and drops the
-    /// <see cref="AggregateException"/> that holds whatever those callbacks threw (ADR-1016).
-    /// </summary>
-    /// <param name="tokenSource">The token source to cancel, or <c>null</c> to do nothing.</param>
-    private static void CancelAndDropConsumerExceptions(CancellationTokenSource? tokenSource)
-    {
-        try
-        {
-            tokenSource?.Cancel();
-        }
-        catch (AggregateException)
-        {
-            // a consumer's callback threw; the exception is the consumer's to handle, so it is dropped rather
-            // than thrown from the edit of the collection that signalled it (ADR-1019, ADR-1016)
-        }
-    }
-
-    [MemberNotNull(nameof(ConsumerChangeToken))]
-    private void RefreshChangeToken()
-    {
-        ChangeTokenSource = new CancellationTokenSource();
-        ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
+        ChangeSignal.CancelAndDispose(oldTokenSource);
     }
 }
