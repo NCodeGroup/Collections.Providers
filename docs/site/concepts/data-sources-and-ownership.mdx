@@ -14,7 +14,7 @@ Every source implements one contract: a `Collection` and a `GetChangeToken()`. A
 | Static | Never, it returns `NullChangeToken.Singleton` | A copy made at construction |
 | Observable | Every `CollectionChanged` event | A copy made on each change |
 | Mutable | A call of `Replace`, `Update` or `Add`, or one of `AddRange`, `Remove` or `Clear` that changes the items | A copy made on each change |
-| Change token | Its producer's token signals and the reload succeeds | A copy made on each load |
+| Change token | Its producer's token signals and the reload succeeds; a signal before the first load only renews the token, and once reloading ends it never signals again | A copy made on each load |
 | Composite | Any source or extra producer signals | `CombineFunc`'s result, concatenation in source order by default, copied on each build |
 | Periodic polling | A refresh returns Changed | The last collection the refresh returned |
 

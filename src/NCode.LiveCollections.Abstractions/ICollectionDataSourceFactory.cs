@@ -28,10 +28,9 @@ namespace NCode.LiveCollections;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This factory provides methods to create various types of data sources for different
-/// scenarios, including static collections, observable collections, composite aggregations,
-/// lists pushed from code, items reloaded on a change token,
-/// and periodic polling from remote sources.
+/// This factory provides methods to create various types of data sources for different scenarios, including static
+/// collections, observable collections, composite aggregations, lists pushed from code, items reloaded on a change
+/// token, and periodic polling from remote sources.
 /// </para>
 /// <para>
 /// The factory should be registered as a singleton in dependency injection and used

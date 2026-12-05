@@ -63,9 +63,9 @@ public interface ICollectionDataSource<out T> : ISupportChangeToken
     /// <para>
     /// Implementations make this property safe to read from any thread, and return a collection that is safe to
     /// enumerate from any thread and that neither they nor anyone else modifies after it is returned. Every built-in
-    /// data source does: the static, observable, mutable, change-token and composite sources return copies they never change, and the
-    /// periodic polling source returns the collections its caller hands over. A provider's collection factory can then
-    /// return its items as given and still hand out a snapshot.
+    /// data source does: the static, observable, mutable, change-token and composite sources return copies they never
+    /// change, and the periodic polling source returns the collections its caller hands over. A provider's collection
+    /// factory can then return its items as given and still hand out a snapshot.
     /// </para>
     /// </remarks>
     IEnumerable<T> Collection { get; }
