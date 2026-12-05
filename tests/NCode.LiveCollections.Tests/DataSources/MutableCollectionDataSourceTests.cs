@@ -36,7 +36,7 @@ public class MutableCollectionDataSourceTests
     [Fact]
     public void Constructor_WithItems_CopiesThem()
     {
-        var items = new List<int> { 1, 2, 3 };
+        List<int> items = [1, 2, 3];
         using var dataSource = new MutableCollectionDataSource<int>(items);
 
         items.Add(4);
@@ -101,7 +101,7 @@ public class MutableCollectionDataSourceTests
         using var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
         var signals = 0;
         using var subscription = ChangeToken.OnChange(dataSource.GetChangeToken, () => signals++);
-        var items = new List<int> { 4, 5 };
+        List<int> items = [4, 5];
 
         dataSource.Replace(items);
         items.Add(6);

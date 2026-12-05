@@ -144,7 +144,11 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
     {
         ArgumentNullException.ThrowIfNull(update);
 
-        Change(_ => ImmutableArray.CreateRange(update(Items)));
+        Change(_ =>
+        {
+            var updated = update(Items);
+            return ImmutableArray.CreateRange(updated);
+        });
     }
 
     /// <inheritdoc />

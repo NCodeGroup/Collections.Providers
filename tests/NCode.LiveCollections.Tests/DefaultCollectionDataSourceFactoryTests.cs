@@ -647,7 +647,7 @@ public class DefaultCollectionDataSourceFactoryTests
     public void CreateMutable_WithItems_CopiesThem()
     {
         var factory = new DefaultCollectionDataSourceFactory();
-        var items = new List<int> { 1, 2, 3 };
+        List<int> items = [1, 2, 3];
 
         using var result = factory.CreateMutable(items);
         items.Add(4);
@@ -690,7 +690,7 @@ public class DefaultCollectionDataSourceFactoryTests
         var factory = new DefaultCollectionDataSourceFactory();
         using var producer = new TestChangeTokenProducer();
 
-        using var result = factory.CreateChangeToken(producer.GetChangeToken, () => new List<int> { 1, 2 });
+        using var result = factory.CreateChangeToken<int>(producer.GetChangeToken, () => [1, 2]);
 
         Assert.IsType<ChangeTokenCollectionDataSource<int>>(result);
         Assert.Equal([1, 2], result.Collection);
@@ -701,7 +701,7 @@ public class DefaultCollectionDataSourceFactoryTests
     {
         var factory = new DefaultCollectionDataSourceFactory();
         using var producer = new TestChangeTokenProducer();
-        var items = new List<int> { 1 };
+        List<int> items = [1];
 
         using var result = factory.CreateChangeToken(producer.GetChangeToken, () => items.ToList());
         var before = result.Collection;

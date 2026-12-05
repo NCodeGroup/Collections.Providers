@@ -171,7 +171,8 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
             // subscribe before loading, so a change that happens during the load is not missed
             _ = InitializeChangeToken();
 
-            IReadOnlyList<T> loaded = ImmutableArray.CreateRange(Load());
+            var loadedItems = Load();
+            IReadOnlyList<T> loaded = ImmutableArray.CreateRange(loadedItems);
 
             // a load that disposed the data source must not cache its result
             ThrowIfDisposed();
@@ -253,7 +254,8 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
     {
         try
         {
-            items = ImmutableArray.CreateRange(Load());
+            var loadedItems = Load();
+            items = ImmutableArray.CreateRange(loadedItems);
             return true;
         }
         catch (Exception exception)
