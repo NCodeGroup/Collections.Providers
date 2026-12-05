@@ -936,6 +936,27 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
+    public async Task CreatePeriodicPolling_WhenRefreshedOnDemand_StoresTheNewCollection()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        ICollectionDataSourceFactory factory = new DefaultCollectionDataSourceFactory(time);
+        string[] initialCollection = ["item1"];
+        string[] updatedCollection = ["item2"];
+
+        var changedResult = RefreshCollectionResultFactory.Changed(updatedCollection);
+        await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
+            state: null,
+            initialCollection: initialCollection,
+            refreshInterval: RefreshInterval,
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(changedResult)
+        );
+
+        await dataSource.RefreshAsync();
+
+        Assert.Equal(updatedCollection, dataSource.Collection);
+    }
+
+    [Fact]
     public async Task CreatePeriodicPolling_WithCustomExceptionHandler_HandlesExceptions()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
