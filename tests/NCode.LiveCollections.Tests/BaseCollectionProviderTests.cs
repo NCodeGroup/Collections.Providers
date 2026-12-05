@@ -64,6 +64,35 @@ public class BaseCollectionProviderTests
         }
     }
 
+    private sealed class DefaultOwnershipCollectionProvider : BaseCollectionProvider<int, IReadOnlyList<int>>
+    {
+        public DefaultOwnershipCollectionProvider(ICollectionDataSource<int> dataSource)
+            : base(dataSource)
+        {
+        }
+
+        public DefaultOwnershipCollectionProvider(IEnumerable<ICollectionDataSource<int>> dataSources)
+            : base(dataSources)
+        {
+        }
+
+        public DefaultOwnershipCollectionProvider(
+            ICollectionDataSource<int> dataSource,
+            IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)
+            : base(dataSource, additionalChangeTokenProducers)
+        {
+        }
+
+        public DefaultOwnershipCollectionProvider(
+            IEnumerable<ICollectionDataSource<int>> dataSources,
+            IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)
+            : base(dataSources, additionalChangeTokenProducers)
+        {
+        }
+
+        protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items) => items.ToList();
+    }
+
     private sealed class DisposeOverridesProvider(ICollectionDataSource<int> dataSource)
         : BaseCollectionProvider<int, IReadOnlyList<int>>(dataSource, owns: false)
     {
@@ -202,6 +231,71 @@ public class BaseCollectionProviderTests
         await using var provider = new TestCollectionProvider([dataSource1, dataSource2], owns: true);
 
         Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public async Task Constructor_WithSingleDataSourceAndNoOwns_DisposesItOnDisposeAsync()
+    {
+        var dataSource = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider(dataSource);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, dataSource.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public async Task Constructor_WithMultipleDataSourcesAndNoOwns_DisposesThemOnDisposeAsync()
+    {
+        var dataSource1 = new RecordingDataSource();
+        var dataSource2 = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider([dataSource1, dataSource2]);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, dataSource1.DisposeAsyncCount);
+        Assert.Equal(1, dataSource2.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public void Constructor_WithMultipleDataSourcesAndNoOwns_DisposesThemOnDispose()
+    {
+        var dataSource1 = new RecordingDataSource();
+        var dataSource2 = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider([dataSource1, dataSource2]);
+
+        provider.Dispose();
+
+        Assert.Equal(1, dataSource1.DisposeCount);
+        Assert.Equal(1, dataSource2.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Constructor_WithSingleDataSourceProducersAndNoOwns_DisposesTheSourceButNotTheProducer()
+    {
+        var dataSource = new RecordingDataSource();
+        var producer = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider(dataSource, [producer]);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, dataSource.DisposeAsyncCount);
+        Assert.Equal(0, producer.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public async Task Constructor_WithMultipleDataSourcesProducersAndNoOwns_DisposesTheSourcesButNotTheProducer()
+    {
+        var dataSource1 = new RecordingDataSource();
+        var dataSource2 = new RecordingDataSource();
+        var producer = new RecordingDataSource();
+        var provider = new DefaultOwnershipCollectionProvider([dataSource1, dataSource2], [producer]);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, dataSource1.DisposeAsyncCount);
+        Assert.Equal(1, dataSource2.DisposeAsyncCount);
+        Assert.Equal(0, producer.DisposeAsyncCount);
     }
 
     [Fact]

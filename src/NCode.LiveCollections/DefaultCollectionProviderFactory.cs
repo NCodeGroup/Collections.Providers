@@ -108,7 +108,7 @@ public sealed class DefaultCollectionProviderFactory : ICollectionProviderFactor
     /// <inheritdoc />
     /// <remarks>
     /// Creates a <see cref="CollectionProvider{TItem,TCollection}"/> that aggregates multiple
-    /// data sources into a single collection with consolidated change notifications, and doesn't own them.
+    /// data sources into a single collection with consolidated change notifications, and owns them.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
@@ -118,7 +118,7 @@ public sealed class DefaultCollectionProviderFactory : ICollectionProviderFactor
         IEnumerable<ICollectionDataSource<TItem>> dataSources
     )
         where TCollection : IEnumerable<TItem> =>
-        Create(collectionFactory, dataSources, owns: false);
+        Create(collectionFactory, dataSources, owns: true);
 
     /// <inheritdoc />
     /// <remarks>

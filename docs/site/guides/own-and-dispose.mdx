@@ -1,31 +1,31 @@
 ---
 title: Own and dispose
-description: Who disposes a data source, when a provider does and when you do, and how a source disposes its items.
+description: Who disposes a data source, when a provider does and when you do, and when a source disposes its items.
 sidebar:
   order: 4
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-A data source can hold a timer, an event subscription or disposable items, so someone has to dispose it. The `owns` flag says who. The rules in full are on [data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what).
+A data source can hold a timer, an event subscription or disposable items, so someone has to dispose it. The `owns` flag says who: it means the same on every factory method and constructor, whether a provider or a composite disposes the data sources it is given, and every overload without it passes `true`. The rules in full are on [data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what).
 
-## One source: the provider owns it
+## A provider owns what you give it
 
-A provider made from one source owns it unless you pass `owns: false`: the overload without `owns` passes `true`, so disposing the provider disposes the source. The source then throws `ObjectDisposedException` when you read its `Collection`.
+A provider owns the sources it is given unless you pass `owns: false`, whether you give it one source or several: the overload without `owns` passes `true`, so disposing the provider disposes each source. A disposed source throws `ObjectDisposedException` when you read its `Collection`. A composite owns its sources the same way.
 
 ```cs snippet=OwnsSingleSource
 ```
 
-## Several sources: you own them
+## Keep the sources you share
 
-A provider made from several sources owns none of them unless you pass `owns: true`: the overload without `owns` passes `false`, because such sources usually come from a DI container. Disposing the provider leaves them open and readable, and you dispose them.
+Pass `owns: false` for sources something else still uses, such as sources a DI container resolved, which the container disposes, or sources you read after the provider is gone. Disposing the provider then leaves them open and readable, and their owner disposes them.
 
 ```cs snippet=SharedSourcesStayOpen
 ```
 
-## Sources that own their items
+## Dispose a source's items
 
-A static or observable source also has an `owns` flag, which defaults to `true` and covers its items: disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped. In the sample the provider owns the static source and the source owns its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item. Pass `owns: false` when the caller still uses the items.
+A static or observable source is given a collection, which it never disposes, and it disposes the items in it only when you pass `disposeItems: true`. Then disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped. By default `disposeItems` is `false`, so wrapping your own `ObservableCollection<T>` never disposes items you still hold. In the sample the provider owns the static source and the source disposes its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item.
 
 ```cs snippet=OwnedItems
 ```
@@ -57,15 +57,20 @@ Both calls dispose the same things. They differ where disposal has to wait:
   - *What happens:* `Dispose()` throws `InvalidOperationException` after it disposes everything else.
   - *Write instead:* `await provider.DisposeAsync()`, or make the source implement `IDisposableCollectionDataSource<T>`.
 
+- **Expecting a provider to leave shared sources open.**
+  - *You write* `Create(items => items.ToList(), dataSources: sources)` with sources resolved from DI, then dispose the provider.
+  - *What happens:* the overload without `owns` passes `true`, for several sources as for one, so the provider disposes the sources the container still hands out.
+  - *Write instead:* pass `owns: false`, and let the container dispose them.
+
 - **Expecting an owning provider to leave an inner provider open.**
   - *You write* `outer = Create(items => items.ToList(), inner)`, then keep using `inner` after disposing `outer`.
-  - *What happens:* a provider made from one source owns it by default, and an inner provider is a source like any other, so disposing `outer` disposes `inner` and the sources `inner` owns.
+  - *What happens:* a provider owns the sources it is given by default, and an inner provider is a source like any other, so disposing `outer` disposes `inner` and the sources `inner` owns.
   - *Write instead:* pass `owns: false` to the outer provider, or give it `CreateComposite([inner], owns: false)`, and dispose `inner` yourself.
 
-- **A static source disposing items the caller still uses.**
-  - *You write* `CreateStatic(connections)` with the default `owns`, then keep using the connections after the source is disposed.
-  - *What happens:* disposing the source disposes each item when the item type is a reference type that implements `IDisposable`.
-  - *Write instead:* pass `owns: false` when the caller keeps the items.
+- **Expecting a static or observable source to dispose its items.**
+  - *You write* `CreateStatic(connections)` and expect disposing the source to close the connections.
+  - *What happens:* `disposeItems` defaults to `false`, so the source leaves its items to you.
+  - *Write instead:* pass `disposeItems: true` when the source owns the items.
 
 - **Reading after disposal.**
   - *You write* `dataSource.Collection` after the source, or the provider that owns it, is disposed.

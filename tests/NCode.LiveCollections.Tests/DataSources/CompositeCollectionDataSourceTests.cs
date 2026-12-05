@@ -116,27 +116,27 @@ public class CompositeCollectionDataSourceTests
     #region Owns Property Tests
 
     [Fact]
-    public async Task Owns_DefaultsToFalse()
+    public async Task Owns_DefaultsToTrue()
     {
         var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
 
         await using var composite = new CompositeCollectionDataSource<int>([dataSource]);
 
-        Assert.False(composite.Owns);
-        dataSource.Dispose();
+        Assert.True(composite.Owns);
     }
 
     [Fact]
-    public async Task Owns_CanBeSetToTrue()
+    public async Task Owns_CanBeSetToFalse()
     {
         var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
 
         await using var composite = new CompositeCollectionDataSource<int>([dataSource])
         {
-            Owns = true
+            Owns = false
         };
 
-        Assert.True(composite.Owns);
+        Assert.False(composite.Owns);
+        dataSource.Dispose();
     }
 
     #endregion
@@ -808,6 +808,19 @@ public class CompositeCollectionDataSourceTests
 
         Assert.Equal(1, dataSource.DisposeCount);
         Assert.Equal(0, dataSource.DisposeAsyncCount);
+    }
+
+    [Fact]
+    public void Dispose_WithDefaultOwns_DisposesDataSources()
+    {
+        var dataSource1 = new RecordingDataSource();
+        var dataSource2 = new RecordingDataSource();
+        var composite = new CompositeCollectionDataSource<int>([dataSource1, dataSource2]);
+
+        composite.Dispose();
+
+        Assert.Equal(1, dataSource1.DisposeCount);
+        Assert.Equal(1, dataSource2.DisposeCount);
     }
 
     [Fact]

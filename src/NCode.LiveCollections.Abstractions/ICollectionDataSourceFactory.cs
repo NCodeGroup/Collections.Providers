@@ -42,8 +42,7 @@ namespace NCode.LiveCollections;
 public interface ICollectionDataSourceFactory
 {
     /// <summary>
-    /// Creates a single data source instance that combines multiple data sources into one, which the caller keeps
-    /// owning.
+    /// Creates a single data source instance that combines multiple data sources into one, which owns them.
     /// </summary>
     /// <typeparam name="T">The type of items in the collection.</typeparam>
     /// <param name="dataSources">
@@ -52,7 +51,7 @@ public interface ICollectionDataSourceFactory
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
-    /// from all provided data sources and consolidates their change notifications. Disposing it disposes none of the
+    /// from all provided data sources and consolidates their change notifications. Disposing it disposes each of the
     /// data sources.
     /// </returns>
     /// <remarks>
@@ -84,9 +83,9 @@ public interface ICollectionDataSourceFactory
     /// are aggregated into a single collection in enumeration order.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the provided data sources
-    /// and will dispose them when disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the created data source disposes each data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning them, as for data sources the dependency injection container or the
+    /// caller still uses. The overload without this parameter passes <c>true</c>, as every factory method does.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
@@ -106,9 +105,9 @@ public interface ICollectionDataSourceFactory
     /// The collection of data source instances to combine.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the provided data sources
-    /// and will dispose them when disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the created data source disposes each data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning them, as for data sources the dependency injection container or the
+    /// caller still uses. The overload without this parameter passes <c>true</c>, as every factory method does.
     /// </param>
     /// <param name="options">
     /// The composite's optional settings: how it combines its sources' items, which is concatenation in source order
@@ -133,16 +132,15 @@ public interface ICollectionDataSourceFactory
     /// The collection of items to wrap. This collection should not be modified after
     /// being passed to this method.
     /// </param>
-    /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the collection's items (not the collection itself)
-    /// and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
-    /// <typeparamref name="T"/> is declared as, when disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// <param name="disposeItems">
+    /// When <c>true</c>, disposing the created data source disposes each item that implements
+    /// <see cref="IDisposable"/> at run time, whatever <typeparamref name="T"/> is declared as; the collection itself
+    /// is never disposed. When <c>false</c>, the default, the caller keeps owning the items.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that exposes the provided collection.
-    /// The returned data source's change token will never signal changes. Dispose it: with
-    /// <paramref name="owns"/> <c>true</c>, disposing it disposes the items.
+    /// The returned data source's change token will never signal changes. Dispose it: disposing it disposes the items
+    /// only when <paramref name="disposeItems"/> is <c>true</c>.
     /// </returns>
     /// <remarks>
     /// <para>
@@ -153,7 +151,7 @@ public interface ICollectionDataSourceFactory
     /// </remarks>
     IDisposableCollectionDataSource<T> CreateStatic<T>(
         IEnumerable<T> collection,
-        bool owns = true
+        bool disposeItems = false
     );
 
     /// <summary>
@@ -164,11 +162,11 @@ public interface ICollectionDataSourceFactory
     /// The observable collection to wrap. The data source will subscribe to
     /// <see cref="ObservableCollection{T}.CollectionChanged"/> events to detect changes.
     /// </param>
-    /// <param name="owns">
-    /// When <c>true</c>, the created data source takes ownership of the observable collection's items (not the
-    /// collection itself) and will dispose each item that implements <see cref="IDisposable"/> at run time, whatever
-    /// <typeparamref name="T"/> is declared as, when disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// <param name="disposeItems">
+    /// When <c>true</c>, disposing the created data source disposes each item of the observable collection that
+    /// implements <see cref="IDisposable"/> at run time, whatever <typeparamref name="T"/> is declared as; the
+    /// collection itself is never disposed. When <c>false</c>, the default, the caller, which may still hold the
+    /// observable collection, keeps owning the items.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> whose collection is an immutable copy of the observable
@@ -188,7 +186,7 @@ public interface ICollectionDataSourceFactory
     /// </remarks>
     IDisposableCollectionDataSource<T> CreateObservable<T>(
         ObservableCollection<T> observableCollection,
-        bool owns = true
+        bool disposeItems = false
     );
 
     /// <summary>

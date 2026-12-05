@@ -18,9 +18,10 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
 - **R3.** Disposing a data source or a provider stops its change notifications and releases what it holds: its
   change-token registrations and cancellation sources, and for polling its timer. A second dispose does nothing. After
   disposal `Collection` throws `ObjectDisposedException` on every source, `StaticCollectionDataSource` included, and
-  `GetChangeToken()` throws on every source except `StaticCollectionDataSource`, whose token never signals. A data source or provider disposes the sources
-  or items it was given only when it owns them (`owns`): by default a static or observable source owns its items, a
-  provider over one source owns it, and a composite source or a provider over several sources owns none.
+  `GetChangeToken()` throws on every source except `StaticCollectionDataSource`, whose token never signals. A provider
+  or a composite source disposes the sources it was given unless `owns` is `false`, for one source and for several
+  alike, and a static or observable source disposes its items only when `disposeItems` is `true`; it never disposes
+  the collection it was given.
 - **R4.** Polling stops with its owner and never overlaps itself: the next refresh starts one interval after the last
   one finished, and `DisposeAsync` cancels the token the refresh delegate gets, waits for the polling loop to end and
   only then releases the timer, so no refresh runs and no change is signaled once it returns; `Dispose` cancels the
@@ -108,10 +109,11 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   pattern for state in every stateful type: a lock, and a `CancellationChangeToken` created on first read and replaced
   on each change, with the collection where the type builds one (R2).
 - **Fail-safe defaults:** a disposed stateful data source or provider throws `ObjectDisposedException` instead of
-  handing out stale data (R3); a composite source or a provider over several sources disposes nothing it was given
-  unless told it owns it (R3); without an error handler, the first failing refresh stops polling instead of calling a
-  failing source again (R4). The build fails on any warning, a banned API, the null-forgiving operator outside tests or,
-  in CI, a NuGet advisory (R6).
+  handing out stale data (R3); a static or observable source disposes none of the items in the collection it was given
+  unless told to with `disposeItems`, and a provider or composite disposes the sources it was given, so a source made
+  for it, such as a polling source, never outlives it (R3); without an error handler, the first failing refresh stops
+  polling instead of calling a failing source again (R4). The build fails on any warning, a banned API, the
+  null-forgiving operator outside tests or, in CI, a NuGet advisory (R6).
 - **Complete mediation:** disposing a stateful type clears its collection and change token, so every later read of
   `Collection` and `GetChangeToken()` reaches its disposal check, and every change goes through that type's one change
   handler under its lock (R2, R3).
@@ -150,7 +152,8 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   `Collection_IsThreadSafe_ForConcurrentAccess` and `GetChangeToken_IsThreadSafe_ForConcurrentAccess` for each data
   source and the provider; R3 with the `*_ThrowsObjectDisposedException_WhenDisposed`, `Dispose_IsIdempotent`,
   `DisposeAsync_IsIdempotent` and `DisposeAsync_DisposesChangeTokenRegistrations` tests and those that dispose owned and
-  unowned sources and items; and R4 with `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
+  unowned sources, by default and with `owns`, and items with and without `disposeItems`; and R4 with
+  `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
   `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`, `RefreshException_IsPassedToExceptionHandler`,
   `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and
   `RefreshException_PreservesCollection_WhenExceptionOccurs`.

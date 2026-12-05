@@ -22,7 +22,7 @@ public sealed class OwnershipSamples
         var observable = new ObservableCollection<string> { "alpha" };
         var dataSource = dataSourceFactory.CreateObservable(observable);
 
-        // A single source defaults to owns: true, so the provider disposes it.
+        // Without owns, a provider owns the sources it is given, so it disposes the source.
         var provider = providerFactory.Create(items => items.ToList(), dataSource);
 
         await provider.DisposeAsync();
@@ -47,8 +47,8 @@ public sealed class OwnershipSamples
         using var first = dataSourceFactory.CreateObservable(firstItems);
         using var second = dataSourceFactory.CreateObservable(secondItems);
 
-        // Several sources default to owns: false, so you dispose them.
-        var provider = providerFactory.Create(items => items.ToList(), dataSources: [first, second]);
+        // Sources you dispose yourself are passed with owns: false, so the provider leaves them open.
+        var provider = providerFactory.Create(items => items.ToList(), dataSources: [first, second], owns: false);
 
         await provider.DisposeAsync();
 
@@ -71,8 +71,8 @@ public sealed class OwnershipSamples
 
         var connection = new Connection();
 
-        // The static source owns its items by default, and the provider owns the source.
-        var dataSource = dataSourceFactory.CreateStatic([connection]);
+        // With disposeItems: true the static source disposes its items, and the provider owns the source.
+        var dataSource = dataSourceFactory.CreateStatic([connection], disposeItems: true);
         var provider = providerFactory.Create(items => items.ToList(), dataSource);
 
         await provider.DisposeAsync();

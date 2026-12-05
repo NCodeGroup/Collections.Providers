@@ -51,10 +51,9 @@ namespace NCode.LiveCollections.DataSources;
 /// A consumer that wants to observe its own failures catches them in its callback.
 /// </para>
 /// <para>
-/// By default, this class does not take ownership of the individual data sources (<see cref="Owns"/>
-/// defaults to <c>false</c>) because data sources are typically resolved from dependency injection,
-/// which manages their lifetimes. Set <see cref="Owns"/> to <c>true</c> if the composite should
-/// dispose the data sources when it is disposed.
+/// By default, the composite owns the data sources it is given and disposes them when it is disposed, as a provider
+/// does (<see cref="Owns"/> defaults to <c>true</c>). Set <see cref="Owns"/> to <c>false</c> for data sources that
+/// the dependency injection container or the caller still uses.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -63,20 +62,20 @@ namespace NCode.LiveCollections.DataSources;
 public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
     /// <summary>
-    /// Gets or initializes a value indicating whether this composite owns the individual data sources.
+    /// Gets a value indicating whether this composite owns the data sources it is given.
     /// </summary>
     /// <value>
-    /// <c>true</c> if the composite should dispose the individual data sources when it is disposed;
-    /// <c>false</c> if the caller or DI container retains ownership. Defaults to <c>false</c>.
+    /// <c>true</c> if the composite disposes the data sources it is given when it is disposed;
+    /// <c>false</c> if the caller keeps owning them. Defaults to <c>true</c>, as <c>owns</c> does on every factory
+    /// method and constructor.
     /// </value>
     /// <remarks>
     /// <para>
-    /// When data sources are resolved from dependency injection, ownership should typically remain
-    /// with the DI container (<c>false</c>). Set to <c>true</c> when the composite is responsible
-    /// for the full lifecycle of manually created data sources.
+    /// Set it to <c>false</c> for data sources that the dependency injection container or the caller still uses,
+    /// such as sources resolved from the container.
     /// </para>
     /// </remarks>
-    public bool Owns { get; init; }
+    public bool Owns { get; init; } = true;
 
     /// <summary>
     /// Gets or initializes a function that combines items from multiple data sources into a single enumerable.

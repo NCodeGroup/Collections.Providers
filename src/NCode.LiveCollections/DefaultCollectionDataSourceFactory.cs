@@ -71,14 +71,14 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
 
     /// <inheritdoc />
     /// <remarks>
-    /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources and doesn't
-    /// own them.
+    /// Creates a <see cref="CompositeCollectionDataSource{T}"/> that aggregates the provided data sources and owns
+    /// them.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     public IDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources
     ) =>
-        CreateComposite(dataSources, owns: false);
+        CreateComposite(dataSources, owns: true);
 
     /// <inheritdoc />
     /// <remarks>
@@ -131,14 +131,14 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> is <c>null</c>.</exception>
     public IDisposableCollectionDataSource<T> CreateStatic<T>(
         IEnumerable<T> collection,
-        bool owns = true
+        bool disposeItems = false
     )
     {
         ArgumentNullException.ThrowIfNull(collection);
 
         return new StaticCollectionDataSource<T>(
             collection,
-            owns
+            disposeItems
         );
     }
 
@@ -150,14 +150,14 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// <exception cref="ArgumentNullException"><paramref name="observableCollection"/> is <c>null</c>.</exception>
     public IDisposableCollectionDataSource<T> CreateObservable<T>(
         ObservableCollection<T> observableCollection,
-        bool owns = true
+        bool disposeItems = false
     )
     {
         ArgumentNullException.ThrowIfNull(observableCollection);
 
         return new ObservableCollectionDataSource<T>(
             observableCollection,
-            owns
+            disposeItems
         );
     }
 

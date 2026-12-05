@@ -140,19 +140,20 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public async Task CreateComposite_DefaultOwnsFalse_DoesNotDisposeDataSources()
+    public async Task CreateComposite_DefaultOwnsTrue_DisposesDataSources()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
         mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
         mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         ICollectionDataSource<string>[] dataSources = [mockDataSource.Object];
 
         var result = factory.CreateComposite(dataSources);
 
         await result.DisposeAsync();
 
-        mockDataSource.Verify(x => x.Dispose(), Times.Never);
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact]
@@ -430,41 +431,40 @@ public class DefaultCollectionDataSourceFactoryTests
     }
 
     [Fact]
-    public void CreateStatic_DefaultOwnsIsTrue()
+    public void CreateStatic_DefaultDisposeItemsIsFalse()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var disposableItem = new Mock<IDisposable>(MockBehavior.Strict);
-        disposableItem.Setup(x => x.Dispose());
         IDisposable[] items = [disposableItem.Object];
 
         var result = factory.CreateStatic(items);
-        result.Dispose();
-
-        disposableItem.Verify(x => x.Dispose(), Times.Once);
-    }
-
-    [Fact]
-    public void CreateStatic_WithOwnsFalse_DoesNotDisposeItems()
-    {
-        var factory = new DefaultCollectionDataSourceFactory();
-        var disposableItem = new Mock<IDisposable>(MockBehavior.Strict);
-        IDisposable[] items = [disposableItem.Object];
-
-        var result = factory.CreateStatic(items, owns: false);
         result.Dispose();
 
         disposableItem.Verify(x => x.Dispose(), Times.Never);
     }
 
     [Fact]
-    public void CreateStatic_WithOwnsTrue_DisposesItems()
+    public void CreateStatic_WithDisposeItemsFalse_DoesNotDisposeItems()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var disposableItem = new Mock<IDisposable>(MockBehavior.Strict);
+        IDisposable[] items = [disposableItem.Object];
+
+        var result = factory.CreateStatic(items, disposeItems: false);
+        result.Dispose();
+
+        disposableItem.Verify(x => x.Dispose(), Times.Never);
+    }
+
+    [Fact]
+    public void CreateStatic_WithDisposeItemsTrue_DisposesItems()
     {
         var factory = new DefaultCollectionDataSourceFactory();
         var disposableItem = new Mock<IDisposable>(MockBehavior.Strict);
         disposableItem.Setup(x => x.Dispose());
         IDisposable[] items = [disposableItem.Object];
 
-        var result = factory.CreateStatic(items, owns: true);
+        var result = factory.CreateStatic(items, disposeItems: true);
         result.Dispose();
 
         disposableItem.Verify(x => x.Dispose(), Times.Once);
@@ -599,6 +599,33 @@ public class DefaultCollectionDataSourceFactoryTests
         var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateObservable<int>(null!));
 
         Assert.Equal("observableCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateObservable_DefaultDisposeItemsIsFalse()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var disposableItem = new Mock<IDisposable>(MockBehavior.Strict);
+        var observableCollection = new ObservableCollection<IDisposable>([disposableItem.Object]);
+
+        var result = factory.CreateObservable(observableCollection);
+        result.Dispose();
+
+        disposableItem.Verify(x => x.Dispose(), Times.Never);
+    }
+
+    [Fact]
+    public void CreateObservable_WithDisposeItemsTrue_DisposesItems()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var disposableItem = new Mock<IDisposable>(MockBehavior.Strict);
+        disposableItem.Setup(x => x.Dispose());
+        var observableCollection = new ObservableCollection<IDisposable>([disposableItem.Object]);
+
+        var result = factory.CreateObservable(observableCollection, disposeItems: true);
+        result.Dispose();
+
+        disposableItem.Verify(x => x.Dispose(), Times.Once);
     }
 
     #endregion

@@ -24,7 +24,7 @@ public sealed class CombineDataSourcesSamples
         var b = dataSourceFactory.CreateStatic(["beta"]);
 
         var observable = new ObservableCollection<string> { "gamma" };
-        using var c = dataSourceFactory.CreateObservable(observable);
+        var c = dataSourceFactory.CreateObservable(observable);
 
         await using var provider = providerFactory.Create(
             items => items.ToList(),

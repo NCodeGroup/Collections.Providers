@@ -540,19 +540,22 @@ public class CollectionProviderTests
     }
 
     [Fact]
-    public async Task DisposeAsync_WithMultipleDataSourcesAndNoOwns_DoesNotDisposeDataSources()
+    public async Task DisposeAsync_WithMultipleDataSourcesAndNoOwns_DisposesDataSources()
     {
         var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
         mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
         mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        mockDataSource.Setup(ds => ds.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        var otherDataSource = new RecordingDataSource();
 
         var provider = new CollectionProvider<int, IReadOnlyList<int>>(
             items => items.ToList(),
-            [mockDataSource.Object]);
+            [mockDataSource.Object, otherDataSource]);
 
         await provider.DisposeAsync();
 
-        mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Never);
+        mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Once);
+        Assert.Equal(1, otherDataSource.DisposeAsyncCount);
     }
 
     [Fact]
