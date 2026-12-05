@@ -37,7 +37,7 @@ namespace NCode.LiveCollections;
 /// <seealso cref="ICollectionProviderFactory"/>
 /// <seealso cref="CollectionProvider{TItem,TCollection}"/>
 [PublicAPI]
-public class DefaultCollectionProviderFactory : ICollectionProviderFactory
+public sealed class DefaultCollectionProviderFactory : ICollectionProviderFactory
 {
     /// <inheritdoc />
     /// <remarks>
