@@ -285,6 +285,9 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
             {
                 if (IsDisposed) return;
 
+                // refresh the cached collection first, so a failure leaves the collection and change token as they were
+                var collection = CollectionOrNull is not null ? CombineCollection() : null;
+
                 oldTokenSource = ChangeTokenSource;
 
                 ChangeTokenSource = null;
@@ -296,10 +299,9 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
                     RefreshConsumerChangeToken();
                 }
 
-                // refresh the cached collection
-                if (CollectionOrNull is not null)
+                if (collection is not null)
                 {
-                    RefreshCollection();
+                    CollectionOrNull = collection;
                 }
             }
 
@@ -323,7 +325,17 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     [MemberNotNull(nameof(CollectionOrNull))]
     private void RefreshCollection()
     {
-        CollectionOrNull = CombineFunc(DataSources.Select(dataSource => dataSource.Collection));
+        CollectionOrNull = CombineCollection();
+    }
+
+    /// <summary>
+    /// Combines the data sources' collections without caching the result, so an exception from
+    /// <see cref="CombineFunc"/> leaves the cached collection and change token unchanged. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    private IEnumerable<T> CombineCollection()
+    {
+        var collections = DataSources.Select(dataSource => dataSource.Collection);
+        return CombineFunc(collections);
     }
 
     private static IEnumerable<T> DefaultCombineFunc(IEnumerable<IEnumerable<T>> collections) =>

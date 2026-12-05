@@ -109,6 +109,15 @@ public class BaseCollectionProviderTests
         }
     }
 
+    private sealed class FailingCollectionProvider(ICollectionDataSource<int> dataSource)
+        : BaseCollectionProvider<int, IReadOnlyList<int>>(dataSource, owns: false)
+    {
+        public bool Fail { get; set; }
+
+        protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items) =>
+            Fail ? throw new InvalidOperationException() : items.ToList();
+    }
+
     #endregion
 
     #region Constructor Tests
@@ -501,6 +510,65 @@ public class BaseCollectionProviderTests
 
         Assert.True(originalToken.HasChanged);
         Assert.Equal(2, provider.CreateCollectionCallCount);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCreateCollectionThrows_KeepsPreviousCollection()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(items);
+        await using var provider = new FailingCollectionProvider(dataSource);
+        var previous = provider.Collection;
+
+        provider.Fail = true;
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+
+        Assert.Same(previous, provider.Collection);
+        Assert.Equal([1], provider.Collection);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCreateCollectionThrows_ThenSucceeds_SignalsTokenTakenBeforeFailure()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(items);
+        await using var provider = new FailingCollectionProvider(dataSource);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+
+        provider.Fail = true;
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+
+        Assert.False(token.HasChanged);
+
+        provider.Fail = false;
+        items.Add(3);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([1, 2, 3], provider.Collection);
+        var next = provider.GetChangeToken();
+
+        Assert.False(next.HasChanged);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCreateCollectionThrows_KeepsCurrentChangeToken()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var dataSource = new ObservableCollectionDataSource<int>(items);
+        await using var provider = new FailingCollectionProvider(dataSource);
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+
+        provider.Fail = true;
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+
+        var current = provider.GetChangeToken();
+
+        Assert.Same(token, current);
     }
 
     #endregion
