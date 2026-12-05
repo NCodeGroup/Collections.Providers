@@ -6,8 +6,8 @@ using JetBrains.Annotations;
 namespace NCode.LiveCollections.PeriodicPolling;
 
 /// <summary>
-/// Provides helpers that compare a poll's items with the current collection, so that a refresh callback reports a change
-/// only when there is one.
+/// Provides helpers that compare a poll's items with the current collection, so that a refresh callback reports a
+/// change only when there is one.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,8 +33,8 @@ public static class RefreshCollectionResults
     /// <param name="current">The collection that the data source holds now.</param>
     /// <param name="next">The collection that the poll returned.</param>
     /// <returns>
-    /// An unchanged <see cref="RefreshCollectionResult{TItem}"/> when both collections have the same number of items and
-    /// their items are equal in order; otherwise a changed result that holds <paramref name="next"/>.
+    /// An unchanged <see cref="RefreshCollectionResult{TItem}"/> when both collections have the same number of items
+    /// and their items are equal in order; otherwise a changed result that holds <paramref name="next"/>.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="current"/> or <paramref name="next"/> is <c>null</c>.
@@ -52,16 +52,16 @@ public static class RefreshCollectionResults
 
     /// <summary>
     /// Creates a <see cref="RefreshCollectionResult{TItem}"/> that is unchanged when <paramref name="next"/> holds the
-    /// same items as <paramref name="current"/>, comparing the items with the given <paramref name="comparer"/>, such as
-    /// one that compares a key or ignores case.
+    /// same items as <paramref name="current"/>, comparing the items with the given <paramref name="comparer"/>, such
+    /// as one that compares a key or ignores case.
     /// </summary>
     /// <typeparam name="TItem">The type of items in the collection.</typeparam>
     /// <param name="current">The collection that the data source holds now.</param>
     /// <param name="next">The collection that the poll returned.</param>
     /// <param name="comparer">The comparer that decides whether two items are equal.</param>
     /// <returns>
-    /// An unchanged <see cref="RefreshCollectionResult{TItem}"/> when both collections have the same number of items and
-    /// their items are equal in order; otherwise a changed result that holds <paramref name="next"/>.
+    /// An unchanged <see cref="RefreshCollectionResult{TItem}"/> when both collections have the same number of items
+    /// and their items are equal in order; otherwise a changed result that holds <paramref name="next"/>.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="current"/>, <paramref name="next"/> or <paramref name="comparer"/> is <c>null</c>.

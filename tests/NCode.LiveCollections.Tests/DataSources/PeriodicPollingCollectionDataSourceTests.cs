@@ -1041,7 +1041,9 @@ public class PeriodicPollingCollectionDataSourceTests
     /// Creates a data source over the initial collection <c>[1, 2, 3]</c> whose timer never ticks unless the test
     /// advances <paramref name="time"/>, so that only <c>RefreshAsync</c> refreshes it.
     /// </summary>
-    /// <param name="time">The time provider that drives the timer; a test that never advances it keeps the timer still.</param>
+    /// <param name="time">
+    /// The time provider that drives the timer; a test that never advances it keeps the timer still.
+    /// </param>
     /// <param name="refresh">The callback that refreshes the collection.</param>
     /// <param name="handler">The callback that receives what a timer refresh throws, or <see langword="null"/>.</param>
     /// <returns>The data source that the test must dispose.</returns>

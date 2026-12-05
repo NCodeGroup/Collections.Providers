@@ -11,8 +11,8 @@ namespace NCode.LiveCollections;
 /// </summary>
 /// <typeparam name="T">The type of items in the collection.</typeparam>
 /// <remarks>
-/// <see cref="RefreshAsync"/> refreshes the items at once rather than at the next scheduled refresh, such as right after
-/// the caller wrote to the remote that the items come from, so the caller reads its own write.
+/// <see cref="RefreshAsync"/> refreshes the items at once rather than at the next scheduled refresh, such as right
+/// after the caller wrote to the remote that the items come from, so the caller reads its own write.
 /// <see cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/> returns this interface.
 /// </remarks>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
@@ -26,8 +26,8 @@ public interface IRefreshableCollectionDataSource<out T> : IDisposableCollection
     /// A token that cancels the refresh and the wait for a refresh that is already running.
     /// </param>
     /// <returns>
-    /// A <see cref="ValueTask"/> that completes once the refresh has finished, after the change token has signalled when
-    /// the items changed.
+    /// A <see cref="ValueTask"/> that completes once the refresh has finished, after the change token has signalled
+    /// when the items changed.
     /// </returns>
     /// <exception cref="ObjectDisposedException">The data source is disposed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
