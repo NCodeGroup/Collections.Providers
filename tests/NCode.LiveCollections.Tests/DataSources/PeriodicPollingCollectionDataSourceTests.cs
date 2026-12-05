@@ -1214,6 +1214,29 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task RefreshAsync_WhenTheCallerTokenIsAlreadyCancelled_ThrowsWithoutRefreshing()
+    {
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var refreshCount = 0;
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await using var dataSource = CreateDataSource(
+            time,
+            (_, _, _) =>
+            {
+                Interlocked.Increment(ref refreshCount);
+                return ValueTask.FromResult(unchanged);
+            });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => dataSource.RefreshAsync(cts.Token).AsTask());
+
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(0, refreshesRun);
+    }
+
+    [Fact]
     public async Task RefreshAsync_WhenItReturns_ReleasesTheCallerToken()
     {
         var time = CreateTimeProvider();

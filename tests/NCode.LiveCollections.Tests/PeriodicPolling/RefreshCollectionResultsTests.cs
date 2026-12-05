@@ -110,6 +110,28 @@ public class RefreshCollectionResultsTests
     }
 
     [Fact]
+    public void ChangedIfDifferent_WithAComparerWhenCurrentIsNull_ThrowsArgumentNullException()
+    {
+        int[] next = [1];
+
+        var exception = Assert.Throws<ArgumentNullException>(
+            () => RefreshCollectionResults.ChangedIfDifferent(null!, next, EqualityComparer<int>.Default));
+
+        Assert.Equal("current", exception.ParamName);
+    }
+
+    [Fact]
+    public void ChangedIfDifferent_WithAComparerWhenNextIsNull_ThrowsArgumentNullException()
+    {
+        int[] current = [1];
+
+        var exception = Assert.Throws<ArgumentNullException>(
+            () => RefreshCollectionResults.ChangedIfDifferent(current, null!, EqualityComparer<int>.Default));
+
+        Assert.Equal("next", exception.ParamName);
+    }
+
+    [Fact]
     public void ChangedIfDifferent_WhenComparerIsNull_ThrowsArgumentNullException()
     {
         int[] current = [1];

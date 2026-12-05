@@ -43,9 +43,6 @@ public static class RefreshCollectionResults
         IReadOnlyCollection<TItem> current,
         IReadOnlyCollection<TItem> next)
     {
-        ArgumentNullException.ThrowIfNull(current);
-        ArgumentNullException.ThrowIfNull(next);
-
         var comparer = EqualityComparer<TItem>.Default;
         return ChangedIfDifferent(current, next, comparer);
     }
