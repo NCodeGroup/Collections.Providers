@@ -211,12 +211,13 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// <remarks>
     /// Creates a <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> that periodically
     /// invokes the refresh delegate to fetch updated data. The polling timer starts immediately.
-    /// The source's timer ticks on the <see cref="TimeProvider"/> this factory was constructed with.
+    /// The source's timer ticks on the <see cref="TimeProvider"/> this factory was constructed with. The created source
+    /// also refreshes on demand through <see cref="IRefreshableCollectionDataSource{T}.RefreshAsync"/>.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
     /// </exception>
-    public IDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+    public IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
