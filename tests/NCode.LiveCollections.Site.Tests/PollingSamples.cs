@@ -31,10 +31,8 @@ public sealed class PollingSamples
             refreshInterval: refreshInterval,
             refreshCollectionAsync: async (source, current, ct) =>
             {
-                var users = await source.GetUsersAsync(ct);
-                return users is null || users.SequenceEqual(current)
-                    ? RefreshCollectionResultFactory.Unchanged<string>()
-                    : RefreshCollectionResultFactory.Changed(users);
+                var users = await source.GetUsersAsync(ct) ?? current;
+                return RefreshCollectionResults.ChangedIfDifferent(current, users);
             },
             handleExceptionAsync: (ex, ct) =>
             {
@@ -56,6 +54,38 @@ public sealed class PollingSamples
         await changed.Task.WaitAsync(timeout);
 
         Assert.Equal(["ada", "grace"], provider.Collection);
+    }
+
+    [Fact]
+    public async Task RefreshOnDemand_AfterAWrite_ServesTheWrittenItems()
+    {
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var factory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+
+        var refreshInterval = TimeSpan.FromMinutes(5);
+        var directory = new UserDirectory { Users = ["ada"] };
+        await using var dataSource = factory.CreatePeriodicPolling<string, UserDirectory>(
+            state: directory,
+            initialCollection: ["ada"],
+            refreshInterval: refreshInterval,
+            refreshCollectionAsync: async (source, current, ct) =>
+            {
+                var users = await source.GetUsersAsync(ct) ?? current;
+                return RefreshCollectionResults.ChangedIfDifferent(current, users);
+            }
+        );
+
+        // begin-snippet: RefreshOnDemand
+        directory.AddUser("grace");
+        await dataSource.RefreshAsync();
+        // end-snippet
+
+        Assert.Equal(["ada", "grace"], dataSource.Collection);
     }
 
     [Fact]
@@ -92,6 +122,16 @@ public sealed class PollingSamples
     private sealed class UserDirectory
     {
         public IReadOnlyList<string>? Users { get; set; }
+
+        /// <summary>
+        /// Adds a user to the directory, which stands in for a write to the remote service.
+        /// </summary>
+        /// <param name="user">The user to add.</param>
+        public void AddUser(string user)
+        {
+            IReadOnlyList<string> users = Users ?? [];
+            Users = [.. users, user];
+        }
 
         public ValueTask<IReadOnlyList<string>?> GetUsersAsync(CancellationToken cancellationToken) =>
             ValueTask.FromResult(Users);

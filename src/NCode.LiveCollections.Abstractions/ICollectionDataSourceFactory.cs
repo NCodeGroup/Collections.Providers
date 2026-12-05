@@ -291,20 +291,21 @@ public interface ICollectionDataSourceFactory
     /// at once by the next one; the period is not measured from the end of each refresh.
     /// </param>
     /// <param name="refreshCollectionAsync">
-    /// The delegate invoked periodically to fetch updated data from the remote source.
-    /// The delegate receives the current collection and state, and returns the new collection
+    /// The delegate invoked on each tick, and on each <c>RefreshAsync</c> call, to fetch updated data from the remote
+    /// source. The delegate receives the current collection and state, and returns the new collection
     /// or indicates no changes occurred. The data source hands out a new collection as it is, so the delegate
     /// returns one that it doesn't modify afterwards.
     /// </param>
     /// <param name="handleExceptionAsync">
     /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws
-    /// an exception. If not provided, the exception is re-thrown and the first
-    /// refresh failure ends polling. A handler that throws also ends polling. Use a handler that
-    /// returns to implement logging, alerting, or retry logic.
+    /// an exception during a timer refresh. If not provided, the exception is re-thrown and the first
+    /// timer refresh failure ends polling. A handler that throws also ends polling. Use a handler that
+    /// returns to implement logging, alerting, or retry logic. An exception from <c>RefreshAsync</c> goes to its
+    /// caller instead, and neither reaches the handler nor ends polling.
     /// </param>
     /// <returns>
-    /// A new <see cref="IDisposableCollectionDataSource{TItem}"/> that periodically
-    /// refreshes its collection and signals changes when updates are detected. Disposing it synchronously
+    /// A new <see cref="IRefreshableCollectionDataSource{TItem}"/> that refreshes its collection on each tick and on
+    /// each <c>RefreshAsync</c> call, and signals changes when updates are detected. Disposing it synchronously
     /// cancels the polling loop without waiting for it; disposing it asynchronously waits for the loop to end.
     /// </returns>
     /// <remarks>
@@ -313,14 +314,15 @@ public interface ICollectionDataSourceFactory
     /// such as databases, APIs, or configuration services that don't provide push notifications.
     /// </para>
     /// <para>
-    /// The polling mechanism uses a timer that ticks on a fixed period. Refreshes never overlap,
-    /// and a refresh that takes longer than the period is followed at once by the next one.
+    /// The polling mechanism uses a timer that ticks on a fixed period. Refreshes never overlap, whether a tick or a
+    /// <c>RefreshAsync</c> call starts them, and a refresh that takes longer than the period is followed at once by
+    /// the next one.
     /// </para>
     /// </remarks>
     /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
     /// <seealso cref="HandleExceptionCallback"/>
     /// <seealso cref="RefreshCollectionResult{TItem}"/>
-    IDisposableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+    IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,

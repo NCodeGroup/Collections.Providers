@@ -26,7 +26,7 @@ namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
 /// Provides an implementation of <see cref="ICollectionDataSource{T}"/> that periodically polls
-/// for changes from a remote or external data source.
+/// for changes from a remote or external data source and refreshes on demand through <see cref="RefreshAsync"/>.
 /// </summary>
 /// <typeparam name="TItem">The type of items in the collection.</typeparam>
 /// <typeparam name="TState">
@@ -40,8 +40,9 @@ namespace NCode.LiveCollections.DataSources;
 /// refresh indicates changes occurred, the collection is updated and the change token is signaled.
 /// </para>
 /// <para>
-/// The timer ticks on a fixed period, and refreshes run one after another and never overlap.
-/// A refresh that takes longer than the interval is followed at once by the next one.
+/// The timer ticks on a fixed period. The timer's refreshes and the <see cref="RefreshAsync"/> calls take one gate, so
+/// refreshes run one after another and never overlap. A refresh that takes longer than the interval, or a tick that
+/// falls during a <see cref="RefreshAsync"/> call, is followed at once by the timer's next one.
 /// </para>
 /// <para>
 /// This is ideal for scenarios where data must be fetched from sources that don't provide
@@ -53,13 +54,14 @@ namespace NCode.LiveCollections.DataSources;
 /// thread, enumerates a snapshot.
 /// </para>
 /// <para>
-/// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>. By default,
-/// exceptions are re-thrown, so the first refresh failure stops the polling. A handler that
-/// throws also stops the polling. Provide a handler that returns to log errors and continue polling.
+/// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>, which receives what a timer
+/// refresh throws. By default, exceptions are re-thrown, so the first timer refresh failure stops the polling.
+/// A handler that throws also stops the polling. Provide a handler that returns to log errors and continue polling.
 /// </para>
 /// <para>
-/// The handler receives only what the refresh throws. An exception thrown by a consumer's change callback,
-/// which runs when the change token signals, is dropped and never reaches the handler or ends polling;
+/// An exception that a <see cref="RefreshAsync"/> refresh throws goes to its caller instead, never to the handler,
+/// and polling goes on. An exception thrown by a consumer's change callback, which runs when the change token
+/// signals, is dropped and never reaches the handler, the caller or ends polling;
 /// a consumer that wants to observe its own failures catches them in its callback.
 /// </para>
 /// </remarks>
@@ -69,7 +71,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
-    : IDisposableCollectionDataSource<TItem>
+    : IRefreshableCollectionDataSource<TItem>
 {
     private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
@@ -83,6 +85,15 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private CancellationTokenSource PeriodicCancellationSource { get; } = new();
     private PeriodicTimer PeriodicTimer { get; }
     private Task PeriodicTimerTask { get; }
+
+    // The gate is never disposed: nothing reads its AvailableWaitHandle, so it holds no handle, and a refresh that
+    // ends after Dispose (which never waits, ADR-1022) still releases it instead of throwing ObjectDisposedException.
+    /// <summary>
+    /// Gets the gate that lets one refresh run at a time. A refresh, whether the timer's or a call to
+    /// <see cref="RefreshAsync"/>, holds it from before the refresh delegate starts until the change token has
+    /// signalled, so refreshes never overlap.
+    /// </summary>
+    private SemaphoreSlim RefreshGate { get; } = new(1, 1);
 
     /// <summary>
     /// Gets the polling loop, which completes once polling ends. It exists for tests, which await it to prove
@@ -133,13 +144,14 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// at once by the next one; the period is not measured from the end of each refresh.
     /// </param>
     /// <param name="refreshCollectionAsync">
-    /// The delegate invoked periodically to fetch updated data from the external source.
-    /// The delegate receives the current collection and state, and returns a result indicating
+    /// The delegate invoked on each tick and on each <see cref="RefreshAsync"/> call to fetch updated data from the
+    /// external source. The delegate receives the current collection and state, and returns a result indicating
     /// whether the data has changed. The data source hands out a changed collection as it is, so the delegate returns
     /// one that it doesn't modify afterwards.
     /// </param>
     /// <param name="handleExceptionAsync">
-    /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws an exception.
+    /// An optional delegate invoked when a timer refresh throws, that is when <paramref name="refreshCollectionAsync"/>
+    /// throws an exception on a tick. An exception from a <see cref="RefreshAsync"/> call goes to its caller instead.
     /// If not provided (or set to <c>null</c>), the default behavior is to re-throw the exception,
     /// which stops the periodic polling. A handler that throws also stops it. Provide a handler
     /// that returns to log errors and continue polling.
@@ -199,6 +211,10 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// wait for the polling loop to end.
     /// </para>
     /// <para>
+    /// It doesn't wait for a <see cref="RefreshAsync"/> call either: it cancels that call's refresh token, and a call
+    /// that is waiting for a refresh to finish throws <see cref="OperationCanceledException"/>.
+    /// </para>
+    /// <para>
     /// This method is idempotent and can be called multiple times safely.
     /// </para>
     /// </remarks>
@@ -223,8 +239,14 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
     /// <inheritdoc />
     /// <remarks>
-    /// Cancels the token the refresh delegate gets and waits for the polling loop, and so for a refresh that is
+    /// <para>
+    /// Cancels the token the refresh delegate gets and waits for the polling loop, and so for a timer refresh that is
     /// still running, to end.
+    /// </para>
+    /// <para>
+    /// It doesn't wait for a <see cref="RefreshAsync"/> call: it cancels that call's refresh token, and a call that is
+    /// waiting for a refresh to finish throws <see cref="OperationCanceledException"/>.
+    /// </para>
     /// </remarks>
     public async ValueTask DisposeAsync()
     {
@@ -278,6 +300,60 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// <para>
+    /// A call made while a refresh is running, the timer's or another call's, waits for it and then runs a refresh of
+    /// its own, so it sees a write made before the call. Refreshes never overlap, and a tick that falls during the
+    /// call is kept.
+    /// </para>
+    /// <para>
+    /// The refresh delegate gets a token that <paramref name="cancellationToken"/> or disposal of the data source
+    /// cancels. <paramref name="cancellationToken"/> also cancels the wait for a refresh that is already running.
+    /// </para>
+    /// <para>
+    /// A <c>Changed</c> result stores the new collection and signals the change token before the call returns;
+    /// an <c>Unchanged</c> result signals nothing.
+    /// </para>
+    /// <para>
+    /// An exception that the refresh delegate throws goes to the caller, never to the exception handler, and
+    /// polling goes on. An exception thrown by a consumer's change callback is dropped and never reaches the caller.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">
+    /// The call was waiting for a refresh that was running when the data source was disposed.
+    /// </exception>
+    public async ValueTask RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        ThrowIfDisposed();
+        var pollingToken = PeriodicCancellationSource.Token;
+        using var refreshSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, pollingToken);
+        await RefreshOneAtATimeAsync(refreshSource.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Waits for the refresh gate, runs one refresh while holding it and then releases it.
+    /// </summary>
+    /// <param name="cancellationToken">
+    /// Cancels the wait for the gate, and is the token the refresh delegate gets.
+    /// </param>
+    /// <returns>
+    /// A <see cref="ValueTask"/> that completes once the refresh has finished and the gate is released.
+    /// </returns>
+    private async ValueTask RefreshOneAtATimeAsync(CancellationToken cancellationToken)
+    {
+        await RefreshGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // the semaphore's previous count is not needed
+            _ = RefreshGate.Release();
+        }
+    }
+
     private async ValueTask PeriodicTimerAsync()
     {
         var cancellationToken = PeriodicCancellationSource.Token;
@@ -287,7 +363,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
             {
                 try
                 {
-                    await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
+                    await RefreshOneAtATimeAsync(cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                     when (cancellationToken.IsCancellationRequested)

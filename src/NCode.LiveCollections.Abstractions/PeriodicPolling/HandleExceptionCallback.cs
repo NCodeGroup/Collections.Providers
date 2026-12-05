@@ -39,8 +39,12 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// <remarks>
 /// <para>
 /// This delegate is invoked when <see cref="RefreshCollectionCallback{TItem,TState}"/> throws
-/// an exception during a polling cycle. It provides an opportunity to log errors, send alerts,
+/// an exception during a timer refresh. It provides an opportunity to log errors, send alerts,
 /// implement retry logic, or perform other error handling operations.
+/// </para>
+/// <para>
+/// An exception from a refresh that <see cref="IRefreshableCollectionDataSource{T}.RefreshAsync"/> runs goes to
+/// the caller of <c>RefreshAsync</c> instead, never to this handler, and polling goes on.
 /// </para>
 /// <para>
 /// If this delegate is not provided when creating a periodic polling data source, the default
@@ -52,7 +56,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// next tick of the timer. A handler that throws also ends polling.
 /// </para>
 /// <para>
-/// The handler receives only what the refresh throws. An exception thrown by a consumer's change callback,
+/// The handler receives only what a timer refresh throws. An exception thrown by a consumer's change callback,
 /// which runs when the data source signals a change, is dropped and never reaches the handler or ends polling.
 /// </para>
 /// <example>
