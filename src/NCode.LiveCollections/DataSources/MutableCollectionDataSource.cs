@@ -1,20 +1,5 @@
-#region Copyright Preamble
-
-// Copyright @ 2024 NCode Group
-//
-//    Licensed under the Apache License, Version 2.0 (the "License");
-//    you may not use this file except in compliance with the License.
-//    You may obtain a copy of the License at
-//
-//        http://www.apache.org/licenses/LICENSE-2.0
-//
-//    Unless required by applicable law or agreed to in writing, software
-//    distributed under the License is distributed on an "AS IS" BASIS,
-//    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//    See the License for the specific language governing permissions and
-//    limitations under the License.
-
-#endregion
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
 using JetBrains.Annotations;
@@ -58,19 +43,26 @@ namespace NCode.LiveCollections.DataSources;
 [PublicAPI]
 public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSource<T>
 {
+    /// <summary>
+    /// Gets the lock that guards every change to the snapshot and the change token.
+    /// </summary>
     private Lock SyncObj { get; } = new();
+
+    /// <summary>
+    /// Gets the change signal that hands out this data source's change token.
+    /// </summary>
     private ChangeSignal Signal { get; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the data source has been disposed. It is set under
+    /// <see cref="SyncObj"/> and also read without the lock as a fast path before taking it.
+    /// </summary>
     private bool IsDisposed { get; set; }
 
     /// <summary>
-    /// Gets or sets the current items. It is replaced whole under <see cref="SyncObj"/> on each change.
-    /// </summary>
-    private ImmutableArray<T> Snapshot { get; set; }
-
-    /// <summary>
-    /// Gets or sets the snapshot that <see cref="Collection"/> returns. It is replaced under
-    /// <see cref="SyncObj"/> on each change and read without the lock. It holds the immutable array as an interface,
-    /// so the array is boxed once per change instead of on each read.
+    /// Gets or sets the current items, which <see cref="Collection"/> returns. It holds the immutable array boxed
+    /// once per change instead of on each read, is replaced under <see cref="SyncObj"/> on each change and is read
+    /// without the lock.
     /// </summary>
     private IReadOnlyList<T> Items { get; set; }
 
@@ -94,8 +86,7 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
         ArgumentNullException.ThrowIfNull(items);
 
         Signal = new ChangeSignal(this);
-        Snapshot = ImmutableArray.CreateRange(items);
-        Items = Snapshot;
+        Items = ImmutableArray.CreateRange(items);
     }
 
     /// <inheritdoc />
@@ -129,6 +120,10 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IChangeToken GetChangeToken() => Signal.Token ?? Signal.GetOrCreate(SyncObj);
 
+    /// <summary>
+    /// Throws <see cref="ObjectDisposedException"/> once the data source has been disposed.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
 
     /// <inheritdoc />
@@ -181,7 +176,6 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
             if (IsDisposed) return;
             IsDisposed = true;
 
-            Snapshot = ImmutableArray<T>.Empty;
             Items = ImmutableArray<T>.Empty;
 
             tokenSource = Signal.Close();
@@ -213,9 +207,9 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
             ThrowIfDisposed();
 
             // compute first, so a delegate or an enumeration that throws leaves the snapshot and the token as they were
-            if (change(Snapshot) is not { } next) return;
+            var current = (ImmutableArray<T>)Items;
+            if (change(current) is not { } next) return;
 
-            Snapshot = next;
             Items = next;
             oldTokenSource = Signal.Swap();
         }
