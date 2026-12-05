@@ -62,7 +62,7 @@ namespace NCode.LiveCollections.DataSources;
 public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
     /// <summary>
-    /// Gets or initializes a value indicating whether this composite owns the data sources it is given.
+    /// Gets a value indicating whether this composite owns the data sources it is given.
     /// </summary>
     /// <value>
     /// <c>true</c> if the composite disposes the data sources it is given when it is disposed;

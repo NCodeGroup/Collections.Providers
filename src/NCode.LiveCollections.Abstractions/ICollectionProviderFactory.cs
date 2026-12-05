@@ -184,7 +184,7 @@ public interface ICollectionProviderFactory
     /// </para>
     /// <para>
     /// <c>owns</c> means the same for one data source and for several, and the overloads without it pass <c>true</c>
-    /// for both: the provider disposes the data sources it is given. Pass <c>owns</c> <c>false</c> for data sources
+    /// for both: the provider disposes the data sources it is given. Pass <c>owns: false</c> for data sources
     /// that the dependency injection container or the caller still uses, such as sources resolved from the container.
     /// </para>
     /// </remarks>
