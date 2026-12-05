@@ -59,7 +59,8 @@ public sealed class PollingSamples
     [Fact]
     public async Task RefreshOnDemand_AfterAWrite_ServesTheWrittenItems()
     {
-        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(time);
         services.AddLiveCollections();

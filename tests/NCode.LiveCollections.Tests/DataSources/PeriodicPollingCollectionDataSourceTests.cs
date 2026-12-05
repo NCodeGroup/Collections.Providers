@@ -1055,6 +1055,7 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenCalled_InvokesTheCallbackOnce()
     {
         var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         var refreshCount = 0;
 
         await using var dataSource = CreateDataSource(
@@ -1062,18 +1063,21 @@ public class PeriodicPollingCollectionDataSourceTests
             (_, _, _) =>
             {
                 Interlocked.Increment(ref refreshCount);
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+                return ValueTask.FromResult(unchanged);
             });
 
         await dataSource.RefreshAsync();
 
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRun);
     }
 
     [Fact]
     public async Task RefreshAsync_WhenAPreviousRefreshChanged_PassesTheStoredCollection()
     {
         var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         var refreshCount = 0;
         IReadOnlyCollection<int>? passed = null;
 
@@ -1083,17 +1087,18 @@ public class PeriodicPollingCollectionDataSourceTests
             {
                 if (Interlocked.Increment(ref refreshCount) == 1)
                 {
-                    return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4]));
+                    return ValueTask.FromResult(changed);
                 }
 
                 passed = current;
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+                return ValueTask.FromResult(unchanged);
             });
 
         await dataSource.RefreshAsync();
         await dataSource.RefreshAsync();
 
-        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
         Assert.Equal([4], passed);
     }
 
@@ -1101,6 +1106,7 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenTheResultIsChanged_StoresTheNewCollection()
     {
         var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4, 5]);
         var refreshed = false;
 
         await using var dataSource = CreateDataSource(
@@ -1108,7 +1114,7 @@ public class PeriodicPollingCollectionDataSourceTests
             (_, _, _) =>
             {
                 refreshed = true;
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4, 5]));
+                return ValueTask.FromResult(changed);
             });
 
         await dataSource.RefreshAsync();
@@ -1121,6 +1127,7 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenTheResultIsChanged_SignalsBeforeItReturns()
     {
         var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
         var refreshed = false;
 
         await using var dataSource = CreateDataSource(
@@ -1128,7 +1135,7 @@ public class PeriodicPollingCollectionDataSourceTests
             (_, _, _) =>
             {
                 refreshed = true;
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4]));
+                return ValueTask.FromResult(changed);
             });
 
         var token = dataSource.GetChangeToken();
@@ -1143,6 +1150,7 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenTheResultIsUnchanged_DoesNotSignal()
     {
         var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         var refreshCount = 0;
 
         await using var dataSource = CreateDataSource(
@@ -1150,14 +1158,15 @@ public class PeriodicPollingCollectionDataSourceTests
             (_, _, _) =>
             {
                 Interlocked.Increment(ref refreshCount);
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+                return ValueTask.FromResult(unchanged);
             });
 
         var token = dataSource.GetChangeToken();
 
         await dataSource.RefreshAsync();
 
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRun);
         Assert.False(token.HasChanged);
         Assert.Equal([1, 2, 3], dataSource.Collection);
     }
@@ -1166,11 +1175,12 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenAConsumerCallbackThrows_DoesNotThrowToTheCaller()
     {
         var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
         var consumerRan = new TaskCompletionSource();
 
         await using var dataSource = CreateDataSource(
             time,
-            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4])));
+            (_, _, _) => ValueTask.FromResult(changed));
 
         var token = dataSource.GetChangeToken();
         token.RegisterChangeCallback(
@@ -1191,9 +1201,10 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenDisposed_ThrowsObjectDisposedException()
     {
         var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         var dataSource = CreateDataSource(
             time,
-            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()));
+            (_, _, _) => ValueTask.FromResult(unchanged));
 
         await dataSource.DisposeAsync();
 
@@ -1204,6 +1215,7 @@ public class PeriodicPollingCollectionDataSourceTests
     public async Task RefreshAsync_WhenItReturns_ReleasesTheCallerToken()
     {
         var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         var callbackToken = CancellationToken.None;
         using var cts = new CancellationTokenSource();
 
@@ -1212,7 +1224,7 @@ public class PeriodicPollingCollectionDataSourceTests
             (_, _, cancellationToken) =>
             {
                 callbackToken = cancellationToken;
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+                return ValueTask.FromResult(unchanged);
             });
 
         await dataSource.RefreshAsync(cts.Token);
@@ -1249,12 +1261,14 @@ public class PeriodicPollingCollectionDataSourceTests
         var refresh = dataSource.RefreshAsync().AsTask();
 
         Assert.False(refresh.IsCompleted);
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var refreshesRunWhileWaiting = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRunWhileWaiting);
 
         release.SetResult();
         await refresh.WaitAsync(Deadline);
 
-        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
     }
 
     [Fact]
@@ -1292,7 +1306,8 @@ public class PeriodicPollingCollectionDataSourceTests
         await refresh.WaitAsync(Deadline);
         await timerRefreshed.Task.WaitAsync(Deadline);
 
-        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
     }
 
     [Fact]
@@ -1336,8 +1351,10 @@ public class PeriodicPollingCollectionDataSourceTests
         start.Set();
         await Task.WhenAll(tasks).WaitAsync(Deadline);
 
-        Assert.Equal(0, Volatile.Read(ref overlaps));
-        Assert.Equal(threads * callsPerThread, Volatile.Read(ref refreshCount));
+        var overlapsSeen = Volatile.Read(ref overlaps);
+        Assert.Equal(0, overlapsSeen);
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(threads * callsPerThread, refreshesRun);
     }
 
     [Fact]
@@ -1366,7 +1383,8 @@ public class PeriodicPollingCollectionDataSourceTests
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => refresh.WaitAsync(Deadline));
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRun);
     }
 
     [Fact]
@@ -1439,7 +1457,8 @@ public class PeriodicPollingCollectionDataSourceTests
 
         var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
 
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRun);
         Assert.Same(expected, actual);
     }
 
@@ -1466,8 +1485,10 @@ public class PeriodicPollingCollectionDataSourceTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
 
-        Assert.Equal(1, Volatile.Read(ref refreshCount));
-        Assert.Equal(0, Volatile.Read(ref handlerCalls));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(1, refreshesRun);
+        var handlerCallsSeen = Volatile.Read(ref handlerCalls);
+        Assert.Equal(0, handlerCallsSeen);
     }
 
     [Fact]
@@ -1475,6 +1496,7 @@ public class PeriodicPollingCollectionDataSourceTests
     {
         var time = CreateTimeProvider();
         var expected = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
         using var timerRefreshed = new SemaphoreSlim(0);
         var refreshCount = 0;
 
@@ -1488,7 +1510,7 @@ public class PeriodicPollingCollectionDataSourceTests
                 }
 
                 timerRefreshed.Release();
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
+                return ValueTask.FromResult(unchanged);
             });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
@@ -1496,7 +1518,8 @@ public class PeriodicPollingCollectionDataSourceTests
         time.Advance(RefreshInterval);
         await timerRefreshed.WaitAsync(Deadline);
 
-        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
         Assert.False(dataSource.PollingTask.IsCompleted);
     }
 
@@ -1505,6 +1528,7 @@ public class PeriodicPollingCollectionDataSourceTests
     {
         var time = CreateTimeProvider();
         var expected = new InvalidOperationException("Test exception");
+        var changed = RefreshCollectionResultFactory.Changed([4]);
         var refreshCount = 0;
 
         await using var dataSource = CreateDataSource(
@@ -1516,14 +1540,15 @@ public class PeriodicPollingCollectionDataSourceTests
                     return ValueTask.FromException<RefreshCollectionResult<int>>(expected);
                 }
 
-                return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([4]));
+                return ValueTask.FromResult(changed);
             });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
 
         await dataSource.RefreshAsync().AsTask().WaitAsync(Deadline);
 
-        Assert.Equal(2, Volatile.Read(ref refreshCount));
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
         Assert.Equal([4], dataSource.Collection);
     }
 

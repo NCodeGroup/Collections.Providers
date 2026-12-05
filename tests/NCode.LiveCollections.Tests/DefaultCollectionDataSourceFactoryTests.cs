@@ -938,7 +938,8 @@ public class DefaultCollectionDataSourceFactoryTests
     [Fact]
     public async Task CreatePeriodicPolling_WhenRefreshedOnDemand_StoresTheNewCollection()
     {
-        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
         ICollectionDataSourceFactory factory = new DefaultCollectionDataSourceFactory(time);
         string[] initialCollection = ["item1"];
         string[] updatedCollection = ["item2"];
