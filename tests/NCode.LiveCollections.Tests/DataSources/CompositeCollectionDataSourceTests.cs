@@ -218,7 +218,11 @@ public class CompositeCollectionDataSourceTests
 
         await using var composite = new CompositeCollectionDataSource<int>([dataSource])
         {
-            CombineFunc = collections => CountEnumerations(collections.SelectMany(c => c))
+            CombineFunc = collections =>
+            {
+                var items = collections.SelectMany(c => c);
+                return CountEnumerations(items);
+            }
         };
 
         Assert.Equal([1, 2, 3], composite.Collection);
@@ -549,6 +553,32 @@ public class CompositeCollectionDataSourceTests
         Assert.Null(exception);
         Assert.Same(previous, composite.Collection);
         Assert.Equal([1], composite.Collection);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCombineFuncResultThrowsWhileEnumerated_KeepsPreviousCollection()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var fail = false;
+        await using var composite = new CompositeCollectionDataSource<int>([source])
+        {
+            CombineFunc = collections => fail ? ThrowOnSecondItem(collections) : collections.SelectMany(c => c),
+        };
+        var previous = composite.Collection;
+
+        fail = true;
+        var exception = Record.Exception(() => items.Add(2));
+
+        Assert.Null(exception);
+        Assert.Same(previous, composite.Collection);
+
+        static IEnumerable<int> ThrowOnSecondItem(IEnumerable<IEnumerable<int>> collections)
+        {
+            var first = collections.SelectMany(c => c).First();
+            yield return first;
+            throw new InvalidOperationException();
+        }
     }
 
     [Fact]
