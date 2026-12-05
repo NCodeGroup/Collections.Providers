@@ -18,6 +18,7 @@
 
 using System.Collections.ObjectModel;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.PeriodicPolling;
 
 namespace NCode.LiveCollections;
@@ -29,6 +30,7 @@ namespace NCode.LiveCollections;
 /// <para>
 /// This factory provides methods to create various types of data sources for different
 /// scenarios, including static collections, observable collections, composite aggregations,
+/// lists pushed from code, items reloaded on a change token,
 /// and periodic polling from remote sources.
 /// </para>
 /// <para>
@@ -187,6 +189,85 @@ public interface ICollectionDataSourceFactory
     IDisposableCollectionDataSource<T> CreateObservable<T>(
         ObservableCollection<T> observableCollection,
         bool disposeItems = false
+    );
+
+    /// <summary>
+    /// Creates an empty data source that the caller pushes whole lists into, from any thread.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the collection.</typeparam>
+    /// <returns>
+    /// A new, empty <see cref="IMutableCollectionDataSource{T}"/>. Dispose it: it never disposes its items.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// Each call to a member of the returned source runs under the source's lock and signals its change token at
+    /// most once, after the lock is released, so a batch of changes is one rebuild for the providers that read it.
+    /// </para>
+    /// <para>
+    /// Readers on any thread get an immutable snapshot that a later change doesn't alter.
+    /// </para>
+    /// </remarks>
+    IMutableCollectionDataSource<T> CreateMutable<T>();
+
+    /// <summary>
+    /// Creates a data source that the caller pushes whole lists into, from any thread, starting with a copy of the
+    /// given items.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the collection.</typeparam>
+    /// <param name="items">
+    /// The items to start with. They are copied immediately, so editing the sequence afterwards doesn't change the
+    /// data source.
+    /// </param>
+    /// <returns>
+    /// A new <see cref="IMutableCollectionDataSource{T}"/> that holds a copy of <paramref name="items"/>. Dispose it:
+    /// it never disposes its items.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// Each call to a member of the returned source runs under the source's lock and signals its change token at
+    /// most once, after the lock is released, so a batch of changes is one rebuild for the providers that read it.
+    /// </para>
+    /// <para>
+    /// Readers on any thread get an immutable snapshot that a later change doesn't alter.
+    /// </para>
+    /// </remarks>
+    IMutableCollectionDataSource<T> CreateMutable<T>(IEnumerable<T> items);
+
+    /// <summary>
+    /// Creates a data source that loads its items on the first read and reloads them whenever a change token from the
+    /// producer signals, such as <c>IConfiguration.GetReloadToken()</c> or <c>IFileProvider.Watch(...)</c>.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the collection.</typeparam>
+    /// <param name="changeTokenProducer">
+    /// Hands out the change token to listen to. It is called again after each signal, and the source stops listening
+    /// when it returns <c>null</c>.
+    /// </param>
+    /// <param name="load">
+    /// Produces the items. It runs on the first read of the collection or of the change token, and then on each
+    /// signal, on the signalling thread and under the source's lock.
+    /// </param>
+    /// <param name="handleException">
+    /// Receives the exception of a reload that fails; the source keeps its last items. When <c>null</c>, the default,
+    /// or when the handler throws, the source stops reloading. A failed first load throws from the read instead.
+    /// </param>
+    /// <returns>
+    /// A new <see cref="IDisposableCollectionDataSource{T}"/> that holds an immutable snapshot of what
+    /// <paramref name="load"/> returned last and signals its change token after each successful reload. Dispose it to
+    /// end the subscription: it owns nothing else.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// The source subscribes before it loads, so a change that happens during the first load isn't missed. A signal
+    /// before the first successful load only renews the source's change token, and the next read loads.
+    /// </para>
+    /// <para>
+    /// A consumer's callback that throws never reaches the producer and is not a reload failure.
+    /// </para>
+    /// </remarks>
+    IDisposableCollectionDataSource<T> CreateChangeToken<T>(
+        Func<IChangeToken?> changeTokenProducer,
+        Func<IEnumerable<T>> load,
+        Action<Exception>? handleException = null
     );
 
     /// <summary>
