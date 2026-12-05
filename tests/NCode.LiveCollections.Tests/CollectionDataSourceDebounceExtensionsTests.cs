@@ -396,6 +396,56 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], debounced.Collection);
     }
 
+    [Fact]
+    public void Debounce_WhenAStaleTimerCallbackRunsAfterARestart_DoesNotSignalEarly()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        var signals = 0;
+        using var registration = ChangeToken.OnChange(debounced.GetChangeToken, () => signals++);
+        var callback = time.Callback;
+        var state = time.CallbackState;
+        Assert.NotNull(callback);
+        var step = TimeSpan.FromMilliseconds(150);
+
+        source.Add(3);
+        time.Advance(step);
+        source.Add(4);
+        callback(state);
+
+        Assert.Equal(0, signals);
+
+        time.Advance(QuietPeriod);
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Debounce_WhenTheTimerFiresEarly_ReArmsAndSignalsOnceAtTheEnd()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        var signals = 0;
+        using var registration = ChangeToken.OnChange(debounced.GetChangeToken, () => signals++);
+        var callback = time.Callback;
+        var state = time.CallbackState;
+        Assert.NotNull(callback);
+        var step = TimeSpan.FromMilliseconds(150);
+        var rest = TimeSpan.FromMilliseconds(50);
+
+        source.Add(3);
+        time.Advance(step);
+        callback(state);
+
+        Assert.Equal(0, signals);
+
+        time.Advance(rest);
+
+        Assert.Equal(1, signals);
+    }
+
     #endregion
 
     #region Collection Property Tests
@@ -819,12 +869,22 @@ public class CollectionDataSourceDebounceExtensionsTests
     {
         public List<RecordingTimer> Timers { get; } = [];
 
+        public TimerCallback? Callback { get; private set; }
+
+        public object? CallbackState { get; private set; }
+
+        public override long TimestampFrequency => inner.TimestampFrequency;
+
         public void Advance(TimeSpan delta) => inner.Advance(delta);
 
         public override DateTimeOffset GetUtcNow() => inner.GetUtcNow();
 
+        public override long GetTimestamp() => inner.GetTimestamp();
+
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
+            Callback = callback;
+            CallbackState = state;
             var timer = inner.CreateTimer(callback, state, dueTime, period);
             var recording = new RecordingTimer(timer);
             Timers.Add(recording);

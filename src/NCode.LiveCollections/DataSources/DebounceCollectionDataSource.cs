@@ -94,6 +94,12 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
     private bool IsDisposed { get; set; }
 
     /// <summary>
+    /// Gets or sets the clock timestamp of the latest signal of the source, which the end of a quiet period checks so
+    /// that a timer callback dispatched before a restart cannot signal early. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    private long LastSignalTimestamp { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="DebounceCollectionDataSource{T}"/> class.
     /// </summary>
     /// <param name="source">The data source whose signals are debounced.</param>
@@ -220,6 +226,7 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
         {
             if (IsDisposed) return;
 
+            LastSignalTimestamp = TimeProvider.GetTimestamp();
             _ = QuietTimer?.Change(QuietPeriod, Timeout.InfiniteTimeSpan);
         }
     }
@@ -236,6 +243,16 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
         lock (SyncObj)
         {
             if (IsDisposed) return;
+
+            // a callback that the thread pool dispatched before a restart, or a timer that fires a little early, runs
+            // before the source has been quiet for the whole period, so the timer is re-armed for the remainder
+            var elapsed = TimeProvider.GetElapsedTime(LastSignalTimestamp);
+            if (elapsed < QuietPeriod)
+            {
+                var remainder = QuietPeriod - elapsed;
+                _ = QuietTimer?.Change(remainder, Timeout.InfiniteTimeSpan);
+                return;
+            }
 
             // without a reader there is no snapshot to refresh, and the first read is the one that reads the source
             if (Current is not null)
