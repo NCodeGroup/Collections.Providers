@@ -109,10 +109,11 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   pattern for state in every stateful type: a lock, and a `CancellationChangeToken` created on first read and replaced
   on each change, with the collection where the type builds one (R2).
 - **Fail-safe defaults:** a disposed stateful data source or provider throws `ObjectDisposedException` instead of
-  handing out stale data (R3); a composite source or a provider over several sources disposes nothing it was given
-  unless told it owns it (R3); without an error handler, the first failing refresh stops polling instead of calling a
-  failing source again (R4). The build fails on any warning, a banned API, the null-forgiving operator outside tests or,
-  in CI, a NuGet advisory (R6).
+  handing out stale data (R3); a static or observable source disposes none of the items in the collection it was given
+  unless told to with `disposeItems`, and a provider or composite disposes the sources it was given, so a source made
+  for it, such as a polling source, never outlives it (R3); without an error handler, the first failing refresh stops
+  polling instead of calling a failing source again (R4). The build fails on any warning, a banned API, the
+  null-forgiving operator outside tests or, in CI, a NuGet advisory (R6).
 - **Complete mediation:** disposing a stateful type clears its collection and change token, so every later read of
   `Collection` and `GetChangeToken()` reaches its disposal check, and every change goes through that type's one change
   handler under its lock (R2, R3).
@@ -151,7 +152,8 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   `Collection_IsThreadSafe_ForConcurrentAccess` and `GetChangeToken_IsThreadSafe_ForConcurrentAccess` for each data
   source and the provider; R3 with the `*_ThrowsObjectDisposedException_WhenDisposed`, `Dispose_IsIdempotent`,
   `DisposeAsync_IsIdempotent` and `DisposeAsync_DisposesChangeTokenRegistrations` tests and those that dispose owned and
-  unowned sources, by default and with `owns`, and items with and without `disposeItems`; and R4 with `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
+  unowned sources, by default and with `owns`, and items with and without `disposeItems`; and R4 with
+  `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
   `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`, `RefreshException_IsPassedToExceptionHandler`,
   `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and
   `RefreshException_PreservesCollection_WhenExceptionOccurs`.
