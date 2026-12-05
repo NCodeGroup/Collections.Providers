@@ -26,7 +26,7 @@ namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
 /// Provides an implementation of <see cref="ICollectionDataSource{T}"/> that periodically polls
-/// for changes from a remote or external data source.
+/// for changes from a remote or external data source and refreshes on demand through <see cref="RefreshAsync"/>.
 /// </summary>
 /// <typeparam name="TItem">The type of items in the collection.</typeparam>
 /// <typeparam name="TState">
@@ -40,8 +40,9 @@ namespace NCode.LiveCollections.DataSources;
 /// refresh indicates changes occurred, the collection is updated and the change token is signaled.
 /// </para>
 /// <para>
-/// The timer ticks on a fixed period, and refreshes run one after another and never overlap.
-/// A refresh that takes longer than the interval is followed at once by the next one.
+/// The timer ticks on a fixed period. The timer's refreshes and the <see cref="RefreshAsync"/> calls take one gate, so
+/// refreshes run one after another and never overlap. A refresh that takes longer than the interval, or a tick that
+/// falls during a <see cref="RefreshAsync"/> call, is followed at once by the timer's next one.
 /// </para>
 /// <para>
 /// This is ideal for scenarios where data must be fetched from sources that don't provide
@@ -53,13 +54,14 @@ namespace NCode.LiveCollections.DataSources;
 /// thread, enumerates a snapshot.
 /// </para>
 /// <para>
-/// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>. By default,
-/// exceptions are re-thrown, so the first refresh failure stops the polling. A handler that
-/// throws also stops the polling. Provide a handler that returns to log errors and continue polling.
+/// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>, which receives what a timer
+/// refresh throws. By default, exceptions are re-thrown, so the first timer refresh failure stops the polling.
+/// A handler that throws also stops the polling. Provide a handler that returns to log errors and continue polling.
 /// </para>
 /// <para>
-/// The handler receives only what the refresh throws. An exception thrown by a consumer's change callback,
-/// which runs when the change token signals, is dropped and never reaches the handler or ends polling;
+/// An exception that a <see cref="RefreshAsync"/> refresh throws goes to its caller instead, never to the handler,
+/// and polling goes on. An exception thrown by a consumer's change callback, which runs when the change token
+/// signals, is dropped and never reaches the handler, the caller or ends polling;
 /// a consumer that wants to observe its own failures catches them in its callback.
 /// </para>
 /// </remarks>
@@ -142,13 +144,14 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// at once by the next one; the period is not measured from the end of each refresh.
     /// </param>
     /// <param name="refreshCollectionAsync">
-    /// The delegate invoked periodically to fetch updated data from the external source.
-    /// The delegate receives the current collection and state, and returns a result indicating
+    /// The delegate invoked on each tick and on each <see cref="RefreshAsync"/> call to fetch updated data from the
+    /// external source. The delegate receives the current collection and state, and returns a result indicating
     /// whether the data has changed. The data source hands out a changed collection as it is, so the delegate returns
     /// one that it doesn't modify afterwards.
     /// </param>
     /// <param name="handleExceptionAsync">
-    /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws an exception.
+    /// An optional delegate invoked when a timer refresh throws, that is when <paramref name="refreshCollectionAsync"/>
+    /// throws an exception on a tick. An exception from a <see cref="RefreshAsync"/> call goes to its caller instead.
     /// If not provided (or set to <c>null</c>), the default behavior is to re-throw the exception,
     /// which stops the periodic polling. A handler that throws also stops it. Provide a handler
     /// that returns to log errors and continue polling.
@@ -208,6 +211,10 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// wait for the polling loop to end.
     /// </para>
     /// <para>
+    /// It doesn't wait for a <see cref="RefreshAsync"/> call either: it cancels that call's refresh token, and a call
+    /// that is waiting for a refresh to finish throws <see cref="OperationCanceledException"/>.
+    /// </para>
+    /// <para>
     /// This method is idempotent and can be called multiple times safely.
     /// </para>
     /// </remarks>
@@ -232,8 +239,14 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
     /// <inheritdoc />
     /// <remarks>
-    /// Cancels the token the refresh delegate gets and waits for the polling loop, and so for a refresh that is
+    /// <para>
+    /// Cancels the token the refresh delegate gets and waits for the polling loop, and so for a timer refresh that is
     /// still running, to end.
+    /// </para>
+    /// <para>
+    /// It doesn't wait for a <see cref="RefreshAsync"/> call: it cancels that call's refresh token, and a call that is
+    /// waiting for a refresh to finish throws <see cref="OperationCanceledException"/>.
+    /// </para>
     /// </remarks>
     public async ValueTask DisposeAsync()
     {
