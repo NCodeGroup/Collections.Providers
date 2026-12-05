@@ -274,4 +274,145 @@ public class CollectionDataSourceTransformExtensionsTests
     }
 
     #endregion
+
+    #region ConcatSources Tests
+
+    [Fact]
+    public void ConcatSources_WhenRead_ConcatenatesTheSourcesInOrder()
+    {
+        using var a = new MutableCollectionDataSource<int>([1, 2]);
+        using var b = new MutableCollectionDataSource<int>([3]);
+        using var c = new MutableCollectionDataSource<int>([4, 5]);
+        using var derived = a.ConcatSources([b, c]);
+
+        Assert.Equal([1, 2, 3, 4, 5], derived.Collection);
+    }
+
+    [Fact]
+    public void ConcatSources_WhenAnySourceSignals_RebuildsAndSignals()
+    {
+        using var a = new MutableCollectionDataSource<int>([1]);
+        using var b = new MutableCollectionDataSource<int>([2]);
+        using var c = new MutableCollectionDataSource<int>([3]);
+        using var derived = a.ConcatSources([b, c]);
+        Assert.Equal([1, 2, 3], derived.Collection);
+        var tokenBeforeB = derived.GetChangeToken();
+
+        b.Add(20);
+
+        Assert.True(tokenBeforeB.HasChanged);
+        Assert.Equal([1, 2, 20, 3], derived.Collection);
+
+        var tokenBeforeC = derived.GetChangeToken();
+
+        c.Add(30);
+
+        Assert.True(tokenBeforeC.HasChanged);
+        Assert.Equal([1, 2, 20, 3, 30], derived.Collection);
+    }
+
+    [Fact]
+    public void ConcatSources_WhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.ConcatSources([]));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.ConcatSources([], owns: true));
+
+        Assert.Equal("source", exception.ParamName);
+        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void ConcatSources_WhenOthersIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.ConcatSources(null!));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.ConcatSources(null!, owns: true));
+
+        Assert.Equal("others", exception.ParamName);
+        Assert.Equal("others", ownsException.ParamName);
+    }
+
+    #endregion
+
+    #region Provider Tests
+
+    [Fact]
+    public void SelectItems_WhenTheSourceIsAProvider_FollowsTheProvider()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var provider = new CollectionProvider<int, List<int>>(
+            items => items.ToList(),
+            source,
+            owns: false);
+        using var derived = provider.SelectItems(item => item + 1, owns: false);
+        Assert.Equal([2, 3], derived.Collection);
+        var token = derived.GetChangeToken();
+
+        source.Add(3);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([2, 3, 4], derived.Collection);
+    }
+
+    #endregion
+
+    #region Concurrency Tests
+
+    [Fact]
+    public async Task WhereItems_WhenTheSourceChangesFromManyThreads_EndsWithEveryMatchingItem()
+    {
+        const int writers = 8;
+        const int itemsPerWriter = 500;
+        using var source = new MutableCollectionDataSource<int>();
+        using var derived = source.WhereItems(item => item % 2 == 0);
+        using var start = new ManualResetEventSlim();
+        using var writersDone = new ManualResetEventSlim();
+        _ = derived.Collection;
+        Exception? readerException = null;
+
+        var reader = Task.Run(() =>
+        {
+            try
+            {
+                start.Wait();
+                while (!writersDone.IsSet)
+                {
+                    _ = derived.Collection.Count();
+                }
+            }
+            catch (Exception ex)
+            {
+                readerException = ex;
+            }
+        });
+
+        var writerTasks = Enumerable
+            .Range(0, writers)
+            .Select(writer => Task.Run(() =>
+            {
+                start.Wait();
+                for (var i = 0; i < itemsPerWriter; i++)
+                {
+                    source.Add(writer * itemsPerWriter + i);
+                }
+            }))
+            .ToArray();
+
+        start.Set();
+        await Task.WhenAll(writerTasks);
+        writersDone.Set();
+        await reader;
+
+        var all = source.Collection;
+        var expected = all.Where(item => item % 2 == 0).ToList();
+
+        Assert.Null(readerException);
+        Assert.Equal(writers * itemsPerWriter / 2, expected.Count);
+        Assert.Equal(expected, derived.Collection);
+    }
+
+    #endregion
 }
