@@ -167,18 +167,7 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
     /// Disposes what <see cref="Dispose"/> disposes. Nothing here is asynchronous, so the returned task is
     /// already complete.
     /// </remarks>
-    public ValueTask DisposeAsync()
-    {
-        try
-        {
-            Dispose();
-            return ValueTask.CompletedTask;
-        }
-        catch (Exception exception)
-        {
-            return ValueTask.FromException(exception);
-        }
-    }
+    public ValueTask DisposeAsync() => SynchronousDisposal.Run(Dispose);
 
     private void HandleChange(object? sender, NotifyCollectionChangedEventArgs e)
     {

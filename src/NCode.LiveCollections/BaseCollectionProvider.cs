@@ -282,6 +282,13 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     public IChangeToken GetChangeToken() => Cache.GetChangeToken();
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Disposes what <see cref="DisposeAsync"/> disposes, through <see cref="IDisposable"/>. See
+    /// <see cref="DisposeCore"/> for an owned data source that implements only <see cref="IAsyncDisposable"/>.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// An owned data source implements only <see cref="IAsyncDisposable"/>. Everything else has been disposed.
+    /// </exception>
     public void Dispose()
     {
         DisposeCore();
@@ -294,8 +301,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <remarks>
     /// <para>
     /// Override this method in derived classes to add custom disposal logic, together with
-    /// <see cref="DisposeAsyncCore"/>. Always call <c>base.DisposeCore()</c> to ensure proper cleanup of
-    /// base class resources.
+    /// <see cref="DisposeAsyncCore"/>: <see cref="Dispose"/> calls only this method, and <see cref="DisposeAsync"/>
+    /// calls only <see cref="DisposeAsyncCore"/>, so a derived class that overrides one and not the other has its
+    /// own resources released by one kind of disposal only. Always call <c>base.DisposeCore()</c> to ensure proper
+    /// cleanup of base class resources.
     /// </para>
     /// <para>
     /// This method disposes of the owned data sources, the change token registrations and the change token's
@@ -305,6 +314,9 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// multiple times safely.
     /// </para>
     /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// An owned data source implements only <see cref="IAsyncDisposable"/>. Everything else has been disposed.
+    /// </exception>
     protected virtual void DisposeCore()
     {
         var disposables = Cache.Close(Owned);
@@ -324,14 +336,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <returns>A <see cref="ValueTask"/> that represents the asynchronous dispose operation.</returns>
     /// <remarks>
     /// <para>
-    /// Override this method in derived classes to add custom disposal logic. Always call
+    /// Override this method in derived classes to add custom disposal logic, together with
+    /// <see cref="DisposeCore"/>, which <see cref="Dispose"/> calls instead of this method. Always call
     /// <c>await base.DisposeAsyncCore()</c> to ensure proper cleanup of base class resources.
     /// </para>
     /// <para>
     /// This method disposes of owned data sources through <see cref="IAsyncDisposable"/> when they implement it,
-    /// change token registrations, and the
-    /// internal cancellation token source. The method is idempotent and can be called
-    /// multiple times safely.
+    /// change token registrations, and the internal cancellation token source. The method is idempotent and can be
+    /// called multiple times safely.
     /// </para>
     /// </remarks>
     protected virtual async ValueTask DisposeAsyncCore()

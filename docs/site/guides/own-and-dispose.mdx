@@ -41,7 +41,7 @@ Both calls dispose the same things. They differ where disposal has to wait:
 
 - A polling source's `Dispose()` cancels the token the refresh callback gets and returns, without waiting for a refresh that is still running. `DisposeAsync()` also waits for the polling loop to end. Prefer `DisposeAsync()` when a refresh may be in flight and its end matters.
 - A provider or composite that owns a source disposes it through `Dispose()` when the source implements `IDisposable`, and through `DisposeAsync()` when it disposes asynchronously.
-- A source of your own that implements only `IAsyncDisposable` can't be disposed synchronously. When a provider that owns one is disposed with `Dispose()`, the provider disposes everything else, then throws `InvalidOperationException` naming the source, as the Microsoft DI container does. Implement `IDisposableCollectionDataSource<T>` on the source, or dispose the provider with `DisposeAsync()`.
+- A source of your own that implements only `IAsyncDisposable` can't be disposed synchronously. When a provider that owns one is disposed with `Dispose()`, the provider disposes everything else, then throws `InvalidOperationException`, as the Microsoft DI container does. Implement `IDisposableCollectionDataSource<T>` on the source, or dispose the provider with `DisposeAsync()`.
 
 ## Pitfalls
 

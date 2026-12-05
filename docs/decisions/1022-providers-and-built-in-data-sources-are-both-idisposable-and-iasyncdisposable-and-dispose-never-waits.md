@@ -38,8 +38,8 @@ planned DI registration helper (#104) makes that path common.
   - A provider's and a composite's `Dispose()` disposes each owned source through `IDisposable`. `DisposeAsync()`
     prefers `IAsyncDisposable`, as it does today.
 - An owned source that implements only `IAsyncDisposable`, such as a custom one, can't be disposed synchronously. The
-  provider's or composite's `Dispose()` disposes everything else, then throws `InvalidOperationException` naming the
-  source, as the Microsoft DI container does and as `DisposeAll()` of `NCode.Disposables` does. It is neither disposed
+  provider's or composite's `Dispose()` disposes everything else, then throws `InvalidOperationException`, as the
+  Microsoft DI container does and as `DisposeAll()` of `NCode.Disposables` does. It is neither disposed
   by blocking on its `DisposeAsync()`, nor started and left unobserved, because either hides a failure or a leak that the
   caller can fix by implementing `IDisposableCollectionDataSource<T>` or by calling `DisposeAsync()`.
 - `DisposeAsync()` keeps disposing what it disposes today.

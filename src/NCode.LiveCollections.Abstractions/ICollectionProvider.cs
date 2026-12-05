@@ -50,7 +50,7 @@ namespace NCode.LiveCollections;
 /// Both calls dispose the same things. <see cref="IDisposable.Dispose"/> disposes an owned data source through
 /// <see cref="IDisposable"/>, and an owned data source that implements only <see cref="IAsyncDisposable"/> is not
 /// disposed by it: once everything else is disposed, <see cref="IDisposable.Dispose"/> throws an
-/// <see cref="InvalidOperationException"/> naming it. <see cref="IAsyncDisposable.DisposeAsync"/> prefers
+/// <see cref="InvalidOperationException"/>. <see cref="IAsyncDisposable.DisposeAsync"/> prefers
 /// <see cref="IAsyncDisposable"/>.
 /// </para>
 /// </remarks>

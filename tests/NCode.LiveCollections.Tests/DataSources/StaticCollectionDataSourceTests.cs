@@ -367,6 +367,21 @@ public class StaticCollectionDataSourceTests
         Assert.Equal(1, disposeCount);
     }
 
+    [Fact]
+    public async Task DisposeAsync_WhenAnOwnedItemThrows_ReturnsAFaultedTaskInsteadOfThrowing()
+    {
+        DisposableItem[] collection = [new() { OnDispose = () => throw new InvalidOperationException("boom") }];
+        var dataSource = new StaticCollectionDataSource<DisposableItem>(collection);
+        ValueTask task = default;
+
+        var synchronousException = Record.Exception(() => task = dataSource.DisposeAsync());
+        var exception = await Record.ExceptionAsync(async () => await task);
+
+        Assert.Null(synchronousException);
+        Assert.IsType<InvalidOperationException>(exception);
+        Assert.Equal("boom", exception.Message);
+    }
+
     #endregion
 
     #region Interface Implementation Tests

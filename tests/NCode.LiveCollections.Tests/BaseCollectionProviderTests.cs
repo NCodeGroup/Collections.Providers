@@ -86,18 +86,25 @@ public class BaseCollectionProviderTests
         }
     }
 
-    private sealed class AsyncOnlyDataSource : ICollectionDataSource<int>, IAsyncDisposable
+    private sealed class DisposeOverridesProvider(ICollectionDataSource<int> dataSource)
+        : BaseCollectionProvider<int, IReadOnlyList<int>>(dataSource, owns: false)
     {
-        public bool IsDisposed { get; private set; }
+        public int DisposeCoreCount { get; private set; }
 
-        public IEnumerable<int> Collection => [1];
+        public int DisposeAsyncCoreCount { get; private set; }
 
-        public IChangeToken GetChangeToken() => NullChangeToken.Singleton;
+        protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items) => items.ToList();
 
-        public ValueTask DisposeAsync()
+        protected override void DisposeCore()
         {
-            IsDisposed = true;
-            return ValueTask.CompletedTask;
+            DisposeCoreCount++;
+            base.DisposeCore();
+        }
+
+        protected override async ValueTask DisposeAsyncCore()
+        {
+            DisposeAsyncCoreCount++;
+            await base.DisposeAsyncCore();
         }
     }
 
@@ -858,76 +865,62 @@ public class BaseCollectionProviderTests
     [Fact]
     public void Dispose_DisposesOwnedDataSourceSynchronously()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        var provider = new TestCollectionProvider(mockDataSource.Object, owns: true);
+        var dataSource = new RecordingDataSource();
+        var provider = new TestCollectionProvider(dataSource, owns: true);
 
         provider.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Once);
-        mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Never);
+        Assert.Equal(1, dataSource.DisposeCount);
+        Assert.Equal(0, dataSource.DisposeAsyncCount);
     }
 
     [Fact]
     public void Dispose_DoesNotDisposeUnownedDataSource()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        var provider = new TestCollectionProvider(mockDataSource.Object, owns: false);
+        var dataSource = new RecordingDataSource();
+        var provider = new TestCollectionProvider(dataSource, owns: false);
 
         provider.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Never);
+        Assert.Equal(0, dataSource.DisposeCount);
     }
 
     [Fact]
     public void Dispose_DisposesOwnedDataSourcesInComposite()
     {
-        var mockDataSource1 = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource1.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource1.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-
-        var mockDataSource2 = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource2.Setup(ds => ds.Collection).Returns([4, 5, 6]);
-        mockDataSource2.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-
-        var provider = new TestCollectionProvider([mockDataSource1.Object, mockDataSource2.Object], owns: true);
+        var dataSource1 = new RecordingDataSource();
+        var dataSource2 = new RecordingDataSource();
+        var provider = new TestCollectionProvider([dataSource1, dataSource2], owns: true);
 
         provider.Dispose();
 
-        mockDataSource1.Verify(ds => ds.Dispose(), Times.Once);
-        mockDataSource2.Verify(ds => ds.Dispose(), Times.Once);
+        Assert.Equal(1, dataSource1.DisposeCount);
+        Assert.Equal(1, dataSource2.DisposeCount);
     }
 
     [Fact]
     public void Dispose_IsIdempotent()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        var provider = new TestCollectionProvider(mockDataSource.Object, owns: true);
+        var dataSource = new RecordingDataSource();
+        var provider = new TestCollectionProvider(dataSource, owns: true);
 
         provider.Dispose();
         provider.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Once);
+        Assert.Equal(1, dataSource.DisposeCount);
     }
 
     [Fact]
     public async Task Dispose_AfterDisposeAsync_DisposesNothingAgain()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        mockDataSource.Setup(ds => ds.DisposeAsync()).Returns(ValueTask.CompletedTask);
-        var provider = new TestCollectionProvider(mockDataSource.Object, owns: true);
+        var dataSource = new RecordingDataSource();
+        var provider = new TestCollectionProvider(dataSource, owns: true);
 
         await provider.DisposeAsync();
         provider.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Never);
+        Assert.Equal(1, dataSource.DisposeAsyncCount);
+        Assert.Equal(0, dataSource.DisposeCount);
     }
 
     [Fact]
@@ -950,14 +943,13 @@ public class BaseCollectionProviderTests
     public void Dispose_WhenOwnedDataSourceIsOnlyAsyncDisposable_DisposesTheRestThenThrows()
     {
         var asyncOnly = new AsyncOnlyDataSource();
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
-        var provider = new TestCollectionProvider([asyncOnly, mockDataSource.Object], owns: true);
+        var recording = new RecordingDataSource();
+        var provider = new TestCollectionProvider([asyncOnly, recording], owns: true);
 
-        Assert.Throws<InvalidOperationException>(() => provider.Dispose());
+        var exception = Assert.Throws<InvalidOperationException>(() => provider.Dispose());
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Once);
+        Assert.Contains(nameof(IAsyncDisposable), exception.Message);
+        Assert.Equal(1, recording.DisposeCount);
         Assert.False(asyncOnly.IsDisposed);
         Assert.Throws<ObjectDisposedException>(() => provider.Collection);
     }
@@ -971,6 +963,22 @@ public class BaseCollectionProviderTests
         await provider.DisposeAsync();
 
         Assert.True(asyncOnly.IsDisposed);
+    }
+
+    [Fact]
+    public async Task Dispose_WhenSubclassOverridesBothCores_EachKindOfDisposalRunsItsOwnCore()
+    {
+        using var dataSource = new ObservableCollectionDataSource<int>([1]);
+        var syncProvider = new DisposeOverridesProvider(dataSource);
+        var asyncProvider = new DisposeOverridesProvider(dataSource);
+
+        syncProvider.Dispose();
+        await asyncProvider.DisposeAsync();
+
+        Assert.Equal(1, syncProvider.DisposeCoreCount);
+        Assert.Equal(0, syncProvider.DisposeAsyncCoreCount);
+        Assert.Equal(0, asyncProvider.DisposeCoreCount);
+        Assert.Equal(1, asyncProvider.DisposeAsyncCoreCount);
     }
 
     #endregion

@@ -204,6 +204,9 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
     /// This method is idempotent and can be called multiple times safely.
     /// </para>
     /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// An owned data source implements only <see cref="IAsyncDisposable"/>. Everything else has been disposed.
+    /// </exception>
     public void Dispose()
     {
         var disposables = Cache.Close(Owns ? DataSources : []);

@@ -985,6 +985,38 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task Dispose_WhenACallbackOnTheRefreshTokenThrows_ThrowsAndStillEndsPolling()
+    {
+        var time = CreateTimeProvider();
+        var refreshStarted = new TaskCompletionSource();
+        var finishRefresh = new TaskCompletionSource();
+
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            async (_, _, cancellationToken) =>
+            {
+                cancellationToken.Register(() => throw new InvalidOperationException("boom"));
+                refreshStarted.TrySetResult();
+                await finishRefresh.Task;
+                return RefreshCollectionResultFactory.Unchanged<int>();
+            },
+            timeProvider: time);
+
+        time.Advance(RefreshInterval);
+        await refreshStarted.Task.WaitAsync(Deadline);
+
+        var exception = Record.Exception(dataSource.Dispose);
+
+        Assert.IsType<AggregateException>(exception);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+
+        finishRefresh.SetResult();
+        await dataSource.PollingTask.WaitAsync(Deadline);
+    }
+
+    [Fact]
     public async Task Dispose_IsIdempotentAcrossDisposeAsync()
     {
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(

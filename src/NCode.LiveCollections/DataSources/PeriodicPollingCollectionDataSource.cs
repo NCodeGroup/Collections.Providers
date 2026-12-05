@@ -197,14 +197,23 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// This method is idempotent and can be called multiple times safely.
     /// </para>
     /// </remarks>
+    /// <exception cref="AggregateException">
+    /// A callback registered on the refresh delegate's token threw. The timer and the change token are released
+    /// all the same.
+    /// </exception>
     public void Dispose()
     {
         var disposables = Close();
         if (disposables is null) return;
 
-        PeriodicCancellationSource.Cancel();
-
-        disposables.DisposeAll();
+        try
+        {
+            PeriodicCancellationSource.Cancel();
+        }
+        finally
+        {
+            disposables.DisposeAll();
+        }
     }
 
     /// <inheritdoc />

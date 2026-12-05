@@ -724,46 +724,40 @@ public class CompositeCollectionDataSourceTests
     [Fact]
     public void Dispose_DisposesOwnedDataSourcesSynchronously()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        var dataSource = new RecordingDataSource();
 
-        var composite = new CompositeCollectionDataSource<int>([mockDataSource.Object])
+        var composite = new CompositeCollectionDataSource<int>([dataSource])
         {
             Owns = true
         };
 
         composite.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Once);
-        mockDataSource.Verify(ds => ds.DisposeAsync(), Times.Never);
+        Assert.Equal(1, dataSource.DisposeCount);
+        Assert.Equal(0, dataSource.DisposeAsyncCount);
     }
 
     [Fact]
     public void Dispose_DoesNotDisposeUnownedDataSources()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        var dataSource = new RecordingDataSource();
 
-        var composite = new CompositeCollectionDataSource<int>([mockDataSource.Object])
+        var composite = new CompositeCollectionDataSource<int>([dataSource])
         {
             Owns = false
         };
 
         composite.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Never);
+        Assert.Equal(0, dataSource.DisposeCount);
     }
 
     [Fact]
     public void Dispose_IsIdempotent()
     {
-        var mockDataSource = new Mock<IDisposableCollectionDataSource<int>>();
-        mockDataSource.Setup(ds => ds.Collection).Returns([1, 2, 3]);
-        mockDataSource.Setup(ds => ds.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        var dataSource = new RecordingDataSource();
 
-        var composite = new CompositeCollectionDataSource<int>([mockDataSource.Object])
+        var composite = new CompositeCollectionDataSource<int>([dataSource])
         {
             Owns = true
         };
@@ -771,7 +765,7 @@ public class CompositeCollectionDataSourceTests
         composite.Dispose();
         composite.Dispose();
 
-        mockDataSource.Verify(ds => ds.Dispose(), Times.Once);
+        Assert.Equal(1, dataSource.DisposeCount);
     }
 
     [Fact]
@@ -799,7 +793,9 @@ public class CompositeCollectionDataSourceTests
             Owns = true
         };
 
-        Assert.Throws<InvalidOperationException>(() => composite.Dispose());
+        var exception = Assert.Throws<InvalidOperationException>(() => composite.Dispose());
+
+        Assert.Contains(nameof(IAsyncDisposable), exception.Message);
     }
 
     [Fact]
@@ -814,21 +810,6 @@ public class CompositeCollectionDataSourceTests
         await composite.DisposeAsync();
 
         Assert.True(asyncOnly.IsDisposed);
-    }
-
-    private sealed class AsyncOnlyDataSource : ICollectionDataSource<int>, IAsyncDisposable
-    {
-        public bool IsDisposed { get; private set; }
-
-        public IEnumerable<int> Collection => [1];
-
-        public IChangeToken GetChangeToken() => NullChangeToken.Singleton;
-
-        public ValueTask DisposeAsync()
-        {
-            IsDisposed = true;
-            return ValueTask.CompletedTask;
-        }
     }
 
     #endregion
