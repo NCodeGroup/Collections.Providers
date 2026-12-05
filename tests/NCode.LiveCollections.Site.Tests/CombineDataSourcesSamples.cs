@@ -4,7 +4,6 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using Microsoft.Extensions.DependencyInjection;
-using NCode.LiveCollections.DataSources;
 
 namespace NCode.LiveCollections.Site.Tests;
 
@@ -55,11 +54,14 @@ public sealed class CombineDataSourcesSamples
         var b = dataSourceFactory.CreateStatic(["beta", "gamma"]);
 
         // begin-snippet: CustomCombineFunc
-        await using var combined = new CompositeCollectionDataSource<string>([a, b])
-        {
-            CombineFunc = sources => sources.SelectMany(s => s).Distinct(),
-            Owns = true,
-        };
+        await using var combined = dataSourceFactory.CreateComposite(
+            [a, b],
+            owns: true,
+            new CompositeCollectionDataSourceOptions<string>
+            {
+                CombineFunc = sources => sources.SelectMany(s => s).Distinct(),
+            }
+        );
 
         var items = combined.Collection.ToList();
         // end-snippet

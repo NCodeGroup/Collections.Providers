@@ -22,12 +22,17 @@ An exception your callback throws stays with you. The source that signalled drop
 
 ## Rebuild on a signal of your own
 
-A provider can rebuild for reasons other than its data source, such as a setting that changes how it filters. Implement `ISupportChangeToken` for the setting, and pass it to the provider's base constructor as an additional change token producer.
+A provider can rebuild for reasons other than its data source, such as a setting that changes how it filters. Implement `ISupportChangeToken` for the setting, and pass it in the provider's `CollectionProviderOptions` as an additional change token producer, through the `Create` overload that takes options.
 
 ```cs snippet=ExtraChangeTokenProducer
 ```
 
-`FilterSettings` stores the new prefix before it signals, and it signals by swapping in a new token and then cancelling the one it handed out. When the token signals, the provider calls `CreateCollection` again with the data source's whole collection. The provider does not own additional producers, so it never disposes them.
+```cs snippet=FilterSettings
+```
+
+`FilterSettings` stores the new prefix before it signals, and it signals by swapping in a new token and then cancelling the one it handed out. When the token signals, the provider calls its collection factory again with the data source's whole collection, and the factory reads the new prefix. The provider does not own additional producers, so it never disposes them, whatever `owns` says.
+
+`new CollectionProvider<TItem, TCollection>(...)` takes the same options, and a class derived from `BaseCollectionProvider<TItem, TCollection>` passes the producers to its base constructor.
 
 ## Pitfalls
 

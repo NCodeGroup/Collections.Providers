@@ -10,21 +10,28 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `DefaultRegistration`: registers the default factories in a service collection. See the [quick start](/quick-start/).
   - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered.
 - `ICollectionDataSourceFactory`: creates data sources. See [combine data sources](/guides/combine-data-sources/).
-  - `CreateComposite`: combines several data sources into one.
+  - `CreateComposite`: combines several data sources into one, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
   - `CreateObservable`: wraps an observable collection.
   - `CreatePeriodicPolling`: polls a remote source on an interval. See [poll a remote source](/guides/poll-a-remote-source/).
   - `CreateStatic`: wraps a fixed collection.
 - `DefaultCollectionDataSourceFactory`: the default implementation of the data source factory.
-  - `CreateComposite`: combines several data sources into one.
+  - `CreateComposite`: combines several data sources into one, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
   - `CreateObservable`: wraps an observable collection.
   - `CreatePeriodicPolling`: polls a remote source on an interval.
   - `CreateStatic`: wraps a fixed collection.
   - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, or with the `TimeProvider` its polling sources tick on.
 - `ICollectionProviderFactory`: creates providers. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
-  - `Create`: creates a provider from a collection factory and one or more data sources.
+  - `Create`: creates a provider from a collection factory and one or more data sources, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
 - `DefaultCollectionProviderFactory`: the default implementation of the provider factory.
-  - `Create`: creates a provider from a collection factory and one or more data sources.
+  - `Create`: creates a provider from a collection factory and one or more data sources, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
   - `DefaultCollectionProviderFactory`: the parameterless constructor.
+- `CollectionProviderOptions`: the optional settings of a provider that `Create` or a `CollectionProvider` constructor makes. See [combine data sources](/guides/combine-data-sources/#options).
+  - `AdditionalChangeTokenProducers`: more change token producers that make the provider rebuild, which it never disposes. See [react to changes](/guides/react-to-changes/#rebuild-on-a-signal-of-your-own).
+  - `CollectionProviderOptions`: the parameterless constructor.
+- `CompositeCollectionDataSourceOptions<T>`: the optional settings of a composite that `CreateComposite` makes. See [combine data sources](/guides/combine-data-sources/#options).
+  - `AdditionalChangeTokenProducers`: more change token producers that make the composite rebuild, which it never disposes.
+  - `CombineFunc`: the function that combines the sources' items, concatenation in source order when it is `null`.
+  - `CompositeCollectionDataSourceOptions`: the parameterless constructor.
 
 ## Providers
 
@@ -40,7 +47,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `DisposeCore`: the virtual method a subclass overrides to release its own resources synchronously.
   - `GetChangeToken`: returns a token that signals the next change.
 - `CollectionProvider<TItem, TCollection>`: a provider that builds its collection with a function.
-  - `CollectionProvider`: the constructors, which take a collection factory and one or more data sources.
+  - `CollectionProvider`: the constructors, which take a collection factory and one or more data sources, and `owns` and a `CollectionProviderOptions` as `Create` does.
   - `CreateCollection`: calls the collection factory.
 
 ## Data sources

@@ -54,19 +54,31 @@ public sealed class ReactToChangesSamples
         services.AddLiveCollections();
         await using var serviceProvider = services.BuildServiceProvider();
         var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
-
-        using var settings = new FilterSettings();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
         var dataSource = dataSourceFactory.CreateStatic(["a1", "b1", "a2", "b2"]);
-        await using var provider = new FilteredProvider(dataSource, settings);
 
-        Assert.Equal(["a1", "a2"], provider.Collection);
+        // begin-snippet: ExtraChangeTokenProducer
+        using var settings = new FilterSettings();
+
+        await using var provider = providerFactory.Create(
+            items => items.Where(item => item.StartsWith(settings.Prefix, StringComparison.Ordinal)).ToList(),
+            dataSource,
+            owns: true,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = [settings] }
+        );
+
+        var before = provider.Collection;
 
         settings.Update("b");
 
-        Assert.Equal(["b1", "b2"], provider.Collection);
+        var after = provider.Collection;
+        // end-snippet
+
+        Assert.Equal(["a1", "a2"], before);
+        Assert.Equal(["b1", "b2"], after);
     }
 
-    // begin-snippet: ExtraChangeTokenProducer
+    // begin-snippet: FilterSettings
     private sealed class FilterSettings : ISupportChangeToken, IDisposable
     {
         private CancellationTokenSource _changes = new();
@@ -91,15 +103,6 @@ public sealed class ReactToChangesSamples
         }
 
         public void Dispose() => _changes.Dispose();
-    }
-
-    private sealed class FilteredProvider(
-        ICollectionDataSource<string> dataSource,
-        FilterSettings settings
-    ) : BaseCollectionProvider<string, IReadOnlyList<string>>(dataSource, [settings])
-    {
-        protected override IReadOnlyList<string> CreateCollection(IEnumerable<string> items) =>
-            items.Where(item => item.StartsWith(settings.Prefix, StringComparison.Ordinal)).ToList();
     }
     // end-snippet
 }
