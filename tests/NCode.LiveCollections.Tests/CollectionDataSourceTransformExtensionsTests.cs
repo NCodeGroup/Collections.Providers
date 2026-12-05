@@ -1,0 +1,277 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.Primitives;
+using NCode.LiveCollections.DataSources;
+
+namespace NCode.LiveCollections.Tests;
+
+public class CollectionDataSourceTransformExtensionsTests
+{
+    #region Transform Tests
+
+    [Fact]
+    public void Transform_WhenCreated_DoesNotBuildUntilTheFirstRead()
+    {
+        var calls = 0;
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var derived = source.Transform(items =>
+        {
+            calls++;
+            return items;
+        });
+
+        Assert.Equal(0, calls);
+
+        _ = derived.GetChangeToken();
+
+        Assert.Equal(0, calls);
+
+        _ = derived.Collection;
+
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void Transform_WhenTheSourceSignals_RebuildsOnceAndSignals()
+    {
+        var calls = 0;
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var derived = source.Transform(items =>
+        {
+            calls++;
+            return items.Select(item => item * 2);
+        });
+        Assert.Equal([2, 4], derived.Collection);
+        Assert.Equal(1, calls);
+
+        List<int> seen = [];
+        using var registration = ChangeToken.OnChange(
+            derived.GetChangeToken,
+            () => seen.AddRange(derived.Collection)
+        );
+        var token = derived.GetChangeToken();
+
+        source.AddRange([3, 4]);
+
+        Assert.Equal(2, calls);
+        Assert.True(token.HasChanged);
+        Assert.Equal([2, 4, 6, 8], seen);
+
+        _ = derived.Collection;
+        _ = derived.Collection;
+
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public void Transform_WhenTheTransformReturnsADeferredQuery_EnumeratesItOnce()
+    {
+        var evaluated = 0;
+        using var source = new MutableCollectionDataSource<int>([1, 2, 3]);
+        using var derived = source.Transform(items => items.Select(item =>
+        {
+            evaluated++;
+            return item;
+        }));
+
+        var first = derived.Collection;
+        var firstItems = first.ToList();
+        var second = derived.Collection;
+        var secondItems = second.ToList();
+
+        Assert.Equal([1, 2, 3], firstItems);
+        Assert.Equal([1, 2, 3], secondItems);
+        Assert.Equal(3, evaluated);
+    }
+
+    [Fact]
+    public void Transform_WhenTheSnapshotIsEdited_RejectsTheEdit()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2, 3]);
+        using var derived = source.Transform(items => items);
+
+        var collection = Assert.IsAssignableFrom<ICollection<int>>(derived.Collection);
+
+        Assert.True(collection.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => collection.Add(4));
+        Assert.Equal([1, 2, 3], derived.Collection);
+    }
+
+    [Fact]
+    public void Transform_WhenTheTransformThrowsOnTheFirstRead_ThrowsToTheReaderAndCachesNothing()
+    {
+        var shouldThrow = true;
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var derived = source.Transform(items =>
+        {
+            if (shouldThrow) throw new InvalidOperationException("The transform failed.");
+            return items;
+        });
+
+        Assert.Throws<InvalidOperationException>(() => derived.Collection);
+
+        shouldThrow = false;
+
+        Assert.Equal([1, 2], derived.Collection);
+    }
+
+    [Fact]
+    public void Transform_WhenTheTransformThrowsOnARebuild_KeepsTheLastSnapshotAndTheToken()
+    {
+        const int poison = 99;
+        var calls = 0;
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var derived = source.Transform(items =>
+        {
+            calls++;
+            var list = items.ToList();
+            if (list.Contains(poison)) throw new InvalidOperationException("The transform failed.");
+            return list;
+        });
+        var snapshot = derived.Collection;
+        var token = derived.GetChangeToken();
+        Assert.Equal(1, calls);
+
+        var exception = Record.Exception(() => source.Add(poison));
+
+        Assert.Null(exception);
+        Assert.Equal(2, calls);
+        Assert.Equal([1, 2], derived.Collection);
+        Assert.Same(snapshot, derived.Collection);
+        Assert.False(token.HasChanged);
+
+        source.Remove(poison);
+
+        Assert.Equal(3, calls);
+        Assert.True(token.HasChanged);
+        Assert.Equal([1, 2], derived.Collection);
+    }
+
+    [Fact]
+    public void Transform_WhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Transform(items => items));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.Transform(items => items, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
+        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void Transform_WhenTransformIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        Func<IEnumerable<int>, IEnumerable<int>> transform = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.Transform(transform));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.Transform(transform, owns: true));
+
+        Assert.Equal("transform", exception.ParamName);
+        Assert.Equal("transform", ownsException.ParamName);
+    }
+
+    #endregion
+
+    #region SelectItems Tests
+
+    [Fact]
+    public void SelectItems_WhenTheSourceSignals_MapsTheNewItems()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var derived = source.SelectItems(item => item * 0.5);
+        Assert.Equal([0.5, 1.0], derived.Collection);
+        var token = derived.GetChangeToken();
+
+        source.Add(3);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([0.5, 1.0, 1.5], derived.Collection);
+    }
+
+    [Fact]
+    public void SelectItems_WhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.SelectItems(item => item));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.SelectItems(item => item, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
+        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void SelectItems_WhenSelectorIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        Func<int, int> selector = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.SelectItems(selector));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.SelectItems(selector, owns: true));
+
+        Assert.Equal("selector", exception.ParamName);
+        Assert.Equal("selector", ownsException.ParamName);
+    }
+
+    #endregion
+
+    #region WhereItems Tests
+
+    [Fact]
+    public void WhereItems_WhenTheSourceSignals_KeepsTheMatchingItems()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2, 3]);
+        using var derived = source.WhereItems(item => item % 2 == 0);
+        Assert.Equal([2], derived.Collection);
+        var token = derived.GetChangeToken();
+
+        source.AddRange([4, 5, 6]);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([2, 4, 6], derived.Collection);
+    }
+
+    [Fact]
+    public void WhereItems_WhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.WhereItems(item => true));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.WhereItems(item => true, owns: true));
+
+        Assert.Equal("source", exception.ParamName);
+        Assert.Equal("source", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void WhereItems_WhenPredicateIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => source.WhereItems(null!));
+        var ownsException = Assert.Throws<ArgumentNullException>(() => source.WhereItems(null!, owns: true));
+
+        Assert.Equal("predicate", exception.ParamName);
+        Assert.Equal("predicate", ownsException.ParamName);
+    }
+
+    [Fact]
+    public void WhereItems_WhenChainedWithSelectItems_StaysLive()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2, 3]);
+        using var evens = source.WhereItems(item => item % 2 == 0);
+        using var scaled = evens.SelectItems(item => item * 10);
+        Assert.Equal([20], scaled.Collection);
+        var token = scaled.GetChangeToken();
+
+        source.Add(4);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([20, 40], scaled.Collection);
+    }
+
+    #endregion
+}
