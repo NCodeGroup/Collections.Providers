@@ -408,6 +408,153 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.Equal(2, source.Reads);
     }
 
+    [Fact]
+    public void Collection_WhenDisposed_ThrowsObjectDisposedException()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+
+        debounced.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
+    }
+
+    #endregion
+
+    #region GetChangeToken Tests
+
+    [Fact]
+    public void GetChangeToken_WhenDisposed_ThrowsObjectDisposedException()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.GetChangeToken();
+
+        debounced.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => debounced.GetChangeToken());
+    }
+
+    #endregion
+
+    #region Dispose Tests
+
+    [Fact]
+    public void Dispose_WhenASignalIsPending_NeverSignals()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var token = debounced.GetChangeToken();
+        inner.Add(3);
+
+        debounced.Dispose();
+        time.Advance(QuietPeriod);
+
+        Assert.False(token.HasChanged);
+        Assert.Equal(1, source.Reads);
+    }
+
+    [Fact]
+    public void Dispose_WhenSubscribed_DisposesTheTimer()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.GetChangeToken();
+        var timer = Assert.Single(time.Timers);
+
+        debounced.Dispose();
+
+        Assert.Equal(1, timer.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenTheSourceSignalsAfterwards_EndsTheSubscription()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var requestsBeforeControl = source.TokenRequests;
+
+        inner.Add(3);
+
+        Assert.Equal(requestsBeforeControl + 1, source.TokenRequests);
+
+        var requestsBeforeDispose = source.TokenRequests;
+
+        debounced.Dispose();
+        inner.Add(4);
+
+        Assert.Equal(requestsBeforeDispose, source.TokenRequests);
+    }
+
+    #endregion
+
+    #region DisposeAsync Tests
+
+    [Fact]
+    public async Task DisposeAsync_WhenASignalIsPending_NeverSignals()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var token = debounced.GetChangeToken();
+        inner.Add(3);
+
+        await debounced.DisposeAsync();
+        time.Advance(QuietPeriod);
+
+        Assert.False(token.HasChanged);
+        Assert.Equal(1, source.Reads);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenSubscribed_DisposesTheTimerAsynchronously()
+    {
+        var time = CreateTimeProvider();
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.GetChangeToken();
+        var timer = Assert.Single(time.Timers);
+
+        await debounced.DisposeAsync();
+
+        Assert.Equal(1, timer.DisposeAsyncCount);
+        Assert.Equal(0, timer.DisposeCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenTheSourceSignalsAfterwards_EndsTheSubscription()
+    {
+        var time = CreateTimeProvider();
+        using var inner = new MutableCollectionDataSource<int>([1, 2]);
+        var source = new ControlledDataSource(inner);
+        var debounced = source.Debounce(QuietPeriod, time, owns: false);
+        _ = debounced.Collection;
+        var requestsBeforeControl = source.TokenRequests;
+
+        inner.Add(3);
+
+        Assert.Equal(requestsBeforeControl + 1, source.TokenRequests);
+
+        var requestsBeforeDispose = source.TokenRequests;
+
+        await debounced.DisposeAsync();
+        inner.Add(4);
+
+        Assert.Equal(requestsBeforeDispose, source.TokenRequests);
+    }
+
     #endregion
 
     private sealed class RecordingTimeProvider(FakeTimeProvider inner) : TimeProvider
