@@ -1,20 +1,5 @@
-#region Copyright Preamble
-
-// Copyright @ 2024 NCode Group
-//
-//    Licensed under the Apache License, Version 2.0 (the "License");
-//    you may not use this file except in compliance with the License.
-//    You may obtain a copy of the License at
-//
-//        http://www.apache.org/licenses/LICENSE-2.0
-//
-//    Unless required by applicable law or agreed to in writing, software
-//    distributed under the License is distributed on an "AS IS" BASIS,
-//    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//    See the License for the specific language governing permissions and
-//    limitations under the License.
-
-#endregion
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
 using JetBrains.Annotations;
@@ -65,11 +50,35 @@ namespace NCode.LiveCollections.DataSources;
 [PublicAPI]
 public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
+    /// <summary>
+    /// Gets the lock that guards every change to the snapshot, the subscription and the change token.
+    /// </summary>
     private Lock SyncObj { get; } = new();
+
+    /// <summary>
+    /// Gets the change signal that hands out this data source's change token.
+    /// </summary>
     private ChangeSignal Signal { get; }
+
+    /// <summary>
+    /// Gets the function that returns the change token whose signal reloads the items.
+    /// </summary>
     private Func<IChangeToken?> ChangeTokenProducer { get; }
+
+    /// <summary>
+    /// Gets the function that loads the items. It runs under <see cref="SyncObj"/>.
+    /// </summary>
     private Func<IEnumerable<T>> Load { get; }
+
+    /// <summary>
+    /// Gets the optional callback that receives the exception from a failed reload.
+    /// </summary>
     private Action<Exception>? HandleException { get; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the data source has been disposed. It is set under
+    /// <see cref="SyncObj"/> and also read without the lock as a fast path before taking it.
+    /// </summary>
     private bool IsDisposed { get; set; }
 
     /// <summary>
@@ -154,11 +163,16 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
     /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     public IChangeToken GetChangeToken() => Signal.Token ?? InitializeChangeToken();
 
+    /// <summary>
+    /// Throws <see cref="ObjectDisposedException"/> once the data source has been disposed.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">Thrown if the data source has been disposed.</exception>
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(IsDisposed, this);
 
     /// <summary>
     /// Subscribes to the change token producer and loads the items, on the first read of <see cref="Collection"/>.
     /// </summary>
+    /// <returns>The snapshot that this call loaded, or the one that another thread loaded first.</returns>
     private IReadOnlyList<T> Initialize()
     {
         lock (SyncObj)
@@ -186,6 +200,7 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
     /// Subscribes to the change token producer and creates the token, on the first read of
     /// <see cref="Collection"/> or <see cref="GetChangeToken"/>.
     /// </summary>
+    /// <returns>The current change token, which this call creates on the first call.</returns>
     private IChangeToken InitializeChangeToken()
     {
         lock (SyncObj)
@@ -303,8 +318,14 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
             tokenSource = Signal.Close();
         }
 
-        registration?.Dispose();
-        tokenSource?.Dispose();
+        try
+        {
+            registration?.Dispose();
+        }
+        finally
+        {
+            tokenSource?.Dispose();
+        }
     }
 
     /// <inheritdoc />
