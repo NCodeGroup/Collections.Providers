@@ -569,9 +569,12 @@ public class PeriodicPollingCollectionDataSourceTests
         dataSource.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
 
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var firstRefreshed = await refreshed.WaitAsync(Deadline);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var secondRefreshed = await refreshed.WaitAsync(Deadline);
+
+        Assert.True(firstRefreshed);
+        Assert.True(secondRefreshed);
 
         Assert.Equal(2, Volatile.Read(ref refreshCount));
         Assert.False(dataSource.PollingTask.IsCompleted);
@@ -611,8 +614,11 @@ public class PeriodicPollingCollectionDataSourceTests
         time.Advance(RefreshInterval);
         await consumerRan.Task.WaitAsync(Deadline);
         time.Advance(RefreshInterval);
-        Assert.True(await refreshed.WaitAsync(Deadline));
-        Assert.True(await refreshed.WaitAsync(Deadline));
+        var firstRefreshed = await refreshed.WaitAsync(Deadline);
+        var secondRefreshed = await refreshed.WaitAsync(Deadline);
+
+        Assert.True(firstRefreshed);
+        Assert.True(secondRefreshed);
 
         lock (handled) Assert.Empty(handled);
     }
@@ -660,11 +666,13 @@ public class PeriodicPollingCollectionDataSourceTests
         time.Advance(RefreshInterval);
         await handledTcs.Task.WaitAsync(Deadline);
 
-        lock (handled) Assert.Same(expectedException, Assert.Single(handled));
+        Exception receivedException;
+        lock (handled) receivedException = Assert.Single(handled);
+        Assert.Same(expectedException, receivedException);
     }
 
     [Fact]
-    public async Task ConsumerCallbackException_UpdatesCollection_AndSignalsOtherConsumers()
+    public async Task ConsumerCallbackException_StillSignalsOtherConsumers()
     {
         var time = CreateTimeProvider();
         var otherConsumerRan = new TaskCompletionSource();
@@ -675,12 +683,38 @@ public class PeriodicPollingCollectionDataSourceTests
             RefreshInterval,
             (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1, 2])),
             timeProvider: time);
-        var oldToken = dataSource.GetChangeToken();
-        oldToken.RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
-        oldToken.RegisterChangeCallback(_ => otherConsumerRan.TrySetResult(), null);
+        var token = dataSource.GetChangeToken();
+        token.RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
+        token.RegisterChangeCallback(_ => otherConsumerRan.TrySetResult(), null);
 
         time.Advance(RefreshInterval);
+
         await otherConsumerRan.Task.WaitAsync(Deadline);
+    }
+
+    [Fact]
+    public async Task ConsumerCallbackException_StillUpdatesCollectionAndChangeToken()
+    {
+        var time = CreateTimeProvider();
+        var consumerRan = new TaskCompletionSource();
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [0],
+            RefreshInterval,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1, 2])),
+            timeProvider: time);
+        var oldToken = dataSource.GetChangeToken();
+        oldToken.RegisterChangeCallback(
+            _ =>
+            {
+                consumerRan.TrySetResult();
+                throw new InvalidOperationException("Consumer");
+            },
+            null);
+
+        time.Advance(RefreshInterval);
+        await consumerRan.Task.WaitAsync(Deadline);
 
         var newToken = dataSource.GetChangeToken();
         Assert.Equal([1, 2], dataSource.Collection);

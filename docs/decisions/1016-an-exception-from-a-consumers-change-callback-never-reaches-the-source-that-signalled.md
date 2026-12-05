@@ -34,7 +34,7 @@ anywhere. The same call is in every source that signals ([ADR-1011](1011-reads-t
   (`RefreshException_IsPassedToExceptionHandler`, `RefreshException_IsStillHandled_AfterConsumerCallbackThrew`).
 - The collection and the change token are replaced before the callbacks run, as ADR-1011 says, so a callback that
   throws leaves the source in the state it would have had otherwise
-  (`ConsumerCallbackException_UpdatesCollection_AndSignalsOtherConsumers`).
+  (`ConsumerCallbackException_StillUpdatesCollectionAndChangeToken`, `ConsumerCallbackException_StillSignalsOtherConsumers`).
 - The polling source applies this now. The observable source, the composite and the provider apply it in their own
   story ([#112](https://github.com/NCodeGroup/LiveCollections/issues/112)).
 
@@ -42,7 +42,7 @@ anywhere. The same call is in every source that signals ([ADR-1011](1011-reads-t
 
 - Rethrowing to the signaller, as `CancelAsync` does. Rejected: the signaller can't act on a consumer's bug, and in
   the polling source it ends polling for everyone.
-- Passing the exception to the polling source's handler, as before. Rejected: ADR-1010 defines the handler as the place
+- Passing the exception to the polling source's handler. Rejected: ADR-1010 defines the handler as the place
   for a failed refresh, and a consumer's callback isn't the refresh.
 - Letting it escape on a thread-pool thread. Rejected: it takes the process down for a bug in one consumer.
 - Dropping it in the source (chosen). Reporting such exceptions to a consumer-facing hook is a new capability, which

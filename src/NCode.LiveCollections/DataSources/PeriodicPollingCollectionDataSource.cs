@@ -61,8 +61,8 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// <para>
 /// The handler receives only what the refresh throws. An exception thrown by a consumer's change callback,
-/// which runs when the change token signals, is dropped and never reaches the handler or ends polling
-/// (ADR-1016); a consumer that wants to observe its own failures catches them in its callback.
+/// which runs when the change token signals, is dropped and never reaches the handler or ends polling;
+/// a consumer that wants to observe its own failures catches them in its callback.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -314,24 +314,20 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
             if (oldTokenSource is not null)
             {
-                await CancelConsumersAsync(oldTokenSource);
+                try
+                {
+                    await oldTokenSource.CancelAsync();
+                }
+                catch (AggregateException)
+                {
+                    // a consumer's callback threw; the exception is the consumer's to handle, so it is
+                    // dropped rather than passed to the exception handler (ADR-1016)
+                }
             }
         }
         finally
         {
             oldTokenSource?.Dispose();
-        }
-    }
-
-    private static async ValueTask CancelConsumersAsync(CancellationTokenSource tokenSource)
-    {
-        try
-        {
-            await tokenSource.CancelAsync();
-        }
-        catch (AggregateException)
-        {
-            // a consumer's callback threw; it is the consumer's to handle (ADR-1016)
         }
     }
 }
