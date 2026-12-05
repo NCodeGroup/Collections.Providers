@@ -25,10 +25,11 @@ public class DefaultRegistrationTests
         var services = new ServiceCollection();
 
         services.AddLiveCollections();
+        var serviceTypes = services.Select(descriptor => descriptor.ServiceType);
 
         Assert.Equal<Type>(
             [typeof(TimeProvider), typeof(ICollectionDataSourceFactory), typeof(ICollectionProviderFactory)],
-            services.Select(descriptor => descriptor.ServiceType)
+            serviceTypes
         );
     }
 
