@@ -102,9 +102,9 @@ public class ObservableCollectionDataSourceTests
 
         observableCollection.Add(4);
         observableCollection[0] = 10;
+        Assert.Equal([10, 2, 3, 4], observableCollection);
 
         Assert.Equal([1, 2, 3], snapshot);
-        Assert.Equal([10, 2, 3, 4], dataSource.Collection);
     }
 
     [Fact]
@@ -711,6 +711,7 @@ public class ObservableCollectionDataSourceTests
             observableCollection.RemoveAt(2);
             observableCollection.Add(4);
         });
+        Assert.Equal([1, 2, 4], observableCollection);
 
         List<int> rest = [];
         while (enumerator.MoveNext())

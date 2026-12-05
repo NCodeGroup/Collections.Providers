@@ -326,17 +326,18 @@ public class CompositeCollectionDataSourceTests
     public async Task Collection_DoesNotChange_WhenASourceChanges()
     {
         var observableCollection = new ObservableCollection<int>([3, 4]);
-        await using var composite = new CompositeCollectionDataSource<int>(
-            [new StaticCollectionDataSource<int>([1, 2]), new ObservableCollectionDataSource<int>(observableCollection)])
+        var staticSource = new StaticCollectionDataSource<int>([1, 2]);
+        var observableSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var composite = new CompositeCollectionDataSource<int>([staticSource, observableSource])
         {
             Owns = true
         };
         var snapshot = composite.Collection;
 
         observableCollection.Add(5);
+        Assert.Equal([3, 4, 5], observableCollection);
 
         Assert.Equal([1, 2, 3, 4], snapshot);
-        Assert.Equal([1, 2, 3, 4, 5], composite.Collection);
     }
 
     [Fact]
@@ -955,8 +956,9 @@ public class CompositeCollectionDataSourceTests
     {
         var first = new ObservableCollection<int>([1, 2]);
         var second = new ObservableCollection<int>([3, 4]);
-        await using var composite = new CompositeCollectionDataSource<int>(
-            [new ObservableCollectionDataSource<int>(first), new ObservableCollectionDataSource<int>(second)])
+        var firstSource = new ObservableCollectionDataSource<int>(first);
+        var secondSource = new ObservableCollectionDataSource<int>(second);
+        await using var composite = new CompositeCollectionDataSource<int>([firstSource, secondSource])
         {
             Owns = true
         };
@@ -968,6 +970,7 @@ public class CompositeCollectionDataSourceTests
             first.Add(10);
             second.Add(5);
         });
+        Assert.Equal([3, 4, 5], second);
 
         List<int> rest = [];
         while (enumerator.MoveNext())

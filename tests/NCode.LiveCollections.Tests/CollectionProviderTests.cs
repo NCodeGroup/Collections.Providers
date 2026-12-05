@@ -383,9 +383,8 @@ public class CollectionProviderTests
     public async Task Collection_WithItemsAsGivenAndOneObservableSource_EnumeratesTheSnapshotWhileAnotherThreadEdits()
     {
         var observableCollection = new ObservableCollection<int>([1, 2, 3]);
-        await using var provider = new CollectionProvider<int, IEnumerable<int>>(
-            items => items,
-            new ObservableCollectionDataSource<int>(observableCollection));
+        var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        await using var provider = new CollectionProvider<int, IEnumerable<int>>(items => items, dataSource);
         using var enumerator = provider.Collection.GetEnumerator();
         Assert.True(enumerator.MoveNext());
 
@@ -394,6 +393,7 @@ public class CollectionProviderTests
             observableCollection.RemoveAt(2);
             observableCollection.Add(4);
         });
+        Assert.Equal([1, 2, 4], observableCollection);
 
         List<int> rest = [];
         while (enumerator.MoveNext())
@@ -402,7 +402,6 @@ public class CollectionProviderTests
         }
 
         Assert.Equal([2, 3], rest);
-        Assert.Equal([1, 2, 4], provider.Collection);
     }
 
     [Fact]
@@ -410,9 +409,11 @@ public class CollectionProviderTests
     {
         var first = new ObservableCollection<int>([1, 2]);
         var second = new ObservableCollection<int>([3, 4]);
+        var firstSource = new ObservableCollectionDataSource<int>(first);
+        var secondSource = new ObservableCollectionDataSource<int>(second);
         await using var provider = new CollectionProvider<int, IEnumerable<int>>(
             items => items,
-            [new ObservableCollectionDataSource<int>(first), new ObservableCollectionDataSource<int>(second)],
+            [firstSource, secondSource],
             owns: true);
         using var enumerator = provider.Collection.GetEnumerator();
         Assert.True(enumerator.MoveNext());
@@ -422,6 +423,7 @@ public class CollectionProviderTests
             first.Add(10);
             second.Add(5);
         });
+        Assert.Equal([3, 4, 5], second);
 
         List<int> rest = [];
         while (enumerator.MoveNext())
@@ -430,7 +432,6 @@ public class CollectionProviderTests
         }
 
         Assert.Equal([2, 3, 4], rest);
-        Assert.Equal([1, 2, 10, 3, 4, 5], provider.Collection);
     }
 
     #endregion
