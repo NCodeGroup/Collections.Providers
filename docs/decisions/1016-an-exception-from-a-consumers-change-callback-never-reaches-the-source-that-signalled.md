@@ -1,6 +1,6 @@
 # 1016. An exception from a consumer's change callback never reaches the source that signalled
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1019)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 - **Amends:** 1010, 1011
@@ -36,7 +36,8 @@ anywhere. The same call is in every source that signals ([ADR-1011](1011-reads-t
   throws leaves the source in the state it would have had otherwise
   (`ConsumerCallbackException_StillUpdatesCollectionAndChangeToken`, `ConsumerCallbackException_StillSignalsOtherConsumers`).
 - The polling source applies this now. The observable source, the composite and the provider apply it in their own
-  story ([#112](https://github.com/NCodeGroup/LiveCollections/issues/112)).
+  story ([#112](https://github.com/NCodeGroup/LiveCollections/issues/112),
+  [ADR-1019](1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md)).
 
 ## Options considered
 
