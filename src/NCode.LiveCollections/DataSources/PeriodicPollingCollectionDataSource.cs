@@ -59,6 +59,11 @@ namespace NCode.LiveCollections.DataSources;
 /// exceptions are re-thrown, so the first refresh failure stops the polling. A handler that
 /// throws also stops the polling. Provide a handler that returns to log errors and continue polling.
 /// </para>
+/// <para>
+/// The handler receives only what the refresh throws. An exception thrown by a consumer's change callback,
+/// which runs when the change token signals, is dropped and never reaches the handler or ends polling;
+/// a consumer that wants to observe its own failures catches them in its callback.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
@@ -309,7 +314,15 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
             if (oldTokenSource is not null)
             {
-                await oldTokenSource.CancelAsync();
+                try
+                {
+                    await oldTokenSource.CancelAsync();
+                }
+                catch (AggregateException)
+                {
+                    // a consumer's callback threw; the exception is the consumer's to handle, so it is
+                    // dropped rather than passed to the exception handler (ADR-1016)
+                }
             }
         }
         finally

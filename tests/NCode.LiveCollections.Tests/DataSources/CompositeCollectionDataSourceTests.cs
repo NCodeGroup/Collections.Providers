@@ -447,6 +447,76 @@ public class CompositeCollectionDataSourceTests
         Assert.True(token.HasChanged);
     }
 
+    [Fact]
+    public async Task ChangeNotification_WhenCombineFuncThrows_KeepsPreviousCollection()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var fail = false;
+        await using var composite = new CompositeCollectionDataSource<int>([source])
+        {
+            CombineFunc = collections => fail ? throw new InvalidOperationException() : collections.SelectMany(c => c).ToList(),
+        };
+        var previous = composite.Collection;
+
+        fail = true;
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+
+        Assert.Same(previous, composite.Collection);
+        Assert.Equal([1], composite.Collection);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCombineFuncThrows_ThenSucceeds_SignalsTokenTakenBeforeFailure()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var fail = false;
+        await using var composite = new CompositeCollectionDataSource<int>([source])
+        {
+            CombineFunc = collections => fail ? throw new InvalidOperationException() : collections.SelectMany(c => c).ToList(),
+        };
+        _ = composite.Collection;
+        var token = composite.GetChangeToken();
+
+        fail = true;
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+
+        Assert.False(token.HasChanged);
+
+        fail = false;
+        items.Add(3);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal([1, 2, 3], composite.Collection);
+        var next = composite.GetChangeToken();
+
+        Assert.False(next.HasChanged);
+    }
+
+    [Fact]
+    public async Task ChangeNotification_WhenCombineFuncThrows_KeepsCurrentChangeToken()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var fail = false;
+        await using var composite = new CompositeCollectionDataSource<int>([source])
+        {
+            CombineFunc = collections => fail ? throw new InvalidOperationException() : collections.SelectMany(c => c).ToList(),
+        };
+        _ = composite.Collection;
+        var token = composite.GetChangeToken();
+
+        fail = true;
+        var exception = Assert.Throws<AggregateException>(() => items.Add(2));
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+
+        var current = composite.GetChangeToken();
+
+        Assert.Same(token, current);
+    }
     #endregion
 
     #region Dispose Tests
