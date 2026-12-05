@@ -32,14 +32,13 @@ unsafe one, and code written against the interface broke with two built-in imple
     `CollectionChanged` event, under its lock and before it swaps the change token, so a consumer that reads
     `Collection` again when the token signals sees the change. `Collection` returns the copy without a lock
     (`Collection_ReturnsACopy_NotTheObservableCollection`, `Collection_DoesNotChange_WhenTheObservableCollectionIsEdited`,
-    `Collection_IsReadOnly_RejectsEdits` and
-    `Collection_WhileAnotherThreadEdits_EnumeratesTheSnapshotWithoutThrowing`, which replace
-    `Collection_ReturnsUnderlyingObservableCollection` and `Collection_IsMutable_CanBeModifiedDirectly`).
+    `Collection_IsReadOnly_RejectsEdits`, `Collection_WhileAnotherThreadEdits_EnumeratesTheSnapshotWithoutThrowing` and
+    `ChangeToken_WhenACallbackReadsCollection_SeesTheEdit`).
   - `CompositeCollectionDataSource<T>` enumerates what `CombineFunc` returns once per build, under its lock, into an
     `ImmutableArray<T>`, so a deferred `CombineFunc` is fine (`Collection_DoesNotChange_WhenASourceChanges`,
     `Collection_WhileAnotherThreadEditsASource_EnumeratesTheSnapshot`, `CombineFunc_ResultIsEnumeratedOncePerBuild`).
     A `CombineFunc` that throws, or whose result throws when enumerated, leaves the cached collection and the change
-    token as they were.
+    token as they were (`ChangeNotification_WhenCombineFuncResultThrowsWhileEnumerated_KeepsPreviousCollection`).
   - `StaticCollectionDataSource<T>` already copies its items into a list at construction and never changes it.
   - `PeriodicPollingCollectionDataSource<TItem, TState>` hands out the initial collection and each changed collection
     its refresh returns as they are, and never changes them. Its caller hands each one over and doesn't change it
@@ -60,7 +59,7 @@ unsafe one, and code written against the interface broke with two built-in imple
   observable source returns a copy, not the `ObservableCollection<T>`, and the composite's collection is no deferred
   query. It amends [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md):
   besides the reference swap, a provider whose sources are built-in hands out a snapshot whatever its collection
-  factory returns, so readers no longer copy the items to get one. Reads still take no lock, and rebuilds and copies run
+  factory returns, so readers need not copy the items to get one. Reads still take no lock, and rebuilds and copies run
   one at a time under the lock.
 - The change is observable and breaking: code that casts the observable source's collection to
   `ObservableCollection<T>`, or that relies on the composite or a several-source provider reading its sources again
@@ -90,7 +89,7 @@ unsafe one, and code written against the interface broke with two built-in imple
   `ToImmutableArray()` reuses the copy.
 - An observable source copies on every event, even when no one reads in between, so many small edits in a row copy the
   collection many times.
-- The site's pages describe the guarantee, and its pitfall about returning the items as given is gone.
+- The site's pages describe the guarantee.
 
 ## References
 
