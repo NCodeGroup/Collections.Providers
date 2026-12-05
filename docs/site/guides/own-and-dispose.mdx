@@ -11,14 +11,14 @@ A data source can hold a timer, an event subscription or disposable items, so so
 
 ## One source: the provider owns it
 
-A provider made from one source defaults `owns` to `true`, so disposing the provider disposes the source. The source then throws `ObjectDisposedException` when you read its `Collection`.
+A provider made from one source owns it unless you pass `owns: false`: the overload without `owns` passes `true`, so disposing the provider disposes the source. The source then throws `ObjectDisposedException` when you read its `Collection`.
 
 ```cs snippet=OwnsSingleSource
 ```
 
 ## Several sources: you own them
 
-A provider made from several sources defaults `owns` to `false`, because such sources usually come from a DI container. Disposing the provider leaves them open and readable, and you dispose them.
+A provider made from several sources owns none of them unless you pass `owns: true`: the overload without `owns` passes `false`, because such sources usually come from a DI container. Disposing the provider leaves them open and readable, and you dispose them.
 
 ```cs snippet=SharedSourcesStayOpen
 ```

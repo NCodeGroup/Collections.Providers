@@ -60,7 +60,7 @@ The outer provider owns the inner one, as a provider made from one source owns i
 - **Passing `owns: true` for sources the container owns.**
   - *You write* `Create(items => items.ToList(), dataSources: sources, owns: true)` with sources resolved from DI.
   - *What happens:* the provider disposes them, and the container disposes them again or hands out a disposed source.
-  - *Write instead:* leave `owns` at its default of `false` for several sources, and let their owner dispose them.
+  - *Write instead:* use the overload without `owns`, which passes `false` for several sources, and let their owner dispose them.
 
 - **Expecting the composite to dispose its sources.**
   - *You write* `CreateComposite([a, b])` and dispose only the composite.
