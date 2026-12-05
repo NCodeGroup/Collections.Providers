@@ -118,12 +118,18 @@ public class BaseCollectionProviderTests
             Fail ? throw new InvalidOperationException() : items.ToList();
     }
 
-    private sealed class SelfDisposingCollectionProvider(ICollectionDataSource<int> dataSource)
+    private sealed class SelfDisposingCollectionProvider(ICollectionDataSource<int> dataSource, int disposeOnCall = 1)
         : BaseCollectionProvider<int, IReadOnlyList<int>>(dataSource, owns: false)
     {
+        private int _callCount;
+
         protected override IReadOnlyList<int> CreateCollection(IEnumerable<int> items)
         {
-            Assert.True(DisposeAsync().AsTask().IsCompletedSuccessfully);
+            if (++_callCount == disposeOnCall)
+            {
+                Assert.True(DisposeAsync().AsTask().IsCompletedSuccessfully);
+            }
+
             return items.ToList();
         }
     }
@@ -366,7 +372,7 @@ public class BaseCollectionProviderTests
     }
 
     [Fact]
-    public void Collection_WhenCreateCollectionDisposesProviderDuringFirstBuild_ThrowsObjectDisposedException()
+    public void Collection_WhenCreateCollectionDisposesProviderDuringFirstBuild_ThrowsObjectDisposedExceptionAndCachesNothing()
     {
         var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
         var provider = new SelfDisposingCollectionProvider(dataSource);
@@ -639,6 +645,22 @@ public class BaseCollectionProviderTests
         Assert.Same(token, current);
     }
 
+    [Fact]
+    public void ChangeNotification_WhenCreateCollectionDisposesProviderDuringRebuild_CachesNothingAndSignalsNoConsumer()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var provider = new SelfDisposingCollectionProvider(source, disposeOnCall: 2);
+        _ = provider.Collection;
+        var callbackRan = false;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(_ => callbackRan = true, null);
+
+        var exception = Record.Exception(() => items.Add(2));
+
+        Assert.Null(exception);
+        Assert.False(callbackRan);
+        Assert.Throws<ObjectDisposedException>(() => provider.Collection);
+    }
     #endregion
 
     #region Consumer Callback Exception Tests

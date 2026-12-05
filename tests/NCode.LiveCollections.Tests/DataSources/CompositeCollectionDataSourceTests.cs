@@ -294,7 +294,7 @@ public class CompositeCollectionDataSourceTests
     }
 
     [Fact]
-    public void Collection_WhenCombineFuncDisposesCompositeDuringFirstBuild_ThrowsObjectDisposedException()
+    public void Collection_WhenCombineFuncDisposesCompositeDuringFirstBuild_ThrowsObjectDisposedExceptionAndCachesNothing()
     {
         var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
         CompositeCollectionDataSource<int>? composite = null;
@@ -304,7 +304,7 @@ public class CompositeCollectionDataSourceTests
             {
                 Assert.True(composite?.DisposeAsync().AsTask().IsCompletedSuccessfully);
                 return collections.SelectMany(c => c).ToList();
-            }
+            },
         };
 
         Assert.Throws<ObjectDisposedException>(() => composite.Collection);
@@ -556,6 +556,35 @@ public class CompositeCollectionDataSourceTests
         var current = composite.GetChangeToken();
 
         Assert.Same(token, current);
+    }
+    [Fact]
+    public void ChangeNotification_WhenCombineFuncDisposesCompositeDuringRebuild_CachesNothingAndSignalsNoConsumer()
+    {
+        var items = new ObservableCollection<int>([1]);
+        using var source = new ObservableCollectionDataSource<int>(items);
+        var calls = 0;
+        CompositeCollectionDataSource<int>? composite = null;
+        composite = new CompositeCollectionDataSource<int>([source])
+        {
+            CombineFunc = collections =>
+            {
+                if (++calls == 2)
+                {
+                    Assert.True(composite?.DisposeAsync().AsTask().IsCompletedSuccessfully);
+                }
+
+                return collections.SelectMany(c => c).ToList();
+            },
+        };
+        _ = composite.Collection;
+        var callbackRan = false;
+        using var registration = composite.GetChangeToken().RegisterChangeCallback(_ => callbackRan = true, null);
+
+        var exception = Record.Exception(() => items.Add(2));
+
+        Assert.Null(exception);
+        Assert.False(callbackRan);
+        Assert.Throws<ObjectDisposedException>(() => composite.Collection);
     }
     #endregion
 

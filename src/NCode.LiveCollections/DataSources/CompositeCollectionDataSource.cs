@@ -251,6 +251,7 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
     /// <summary>
     /// Builds the collection and subscribes to the change token producers on the first read.
     /// </summary>
+    /// <returns>The collection that is cached, or the one another thread cached first.</returns>
     /// <exception cref="ObjectDisposedException">Thrown if the composite has been disposed.</exception>
     private IEnumerable<T> InitializeCollection()
     {
@@ -356,6 +357,10 @@ public sealed class CompositeCollectionDataSource<T> : IAsyncDisposableCollectio
         ConsumerChangeToken = new CancellationChangeToken(ChangeTokenSource.Token);
     }
 
+    /// <summary>
+    /// Combines the data sources' collections and returns the result as the current one. Callers hold <see cref="SyncObj"/>.
+    /// </summary>
+    /// <returns>The collection that is now cached.</returns>
     /// <exception cref="ObjectDisposedException">Thrown if the combine disposed the composite, which caches nothing.</exception>
     private IEnumerable<T> RefreshCollection()
     {

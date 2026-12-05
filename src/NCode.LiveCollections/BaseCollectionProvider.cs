@@ -495,6 +495,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> :
     /// <summary>
     /// Builds a new collection from the data source and returns it as the current one. Callers hold <see cref="SyncObj"/>.
     /// </summary>
+    /// <returns>The holder that is now cached.</returns>
     /// <exception cref="ObjectDisposedException">Thrown if the build disposed the provider, which caches nothing.</exception>
     private CollectionHolder RefreshCollection()
     {
