@@ -54,11 +54,9 @@ public sealed class PushOrReloadSamples
 
         // begin-snippet: ChangeTokenSource
         using var settings = new ReloadingSettings(["beta"]);
+        var flags = dataSourceFactory.CreateChangeToken(settings.GetReloadToken, settings.LoadFlags);
 
-        await using var provider = providerFactory.Create(
-            items => items.ToList(),
-            dataSourceFactory.CreateChangeToken(settings.GetReloadToken, settings.LoadFlags)
-        );
+        await using var provider = providerFactory.Create(items => items.ToList(), flags);
 
         var before = provider.Collection;
 
@@ -83,11 +81,9 @@ public sealed class PushOrReloadSamples
         // begin-snippet: KeepReloading
         using var settings = new ReloadingSettings(["beta"]);
         var failures = new List<Exception>();
+        var flags = dataSourceFactory.CreateChangeToken(settings.GetReloadToken, settings.LoadFlags, failures.Add);
 
-        await using var provider = providerFactory.Create(
-            items => items.ToList(),
-            dataSourceFactory.CreateChangeToken(settings.GetReloadToken, settings.LoadFlags, failures.Add)
-        );
+        await using var provider = providerFactory.Create(items => items.ToList(), flags);
 
         var first = provider.Collection;
 
@@ -113,7 +109,11 @@ public sealed class PushOrReloadSamples
 
         private IReadOnlyList<string>? Flags { get; set; } = flags;
 
-        public IChangeToken GetReloadToken() => new CancellationChangeToken(Volatile.Read(ref _reload).Token);
+        public IChangeToken GetReloadToken()
+        {
+            var reload = Volatile.Read(ref _reload);
+            return new CancellationChangeToken(reload.Token);
+        }
 
         public IReadOnlyList<string> LoadFlags() =>
             Flags ?? throw new InvalidOperationException("The settings are not valid.");
