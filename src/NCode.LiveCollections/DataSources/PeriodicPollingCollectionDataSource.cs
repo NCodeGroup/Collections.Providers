@@ -22,12 +22,6 @@ using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.PeriodicPolling;
 using NCode.Disposables;
 
-#if NET10_0_OR_GREATER
-using LockAlias = System.Threading.Lock;
-#else
-using LockAlias = object;
-#endif
-
 namespace NCode.LiveCollections.DataSources;
 
 /// <summary>
@@ -72,7 +66,7 @@ namespace NCode.LiveCollections.DataSources;
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     : IDisposableCollectionDataSource<TItem>
 {
-    private LockAlias SyncObj { get; } = new();
+    private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
     private ChangeSignal Signal { get; }
 
@@ -172,7 +166,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         HandleExceptionAsync = handleExceptionAsync ?? DefaultHandleExceptionAsync;
 
         PeriodicTimer = new PeriodicTimer(refreshInterval, timeProvider ?? TimeProvider.System);
-        PeriodicTimerTask = Task.Run(async () => await PeriodicTimerAsync());
+        PeriodicTimerTask = Task.Run(() => PeriodicTimerAsync().AsTask());
     }
 
     private static ValueTask DefaultHandleExceptionAsync(
@@ -226,8 +220,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         var disposables = Close();
         if (disposables is null) return;
 
-        await PeriodicCancellationSource.CancelAsync();
-        await PeriodicTimerTask;
+        await PeriodicCancellationSource.CancelAsync().ConfigureAwait(false);
+        await PeriodicTimerTask.ConfigureAwait(false);
 
         disposables.DisposeAll();
     }
@@ -278,11 +272,11 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         var cancellationToken = PeriodicCancellationSource.Token;
         try
         {
-            while (await PeriodicTimer.WaitForNextTickAsync(cancellationToken))
+            while (await PeriodicTimer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
                 try
                 {
-                    await InvokeRefreshCollectionAsync(cancellationToken);
+                    await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                     when (cancellationToken.IsCancellationRequested)
@@ -294,7 +288,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
                     await HandleExceptionAsync(
                         ExceptionDispatchInfo.Capture(exception),
                         cancellationToken
-                    );
+                    ).ConfigureAwait(false);
                 }
             }
         }
@@ -306,7 +300,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
     private async ValueTask InvokeRefreshCollectionAsync(CancellationToken cancellationToken)
     {
-        var result = await RefreshCollectionAsync(State, CurrentCollection, cancellationToken);
+        var result = await RefreshCollectionAsync(State, CurrentCollection, cancellationToken).ConfigureAwait(false);
         if (result.IsChanged)
         {
             NotifyChange(result.NewCollection);

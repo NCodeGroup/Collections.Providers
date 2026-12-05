@@ -19,12 +19,6 @@
 
 using Microsoft.Extensions.Primitives;
 
-#if NET10_0_OR_GREATER
-using LockAlias = System.Threading.Lock;
-#else
-using LockAlias = object;
-#endif
-
 namespace NCode.LiveCollections;
 
 /// <summary>
@@ -66,7 +60,7 @@ internal class ChangeSignal(object owner)
     /// </summary>
     /// <param name="syncObj">The owner's lock, which this method takes.</param>
     /// <exception cref="ObjectDisposedException">The signal has been closed.</exception>
-    public IChangeToken GetOrCreate(LockAlias syncObj)
+    public IChangeToken GetOrCreate(Lock syncObj)
     {
         lock (syncObj)
         {

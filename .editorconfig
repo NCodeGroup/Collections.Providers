@@ -87,3 +87,8 @@ trim_trailing_whitespace = false
 # Web Files
 [*.{htm,html,cshtml,js,ts,css,scss}]
 indent_size = 2
+
+# The libraries under src/ may run in a UI or other context-bound app, so each await takes ConfigureAwait(false).
+# The test projects keep the default.
+[src/**.cs]
+dotnet_diagnostic.CA2007.severity = error

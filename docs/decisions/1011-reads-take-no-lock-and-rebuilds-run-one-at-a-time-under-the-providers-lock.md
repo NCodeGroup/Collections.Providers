@@ -12,7 +12,7 @@ edited an `ObservableCollection<T>`, or the polling task's thread-pool thread.
 ## Decision
 
 - `Collection` and `GetChangeToken()` return their cached value without a lock. The first call takes the provider's lock,
-  a `System.Threading.Lock` where the target framework has one (the `LockAlias` in `ChangeSignalingCache.cs`), and
+  a `System.Threading.Lock`, and
   initializes once under it (`Collection_IsThreadSafe_ForConcurrentAccess`: 100 concurrent reads, one `CreateCollection`
   call, one instance; `GetChangeToken_IsThreadSafe_ForConcurrentAccess`).
 - A rebuild runs under the same lock on the signalling thread, so rebuilds never overlap, and it replaces the cached

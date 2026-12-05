@@ -222,7 +222,7 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
         var disposables = Cache.Close(Owns ? DataSources : []);
         if (disposables is null) return;
 
-        await disposables.DisposeAllAsync();
+        await disposables.DisposeAllAsync().ConfigureAwait(false);
     }
 
     /// <summary>
