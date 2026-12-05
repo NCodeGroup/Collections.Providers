@@ -28,7 +28,8 @@ Every kind takes its options through one sealed options type
 ([ADR-1024](1024-collectionprovider-and-the-factories-take-every-option-through-one-sealed-options-type-per-kind.md)).
 On-demand refreshes are decided in
 [ADR-1034](1034-a-polling-source-refreshes-on-demand-and-changedifdifferent-reports-an-unchanged-poll.md), and the
-polling options type in ADR-1036.
+polling options type in
+[ADR-1036](1036-a-failed-polling-refresh-backs-off-exponentially-with-equal-jitter-up-to-a-cap.md).
 
 ## Decision
 
@@ -38,15 +39,16 @@ polling options type in ADR-1036.
 - The meter reaches objects through the default factories. `DefaultCollectionProviderFactory` has a constructor
   `(IMeterFactory meterFactory)`, and `DefaultCollectionDataSourceFactory` one
   `(TimeProvider timeProvider, IMeterFactory meterFactory)`. The container picks them when the host registered
-  `IMeterFactory`, as `Host.CreateApplicationBuilder` does, and the parameterless constructors otherwise.
-  `AddLiveCollections()` does not call `AddMetrics()`: the host opts in, as ADR-0113 says.
+  `IMeterFactory`, as `Host.CreateApplicationBuilder` does, and otherwise the constructors without one: `()` for the
+  provider factory and `(TimeProvider timeProvider)` for the data source factory, since `AddLiveCollections()` always
+  registers a `TimeProvider`. `AddLiveCollections()` does not call `AddMetrics()`: the host opts in, as ADR-0113 says.
 - For an object built with `new`, `CollectionProviderOptions` in
   [CollectionProviderOptions.cs](../../src/NCode.LiveCollections.Abstractions/CollectionProviderOptions.cs) gains
   `IMeterFactory? MeterFactory { get; init; }`, and `PeriodicPollingCollectionDataSourceOptions` (ADR-1036) gains the
-  same property, as ADR-1024 shapes. A `null` value records nothing. Whichever of #102 and #103 lands second adds the
-  polling property. An object a default factory creates records to the factory's meter unless its options name one. A
-  class derived from `BaseCollectionProvider<TItem, TCollection>` and a polling source built without options record
-  nothing.
+  same property, as ADR-1024 shapes. A `null` value records nothing. Whichever of
+  [#102](https://github.com/NCodeGroup/LiveCollections/issues/102) and #103 lands second adds the polling property. An
+  object a default factory creates records to the factory's meter unless its options name one. A class derived from
+  `BaseCollectionProvider<TItem, TCollection>` and a polling source built without options record nothing.
 - Each instrument is a histogram in seconds (`s`) whose count is the count, so no separate counter measures the same
   signal:
   - `ncode.livecollections.provider.rebuild.duration` measures each build of a provider's collection, first or later. It
@@ -96,7 +98,8 @@ polling options type in ADR-1036.
 - [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)
 - [ADR-1024](1024-collectionprovider-and-the-factories-take-every-option-through-one-sealed-options-type-per-kind.md)
 - [ADR-1034](1034-a-polling-source-refreshes-on-demand-and-changedifdifferent-reports-an-unchanged-poll.md)
-- ADR-1036, a record of #102 that has no file yet
+- [ADR-1036](1036-a-failed-polling-refresh-backs-off-exponentially-with-equal-jitter-up-to-a-cap.md)
 - [Error attributes](https://opentelemetry.io/docs/specs/semconv/attributes-registry/error/) (read 2026-12-05)
+- [#102](https://github.com/NCodeGroup/LiveCollections/issues/102)
 - [#103](https://github.com/NCodeGroup/LiveCollections/issues/103)
 - [#94](https://github.com/NCodeGroup/LiveCollections/issues/94)
