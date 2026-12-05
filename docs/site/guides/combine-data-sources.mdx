@@ -20,12 +20,24 @@ The static sources never signal. The observable source signals on every `Collect
 
 ## Choose how they combine
 
-`CompositeCollectionDataSource<T>` combines its sources with `CombineFunc`. The default concatenates them in source order. Set your own to merge them another way, such as removing duplicates.
+A composite data source combines its sources with `CombineFunc`. The default concatenates them in source order. Set your own in the `CompositeCollectionDataSourceOptions<T>` you pass to `CreateComposite`, to merge them another way, such as removing duplicates.
 
 ```cs snippet=CustomCombineFunc
 ```
 
-`Owns = true` makes the composite dispose its sources when it is disposed. It defaults to `false`.
+`owns: true` makes the composite dispose its sources when it is disposed. `CreateComposite` without `owns` passes `false`. `new CompositeCollectionDataSource<T>(...)` takes the same settings as `init` properties, `CombineFunc` and `Owns`.
+
+## Options
+
+Every option a provider or a composite takes reaches the factories, in one options type per kind, which the overload of `Create` or `CreateComposite` that takes every argument takes last:
+
+- `CollectionProviderOptions`, for `Create` and the `CollectionProvider<TItem, TCollection>` constructors:
+  - `AdditionalChangeTokenProducers`: more producers that make the provider rebuild, besides its data sources. See [rebuild on a signal of your own](/guides/react-to-changes/#rebuild-on-a-signal-of-your-own).
+- `CompositeCollectionDataSourceOptions<T>`, for `CreateComposite`:
+  - `CombineFunc`: how the composite combines its sources' items, as above.
+  - `AdditionalChangeTokenProducers`: more producers that make the composite rebuild, besides its data sources.
+
+Each setting has a default, so set only the ones you need. Neither the provider nor the composite owns an extra producer, so neither disposes one.
 
 ## A provider as a source
 
@@ -48,11 +60,11 @@ The outer provider owns the inner one, as a provider made from one source owns i
 - **Passing `owns: true` for sources the container owns.**
   - *You write* `Create(items => items.ToList(), dataSources: sources, owns: true)` with sources resolved from DI.
   - *What happens:* the provider disposes them, and the container disposes them again or hands out a disposed source.
-  - *Write instead:* leave `owns` at its default of `false` for several sources, and let their owner dispose them.
+  - *Write instead:* use the overload without `owns`, which passes `false` for several sources, and let their owner dispose them.
 
 - **Expecting the composite to dispose its sources.**
-  - *You write* `new CompositeCollectionDataSource<string>([a, b])` and dispose only the composite.
-  - *What happens:* `Owns` defaults to `false`, so `a` and `b` stay open.
-  - *Write instead:* set `Owns = true`, or dispose the sources yourself.
+  - *You write* `CreateComposite([a, b])` and dispose only the composite.
+  - *What happens:* `CreateComposite` without `owns` passes `false`, so `a` and `b` stay open.
+  - *Write instead:* pass `owns: true`, or dispose the sources yourself.
 
 </Pitfalls>

@@ -42,6 +42,36 @@ namespace NCode.LiveCollections;
 public interface ICollectionDataSourceFactory
 {
     /// <summary>
+    /// Creates a single data source instance that combines multiple data sources into one, which the caller keeps
+    /// owning.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the collection.</typeparam>
+    /// <param name="dataSources">
+    /// The collection of data source instances to combine. Items from all data sources
+    /// are aggregated into a single collection in enumeration order.
+    /// </param>
+    /// <returns>
+    /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
+    /// from all provided data sources and consolidates their change notifications. Disposing it disposes none of the
+    /// data sources.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// The composite data source subscribes to change tokens from all underlying data sources
+    /// and signals its own change token when any source changes. This is useful for combining
+    /// multiple independent data sources into a single unified source.
+    /// </para>
+    /// <para>
+    /// <c>CreateComposite</c> has three overloads, none with an optional parameter: this one, one that also takes
+    /// <c>owns</c>, and one that also takes a <see cref="CompositeCollectionDataSourceOptions{T}"/>, which holds the
+    /// composite's optional settings.
+    /// </para>
+    /// </remarks>
+    IDisposableCollectionDataSource<T> CreateComposite<T>(
+        IEnumerable<ICollectionDataSource<T>> dataSources
+    );
+
+    /// <summary>
     /// Creates a single data source instance that combines multiple data sources into one.
     /// </summary>
     /// <typeparam name="T">The type of items in the collection.</typeparam>
@@ -52,22 +82,43 @@ public interface ICollectionDataSourceFactory
     /// <param name="owns">
     /// When <c>true</c>, the created data source takes ownership of the provided data sources
     /// and will dispose them when disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>false</c>.
+    /// The overload without this parameter passes <c>false</c>.
     /// </param>
     /// <returns>
     /// A new <see cref="IDisposableCollectionDataSource{T}"/> that aggregates items
     /// from all provided data sources and consolidates their change notifications.
     /// </returns>
-    /// <remarks>
-    /// <para>
-    /// The composite data source subscribes to change tokens from all underlying data sources
-    /// and signals its own change token when any source changes. This is useful for combining
-    /// multiple independent data sources into a single unified source.
-    /// </para>
-    /// </remarks>
     IDisposableCollectionDataSource<T> CreateComposite<T>(
         IEnumerable<ICollectionDataSource<T>> dataSources,
-        bool owns = false
+        bool owns
+    );
+
+    /// <summary>
+    /// Creates a single data source instance that combines multiple data sources into one, with the composite's
+    /// optional settings.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the collection.</typeparam>
+    /// <param name="dataSources">
+    /// The collection of data source instances to combine.
+    /// </param>
+    /// <param name="owns">
+    /// When <c>true</c>, the created data source takes ownership of the provided data sources
+    /// and will dispose them when disposed. When <c>false</c>, the caller retains ownership.
+    /// The overload without this parameter passes <c>false</c>.
+    /// </param>
+    /// <param name="options">
+    /// The composite's optional settings: how it combines its sources' items, which is concatenation in source order
+    /// unless <see cref="CompositeCollectionDataSourceOptions{T}.CombineFunc"/> is set, and extra change token
+    /// producers that make it rebuild.
+    /// </param>
+    /// <returns>
+    /// A new <see cref="IDisposableCollectionDataSource{T}"/> that combines the items
+    /// of all provided data sources and consolidates their change notifications.
+    /// </returns>
+    IDisposableCollectionDataSource<T> CreateComposite<T>(
+        IEnumerable<ICollectionDataSource<T>> dataSources,
+        bool owns,
+        CompositeCollectionDataSourceOptions<T> options
     );
 
     /// <summary>

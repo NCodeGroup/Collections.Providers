@@ -254,6 +254,87 @@ public class DefaultCollectionProviderFactoryTests
         Assert.Equal("dataSource", exception.ParamName);
     }
 
+    [Fact]
+    public async Task Create_SingleDataSource_WithExtraProducer_RebuildsWhenProducerSignals()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        using var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        using var producer = new TestChangeTokenProducer();
+        var builds = 0;
+
+        await using var provider = factory.Create<int, IReadOnlyList<int>>(
+            items =>
+            {
+                builds++;
+                return items.ToList();
+            },
+            dataSource,
+            owns: false,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = [producer] }
+        );
+
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+        producer.TriggerChange();
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, builds);
+        Assert.Equal([1, 2, 3], provider.Collection);
+    }
+
+    [Fact]
+    public async Task Create_SingleDataSource_WithOptionsAndOwnsTrue_DisposesDataSourceOnDispose()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var mockDataSource = new Mock<IDisposableCollectionDataSource<string>>(MockBehavior.Strict);
+        mockDataSource.Setup(x => x.Collection).Returns(["item1"]);
+        mockDataSource.Setup(x => x.GetChangeToken()).Returns(NullChangeToken.Singleton);
+        mockDataSource.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        var provider = factory.Create<string, IReadOnlyList<string>>(
+            items => items.ToList(),
+            mockDataSource.Object,
+            owns: true,
+            new CollectionProviderOptions()
+        );
+
+        await provider.DisposeAsync();
+
+        mockDataSource.Verify(x => x.DisposeAsync(), Times.Once);
+    }
+
+    [Fact]
+    public void Create_SingleDataSource_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), dataSource, owns: false, null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithOptions_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, dataSource, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithOptions_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (ICollectionDataSource<int>)null!, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
     #endregion
 
     #region Create Multiple DataSources Tests
@@ -471,6 +552,65 @@ public class DefaultCollectionProviderFactoryTests
         var factory = new DefaultCollectionProviderFactory();
 
         var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task Create_MultipleDataSources_WithExtraProducer_RebuildsWhenProducerSignals()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        using var dataSource1 = new StaticCollectionDataSource<int>([1, 2]);
+        using var dataSource2 = new StaticCollectionDataSource<int>([3, 4]);
+        using var producer = new TestChangeTokenProducer();
+        var builds = 0;
+
+        await using var provider = factory.Create<int, IReadOnlyList<int>>(
+            items =>
+            {
+                builds++;
+                return items.ToList();
+            },
+            [dataSource1, dataSource2],
+            owns: false,
+            new CollectionProviderOptions { AdditionalChangeTokenProducers = [producer] }
+        );
+
+        _ = provider.Collection;
+        var token = provider.GetChangeToken();
+        producer.TriggerChange();
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(2, builds);
+        Assert.Equal([1, 2, 3, 4], provider.Collection);
+    }
+
+    [Fact]
+    public void Create_MultipleDataSources_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)[], owns: false, null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithDataSourcesAndOptions_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, (IEnumerable<ICollectionDataSource<int>>)[], owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithOptions_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!, owns: false, new CollectionProviderOptions()));
 
         Assert.Equal("dataSources", exception.ParamName);
     }

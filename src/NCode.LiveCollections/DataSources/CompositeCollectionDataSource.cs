@@ -52,7 +52,7 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
-/// <seealso cref="ICollectionDataSourceFactory.CreateComposite{T}"/>
+/// <seealso cref="ICollectionDataSourceFactory.CreateComposite{T}(IEnumerable{ICollectionDataSource{T}},bool,CompositeCollectionDataSourceOptions{T})"/>
 [PublicAPI]
 public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {

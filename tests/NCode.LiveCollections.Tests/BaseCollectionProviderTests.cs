@@ -18,7 +18,6 @@
 
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
-using Microsoft.Extensions.Primitives;
 using Moq;
 using NCode.LiveCollections.DataSources;
 
@@ -62,27 +61,6 @@ public class BaseCollectionProviderTests
         {
             CreateCollectionCallCount++;
             return items.ToList();
-        }
-    }
-
-    private sealed class TestChangeTokenProducer : ISupportChangeToken, IDisposable
-    {
-        private CancellationTokenSource? _cancellationTokenSource;
-
-        public IChangeToken GetChangeToken()
-        {
-            _cancellationTokenSource = new CancellationTokenSource();
-            return new CancellationChangeToken(_cancellationTokenSource.Token);
-        }
-
-        public void TriggerChange()
-        {
-            _cancellationTokenSource?.Cancel();
-        }
-
-        public void Dispose()
-        {
-            _cancellationTokenSource?.Dispose();
         }
     }
 

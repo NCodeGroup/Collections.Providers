@@ -28,14 +28,14 @@ A source of your own implements `ICollectionDataSource<T>`.
 
 A data source can hold a timer, an event subscription or disposable items, and it reaches a provider either made for that provider or resolved from a DI container, which disposes what it resolved. The `owns` flag settles who disposes it.
 
-- A provider's single-source constructors default `owns` to `true`, and the provider disposes that source in `Dispose` and in `DisposeAsync`. See [own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) for how the two differ.
-- Its several-source constructors default `owns` to `false`, because such sources usually come from DI. The provider disposes each source only when `owns` is `true`.
+- A provider's single-source constructors without `owns` pass `true`, and the provider disposes that source in `Dispose` and in `DisposeAsync`. See [own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) for how the two differ.
+- Its several-source constructors without `owns` pass `false`, because such sources usually come from DI. The provider disposes each source only when `owns` is `true`.
 - Extra change-token producers are never disposed.
 - `CompositeCollectionDataSource<T>.Owns` defaults to `false`.
 - On static and observable sources, `owns` defaults to `true` and means the items: disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped, and the collection itself is never disposed.
 - A polling source owns neither its state nor its items.
 - An inner provider given to another provider or a composite is a source like any other: an owner disposes it, and `owns: false` leaves it to its caller.
 
-The factory defaults match. `Create` with one source defaults to `true`, and with several to `false`. `CreateStatic` and `CreateObservable` default to `true`, and `CreateComposite` to `false`.
+The factory defaults match: each factory method's overload without `owns` passes the same value. `Create` with one source passes `true`, and with several `false`. `CreateStatic` and `CreateObservable` default to `true`, and `CreateComposite` passes `false`.
 
 Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it owns its items.
