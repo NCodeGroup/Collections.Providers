@@ -35,6 +35,10 @@ namespace NCode.LiveCollections;
 /// the provider's optional settings, such as extra change token producers.
 /// </para>
 /// <para>
+/// <c>owns</c> says whether a provider disposes the data sources it is given, and every overload without it passes
+/// <c>true</c>, for one data source and for several alike.
+/// </para>
+/// <para>
 /// The factory should be registered as a singleton in dependency injection and can be
 /// used to create providers on-demand when the set of data sources needs to be
 /// determined at runtime.
@@ -95,9 +99,9 @@ public interface ICollectionProviderFactory
     /// </param>
     /// <param name="dataSource">The data source that provides items for the collection.</param>
     /// <param name="owns">
-    /// When <c>true</c>, the collection provider takes ownership of the data source and will
-    /// dispose it when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>true</c>.
+    /// When <c>true</c>, the collection provider disposes the data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning it, as for a data source the dependency injection container or the caller
+    /// still uses. The overload without this parameter passes <c>true</c>.
     /// </param>
     /// <returns>
     /// A new <see cref="ICollectionProvider{TItem,TCollection}"/> instance that aggregates
@@ -128,9 +132,9 @@ public interface ICollectionProviderFactory
     /// </param>
     /// <param name="dataSource">The data source that provides items for the collection.</param>
     /// <param name="owns">
-    /// When <c>true</c>, the collection provider takes ownership of the data source and will
-    /// dispose it when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>true</c>.
+    /// When <c>true</c>, the collection provider disposes the data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning it, as for a data source the dependency injection container or the caller
+    /// still uses. The overload without this parameter passes <c>true</c>.
     /// </param>
     /// <param name="options">
     /// The provider's optional settings, such as extra change token producers that make it rebuild.
@@ -149,7 +153,7 @@ public interface ICollectionProviderFactory
 
     /// <summary>
     /// Creates a new instance of <see cref="ICollectionProvider{TItem,TCollection}"/> using multiple data sources,
-    /// which the caller keeps owning.
+    /// which the provider owns.
     /// </summary>
     /// <typeparam name="TItem">The type of items in the collection.</typeparam>
     /// <typeparam name="TCollection">
@@ -170,7 +174,7 @@ public interface ICollectionProviderFactory
     /// <returns>
     /// A new <see cref="ICollectionProvider{TItem,TCollection}"/> instance that aggregates
     /// items from all specified data sources and provides consolidated change notifications. Disposing it disposes
-    /// none of the data sources.
+    /// each of the data sources.
     /// </returns>
     /// <remarks>
     /// <para>
@@ -179,9 +183,9 @@ public interface ICollectionProviderFactory
     /// and signals its own change token when any source changes.
     /// </para>
     /// <para>
-    /// Note that ownership differs between the single-source and multiple-source overloads:
-    /// a provider of several sources doesn't own them unless <c>owns</c> says so, because data sources are typically
-    /// managed by the dependency injection container when multiple sources are involved.
+    /// <c>owns</c> means the same for one data source and for several, and the overloads without it pass <c>true</c>
+    /// for both: the provider disposes the data sources it is given. Pass <c>owns</c> <c>false</c> for data sources
+    /// that the dependency injection container or the caller still uses, such as sources resolved from the container.
     /// </para>
     /// </remarks>
     ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(
@@ -210,9 +214,9 @@ public interface ICollectionProviderFactory
     /// Items from all data sources are combined in enumeration order.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the collection provider takes ownership of all data sources and will
-    /// dispose them when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the collection provider disposes each data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning them, as for data sources the dependency injection container or the caller
+    /// still uses. The overload without this parameter passes <c>true</c>.
     /// </param>
     /// <returns>
     /// A new <see cref="ICollectionProvider{TItem,TCollection}"/> instance that aggregates
@@ -246,9 +250,9 @@ public interface ICollectionProviderFactory
     /// Items from all data sources are combined in enumeration order.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the collection provider takes ownership of all data sources and will
-    /// dispose them when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// The overload without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the collection provider disposes each data source it is given when it is disposed. When
+    /// <c>false</c>, the caller keeps owning them, as for data sources the dependency injection container or the caller
+    /// still uses. The overload without this parameter passes <c>true</c>.
     /// </param>
     /// <param name="options">
     /// The provider's optional settings, such as extra change token producers that make it rebuild.

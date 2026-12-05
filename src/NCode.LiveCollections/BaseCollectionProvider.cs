@@ -101,28 +101,68 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
+    /// with a single data source, which the provider owns.
+    /// </summary>
+    /// <param name="dataSource">
+    /// The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection. Disposing the
+    /// provider disposes it.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSource"/> is <c>null</c>.</exception>
+    protected BaseCollectionProvider(
+        ICollectionDataSource<TItem> dataSource
+    )
+        : this(dataSource, owns: true)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
     /// with a single data source.
     /// </summary>
     /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the data source and will dispose it
-    /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// When <c>true</c>, the provider disposes the data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning it. The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <remarks>
-    /// Use this constructor when you have a single data source and want the provider to
-    /// manage its lifetime.
+    /// Pass <c>false</c> for a data source that the dependency injection container or the caller still uses.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="dataSource"/> is <c>null</c>.</exception>
     protected BaseCollectionProvider(
         ICollectionDataSource<TItem> dataSource,
-        bool owns = true
+        bool owns
     )
     {
         ArgumentNullException.ThrowIfNull(dataSource);
 
         Owned = owns ? [dataSource] : [];
         Cache = CreateCache(() => dataSource.Collection, [dataSource]);
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
+    /// with a single data source, which the provider owns, and additional change token producers.
+    /// </summary>
+    /// <param name="dataSource">
+    /// The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection. Disposing the
+    /// provider disposes it.
+    /// </param>
+    /// <param name="additionalChangeTokenProducers">
+    /// Additional <see cref="ISupportChangeToken"/> instances that trigger collection refresh when they signal changes.
+    /// This allows the collection to be refreshed based on external signals beyond the data source itself.
+    /// The provider never disposes them.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSource"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
+    protected BaseCollectionProvider(
+        ICollectionDataSource<TItem> dataSource,
+        IEnumerable<ISupportChangeToken> additionalChangeTokenProducers
+    )
+        : this(dataSource, additionalChangeTokenProducers, owns: true)
+    {
+        // nothing
     }
 
     /// <summary>
@@ -135,9 +175,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// This allows the collection to be refreshed based on external signals beyond the data source itself.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the data source and will dispose it
-    /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// Defaults to <c>true</c>.
+    /// When <c>true</c>, the provider disposes the data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning it. The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <remarks>
     /// <para>
@@ -146,7 +185,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// </para>
     /// <para>
     /// Note that the additional change token producers are not owned by the provider and will
-    /// not be disposed when the provider is disposed.
+    /// not be disposed when the provider is disposed, whatever <paramref name="owns"/> says.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException">
@@ -155,7 +194,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     protected BaseCollectionProvider(
         ICollectionDataSource<TItem> dataSource,
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
-        bool owns = true
+        bool owns
     )
     {
         ArgumentNullException.ThrowIfNull(dataSource);
@@ -167,6 +206,23 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
+    /// with multiple data sources that are aggregated into a single collection, which the provider owns.
+    /// </summary>
+    /// <param name="dataSources">
+    /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
+    /// aggregated into a single collection. Disposing the provider disposes each of them.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
+    protected BaseCollectionProvider(
+        IEnumerable<ICollectionDataSource<TItem>> dataSources
+    )
+        : this(dataSources, owns: true)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
     /// with multiple data sources that are aggregated into a single collection.
     /// </summary>
     /// <param name="dataSources">
@@ -174,9 +230,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// aggregated into a single collection.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the individual data sources and will
-    /// dispose them when the provider is disposed. When <c>false</c>, the caller (typically the
-    /// DI container) retains ownership. Defaults to <c>false</c>.
+    /// When <c>true</c>, the provider disposes each data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning them. The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <remarks>
     /// <para>
@@ -184,14 +239,14 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// to each of them. Ownership of the individual data sources is controlled by the <paramref name="owns"/> parameter.
     /// </para>
     /// <para>
-    /// The default value of <c>false</c> for <paramref name="owns"/> is appropriate when data
-    /// sources are resolved from dependency injection, as the DI container manages their lifetimes.
+    /// Pass <c>false</c> for data sources that the dependency injection container or the caller still uses, such as
+    /// sources resolved from the container.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="dataSources"/> is <c>null</c>.</exception>
     protected BaseCollectionProvider(
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
-        bool owns = false
+        bool owns
     )
     {
         ArgumentNullException.ThrowIfNull(dataSources);
@@ -200,6 +255,31 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
 
         Owned = owns ? [..dataSourcesList] : [];
         Cache = CreateCache(() => CombineCollections(dataSourcesList), [..dataSourcesList]);
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
+    /// with multiple data sources, which the provider owns, and additional change token producers.
+    /// </summary>
+    /// <param name="dataSources">
+    /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
+    /// aggregated into a single collection. Disposing the provider disposes each of them.
+    /// </param>
+    /// <param name="additionalChangeTokenProducers">
+    /// Additional <see cref="ISupportChangeToken"/> instances that trigger collection refresh when they signal changes.
+    /// This allows the collection to be refreshed based on external signals beyond the data sources.
+    /// The provider never disposes them.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSources"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
+    protected BaseCollectionProvider(
+        IEnumerable<ICollectionDataSource<TItem>> dataSources,
+        IEnumerable<ISupportChangeToken> additionalChangeTokenProducers
+    )
+        : this(dataSources, additionalChangeTokenProducers, owns: true)
+    {
+        // nothing
     }
 
     /// <summary>
@@ -215,9 +295,8 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// This allows the collection to be refreshed based on external signals beyond the data sources.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the individual data sources and will
-    /// dispose them when the provider is disposed. When <c>false</c>, the caller (typically the
-    /// DI container) retains ownership. Defaults to <c>false</c>.
+    /// When <c>true</c>, the provider disposes each data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning them. The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <remarks>
     /// <para>
@@ -230,7 +309,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// </para>
     /// <para>
     /// Note that the additional change token producers are not owned by the provider and will
-    /// not be disposed when the provider is disposed.
+    /// not be disposed when the provider is disposed, whatever <paramref name="owns"/> says.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException">
@@ -239,7 +318,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     protected BaseCollectionProvider(
         IEnumerable<ICollectionDataSource<TItem>> dataSources,
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
-        bool owns = false
+        bool owns
     )
     {
         ArgumentNullException.ThrowIfNull(dataSources);

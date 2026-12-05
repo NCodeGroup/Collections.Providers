@@ -92,8 +92,8 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// </param>
     /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the data source and will dispose it
-    /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
+    /// When <c>true</c>, the provider disposes the data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning it, as for a data source the dependency injection container or the caller still uses.
     /// The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <exception cref="ArgumentNullException">
@@ -123,8 +123,8 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// </param>
     /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the data source and will dispose it
-    /// when the provider is disposed. When <c>false</c>, the caller retains ownership.
+    /// When <c>true</c>, the provider disposes the data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning it, as for a data source the dependency injection container or the caller still uses.
     /// The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <param name="options">
@@ -147,7 +147,7 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
-    /// with multiple data sources that are aggregated into a single collection, which the caller keeps owning.
+    /// with multiple data sources that are aggregated into a single collection, which the provider owns.
     /// </summary>
     /// <param name="collectionFactory">
     /// A factory delegate that creates the <typeparamref name="TCollection"/> from an enumerable of items.
@@ -157,7 +157,7 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// </param>
     /// <param name="dataSources">
     /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
-    /// aggregated into a single collection. Disposing the provider disposes none of them.
+    /// aggregated into a single collection. Disposing the provider disposes each of them.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
@@ -166,7 +166,7 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
         IEnumerable<ICollectionDataSource<TItem>> dataSources
     )
-        : this(collectionFactory, dataSources, owns: false)
+        : this(collectionFactory, dataSources, owns: true)
     {
         // nothing
     }
@@ -186,9 +186,9 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// aggregated into a single collection.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the individual data sources and will
-    /// dispose them when the provider is disposed. When <c>false</c>, the caller (typically the
-    /// DI container) retains ownership. The constructor without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the provider disposes each data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning them, as for data sources the dependency injection container or the caller still uses.
+    /// The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="collectionFactory"/> or <paramref name="dataSources"/> is <c>null</c>.
@@ -220,9 +220,9 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// aggregated into a single collection.
     /// </param>
     /// <param name="owns">
-    /// When <c>true</c>, the provider takes ownership of the individual data sources and will
-    /// dispose them when the provider is disposed. When <c>false</c>, the caller retains ownership.
-    /// The constructor without this parameter passes <c>false</c>.
+    /// When <c>true</c>, the provider disposes each data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning them, as for data sources the dependency injection container or the caller still uses.
+    /// The constructor without this parameter passes <c>true</c>.
     /// </param>
     /// <param name="options">
     /// The provider's optional settings, such as extra change token producers that make it rebuild.

@@ -47,8 +47,8 @@ public sealed class OwnershipSamples
         using var first = dataSourceFactory.CreateObservable(firstItems);
         using var second = dataSourceFactory.CreateObservable(secondItems);
 
-        // Several sources default to owns: false, so you dispose them.
-        var provider = providerFactory.Create(items => items.ToList(), dataSources: [first, second]);
+        // Sources you dispose yourself are passed with owns: false, so the provider leaves them open.
+        var provider = providerFactory.Create(items => items.ToList(), dataSources: [first, second], owns: false);
 
         await provider.DisposeAsync();
 
