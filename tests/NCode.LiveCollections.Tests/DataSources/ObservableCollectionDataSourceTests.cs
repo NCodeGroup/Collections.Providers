@@ -393,6 +393,21 @@ public class ObservableCollectionDataSourceTests
         Assert.Equal(3, callbackCount);
     }
 
+    [Fact]
+    public async Task ChangeToken_WhenACallbackReadsCollection_SeesTheEdit()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        using var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        var token = dataSource.GetChangeToken();
+        var seen = new TaskCompletionSource<IEnumerable<int>>();
+        token.RegisterChangeCallback(_ => seen.TrySetResult(dataSource.Collection), null);
+
+        observableCollection.Add(4);
+
+        var collection = await seen.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        Assert.Equal([1, 2, 3, 4], collection);
+    }
+
     #endregion
 
     #region Consumer Callback Exception Tests
