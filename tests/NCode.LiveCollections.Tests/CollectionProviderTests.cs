@@ -133,6 +133,24 @@ public class CollectionProviderTests
         Assert.Equal("options", exception.ParamName);
     }
 
+    [Fact]
+    public void Constructor_WithOptions_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(null!, dataSource, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithOptions_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (ICollectionDataSource<int>)null!, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
     #endregion
 
     #region Constructor Tests - Multiple Data Sources
@@ -231,6 +249,22 @@ public class CollectionProviderTests
         var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)[], owns: false, null!));
 
         Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithDataSourcesAndOptions_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(null!, (IEnumerable<ICollectionDataSource<int>>)[], owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithOptions_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("dataSources", exception.ParamName);
     }
 
     #endregion

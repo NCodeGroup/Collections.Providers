@@ -314,6 +314,27 @@ public class DefaultCollectionProviderFactoryTests
         Assert.Equal("options", exception.ParamName);
     }
 
+    [Fact]
+    public void Create_WithOptions_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+        var dataSource = new Mock<ICollectionDataSource<int>>(MockBehavior.Strict).Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, dataSource, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithOptions_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (ICollectionDataSource<int>)null!, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
     #endregion
 
     #region Create Multiple DataSources Tests
@@ -572,6 +593,26 @@ public class DefaultCollectionProviderFactoryTests
         var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)[], owns: false, null!));
 
         Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithDataSourcesAndOptions_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create<int, List<int>>(null!, (IEnumerable<ICollectionDataSource<int>>)[], owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WithOptions_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionProviderFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.Create(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!, owns: false, new CollectionProviderOptions()));
+
+        Assert.Equal("dataSources", exception.ParamName);
     }
 
     #endregion

@@ -316,6 +316,16 @@ public class DefaultCollectionDataSourceFactoryTests
         Assert.Equal("options", exception.ParamName);
     }
 
+    [Fact]
+    public void CreateComposite_WithOptions_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreateComposite(null!, owns: false, new CompositeCollectionDataSourceOptions<int>()));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
     #endregion
 
     #region CreateStatic Tests
