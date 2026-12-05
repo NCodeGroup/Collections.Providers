@@ -202,6 +202,56 @@ public class BaseCollectionProviderTests
         dataSource2.Dispose();
     }
 
+    [Fact]
+    public void Constructor_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider((ICollectionDataSource<int>)null!));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithAdditionalProducers_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider((ICollectionDataSource<int>)null!, []));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenAdditionalChangeTokenProducersIsNull_ThrowsArgumentNullException()
+    {
+        var dataSource = new Mock<ICollectionDataSource<int>>().Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider(dataSource, null!));
+
+        Assert.Equal("additionalChangeTokenProducers", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider((IEnumerable<ICollectionDataSource<int>>)null!));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithMultipleDataSourcesAndAdditionalProducers_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider((IEnumerable<ICollectionDataSource<int>>)null!, []));
+
+        Assert.Equal("dataSources", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithMultipleDataSources_WhenAdditionalChangeTokenProducersIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new TestCollectionProvider([], null!));
+
+        Assert.Equal("additionalChangeTokenProducers", exception.ParamName);
+    }
+
     #endregion
 
     #region Collection Property Tests

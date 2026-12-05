@@ -76,6 +76,36 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.NotNull(dataSource);
     }
 
+    [Fact]
+    public void Constructor_WhenInitialCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new PeriodicPollingCollectionDataSource<int, string>("state", null!, TimeSpan.FromHours(1), (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>())));
+
+        Assert.Equal("initialCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenRefreshCollectionAsyncIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new PeriodicPollingCollectionDataSource<int, string>("state", [], TimeSpan.FromHours(1), null!));
+
+        Assert.Equal("refreshCollectionAsync", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task Constructor_WhenStateHandlerAndTimeProviderAreNull_CreatesDataSource()
+    {
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string?>(
+            null,
+            [],
+            TimeSpan.FromHours(1),
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            null,
+            null);
+
+        Assert.Empty(dataSource.Collection);
+    }
+
     #endregion
 
     #region Collection Property Tests

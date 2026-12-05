@@ -65,6 +65,24 @@ public class CollectionProviderTests
         dataSource.Dispose();
     }
 
+    [Fact]
+    public void Constructor_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var dataSource = new Mock<ICollectionDataSource<int>>().Object;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(null!, dataSource));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenDataSourceIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (ICollectionDataSource<int>)null!));
+
+        Assert.Equal("dataSource", exception.ParamName);
+    }
+
     #endregion
 
     #region Constructor Tests - Multiple Data Sources
@@ -112,6 +130,22 @@ public class CollectionProviderTests
         Assert.NotNull(provider);
         dataSource1.Dispose();
         dataSource2.Dispose();
+    }
+
+    [Fact]
+    public void Constructor_WithDataSources_WhenCollectionFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(null!, (IEnumerable<ICollectionDataSource<int>>)[]));
+
+        Assert.Equal("collectionFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenDataSourcesIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CollectionProvider<int, List<int>>(items => items.ToList(), (IEnumerable<ICollectionDataSource<int>>)null!));
+
+        Assert.Equal("dataSources", exception.ParamName);
     }
 
     #endregion
