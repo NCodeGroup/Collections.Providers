@@ -528,6 +528,32 @@ public class CollectionDataSourceTransformExtensionsTests
     }
 
     [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        var derived = source.SelectItems(item => item * 2, owns: false);
+        var signals = 0;
+        using var registration = derived.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        derived.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        var derived = source.SelectItems(item => item * 2, owns: false);
+        var signals = 0;
+        using var registration = derived.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        await derived.DisposeAsync();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
     public void Dispose_WhenCalledTwice_DisposesTheSourceOnce()
     {
         var source = new RecordingDataSource();
