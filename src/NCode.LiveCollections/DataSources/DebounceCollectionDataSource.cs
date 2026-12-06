@@ -36,8 +36,9 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// <para>
 /// <see cref="Dispose"/> and <see cref="DisposeAsync"/> dispose the timer, so a pending signal never fires, unsubscribe
-/// from the source, and dispose the source when <see cref="Owns"/> is <c>true</c>. A timer callback that is already
-/// running drops its result, and <see cref="DisposeAsync"/> also waits for it to finish.
+/// from the source, dispose the source when <see cref="Owns"/> is <c>true</c>, and then signal the change token once,
+/// so a consumer waiting on it learns that this data source is gone. A timer callback that is already running drops
+/// its result, and <see cref="DisposeAsync"/> also waits for it to finish.
 /// </para>
 /// </remarks>
 // ADR-1031, ADR-1021, ADR-1011
@@ -306,9 +307,9 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
     /// Marks this data source disposed and drops what it caches.
     /// </summary>
     /// <returns>
-    /// Everything for the caller to dispose after this call, outside the lock, listed as the owned source, the
-    /// subscription, the change token's owner and the timer, so that disposing the list in reverse order disposes the
-    /// timer first and the owned source last, or <c>null</c> when an earlier call has closed this data source already.
+    /// Everything for the caller to dispose after this call, outside the lock, listed as the closed change signal, the
+    /// owned source, the subscription and the timer, so that disposing the list in reverse order disposes the timer
+    /// first and signals the consumers last, or <c>null</c> when an earlier call has closed this data source already.
     /// </returns>
     private List<object>? Close()
     {
@@ -319,9 +320,15 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
             if (IsDisposed) return null;
             IsDisposed = true;
 
-            // DisposeAll and DisposeAllAsync dispose a list in reverse order, so the timer is added last to be disposed
+            // DisposeAll and DisposeAllAsync dispose a list in reverse order, so the closed signal goes first to signal
+            // the consumers last, once everything else is released (ADR-1038), and the timer goes last to be disposed
             // first, which keeps a pending signal from firing while the rest is disposed
             List<object> disposables = [];
+
+            if (Signal.Close() is { } closedSignal)
+            {
+                disposables.Add(closedSignal);
+            }
 
             if (Owns)
             {
@@ -331,11 +338,6 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
             if (Registration is not null)
             {
                 disposables.Add(Registration);
-            }
-
-            if (Signal.Close() is { } tokenSource)
-            {
-                disposables.Add(tokenSource);
             }
 
             if (QuietTimer is not null)

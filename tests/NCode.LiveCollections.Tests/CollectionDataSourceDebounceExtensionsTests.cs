@@ -215,7 +215,7 @@ public class CollectionDataSourceDebounceExtensionsTests
     }
 
     [Fact]
-    public void Debounce_WhenTheQuietPeriodReadDisposesIt_SignalsNothing()
+    public void Debounce_WhenTheQuietPeriodReadDisposesIt_SignalsOnlyTheDisposal()
     {
         var time = CreateTimeProvider();
         using var inner = new MutableCollectionDataSource<int>([1, 2]);
@@ -223,12 +223,14 @@ public class CollectionDataSourceDebounceExtensionsTests
         using var debounced = source.Debounce(QuietPeriod, time, owns: false);
         _ = debounced.Collection;
         var token = debounced.GetChangeToken();
+        var signals = 0;
+        using var registration = token.RegisterChangeCallback(_ => signals++, null);
 
         source.OnRead = () => debounced.Dispose();
         inner.Add(3);
         time.Advance(QuietPeriod);
 
-        Assert.False(token.HasChanged);
+        Assert.Equal(1, signals);
         Assert.Throws<ObjectDisposedException>(() => debounced.Collection);
     }
 
@@ -596,7 +598,7 @@ public class CollectionDataSourceDebounceExtensionsTests
     #region Dispose Tests
 
     [Fact]
-    public void Dispose_WhenASignalIsPending_NeverSignals()
+    public void Dispose_WhenASignalIsPending_SignalsOnlyTheDisposal()
     {
         var time = CreateTimeProvider();
         using var inner = new MutableCollectionDataSource<int>([1, 2]);
@@ -604,12 +606,14 @@ public class CollectionDataSourceDebounceExtensionsTests
         var debounced = source.Debounce(QuietPeriod, time, owns: false);
         _ = debounced.Collection;
         var token = debounced.GetChangeToken();
+        var signals = 0;
+        using var registration = token.RegisterChangeCallback(_ => signals++, null);
         inner.Add(3);
 
         debounced.Dispose();
         time.Advance(QuietPeriod);
 
-        Assert.False(token.HasChanged);
+        Assert.Equal(1, signals);
         Assert.Equal(1, source.Reads);
     }
 
@@ -659,6 +663,23 @@ public class CollectionDataSourceDebounceExtensionsTests
         debounced.Dispose();
 
         Assert.Equal(1, source.DisposeCount);
+    }
+
+    [Fact]
+    public void Dispose_WhenItOwnsTheSource_SignalsAfterDisposingIt()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+        var disposalsSeen = -1;
+        using var registration = debounced.GetChangeToken().RegisterChangeCallback(
+            _ => disposalsSeen = source.DisposeCount,
+            null
+        );
+
+        debounced.Dispose();
+
+        Assert.Equal(1, disposalsSeen);
     }
 
     [Fact]
@@ -728,7 +749,7 @@ public class CollectionDataSourceDebounceExtensionsTests
     #region DisposeAsync Tests
 
     [Fact]
-    public async Task DisposeAsync_WhenASignalIsPending_NeverSignals()
+    public async Task DisposeAsync_WhenASignalIsPending_SignalsOnlyTheDisposal()
     {
         var time = CreateTimeProvider();
         using var inner = new MutableCollectionDataSource<int>([1, 2]);
@@ -736,12 +757,14 @@ public class CollectionDataSourceDebounceExtensionsTests
         var debounced = source.Debounce(QuietPeriod, time, owns: false);
         _ = debounced.Collection;
         var token = debounced.GetChangeToken();
+        var signals = 0;
+        using var registration = token.RegisterChangeCallback(_ => signals++, null);
         inner.Add(3);
 
         await debounced.DisposeAsync();
         time.Advance(QuietPeriod);
 
-        Assert.False(token.HasChanged);
+        Assert.Equal(1, signals);
         Assert.Equal(1, source.Reads);
     }
 
@@ -793,6 +816,23 @@ public class CollectionDataSourceDebounceExtensionsTests
 
         Assert.Equal(1, source.DisposeAsyncCount);
         Assert.Equal(0, source.DisposeCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenItOwnsTheSource_SignalsAfterDisposingIt()
+    {
+        var time = CreateTimeProvider();
+        var source = new RecordingDataSource();
+        var debounced = source.Debounce(QuietPeriod, time);
+        var disposalsSeen = -1;
+        using var registration = debounced.GetChangeToken().RegisterChangeCallback(
+            _ => disposalsSeen = source.DisposeAsyncCount,
+            null
+        );
+
+        await debounced.DisposeAsync();
+
+        Assert.Equal(1, disposalsSeen);
     }
 
     [Fact]
