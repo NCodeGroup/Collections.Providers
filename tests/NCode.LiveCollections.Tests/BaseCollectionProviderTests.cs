@@ -775,19 +775,19 @@ public class BaseCollectionProviderTests
     }
 
     [Fact]
-    public void ChangeNotification_WhenCreateCollectionDisposesProviderDuringRebuild_CachesNothingAndSignalsNoConsumer()
+    public void ChangeNotification_WhenCreateCollectionDisposesProviderDuringRebuild_CachesNothingAndSignalsOnlyTheDisposal()
     {
         var items = new ObservableCollection<int>([1]);
         using var source = new ObservableCollectionDataSource<int>(items);
         var provider = new SelfDisposingCollectionProvider(source, disposeOnCall: 2);
         _ = provider.Collection;
-        var callbackRan = false;
-        using var registration = provider.GetChangeToken().RegisterChangeCallback(_ => callbackRan = true, null);
+        var signals = 0;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
 
         var exception = Record.Exception(() => items.Add(2));
 
         Assert.Null(exception);
-        Assert.False(callbackRan);
+        Assert.Equal(1, signals);
         Assert.Throws<ObjectDisposedException>(() => provider.Collection);
     }
     #endregion
@@ -1009,6 +1009,64 @@ public class BaseCollectionProviderTests
 
         Assert.Throws<ObjectDisposedException>(() => provider.Collection);
         Assert.Throws<ObjectDisposedException>(() => provider.GetChangeToken());
+    }
+
+    [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var dataSource = new MutableCollectionDataSource<int>([1]);
+        var provider = new TestCollectionProvider(dataSource, owns: false);
+        var signals = 0;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        provider.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var dataSource = new MutableCollectionDataSource<int>([1]);
+        var provider = new TestCollectionProvider(dataSource, owns: false);
+        var signals = 0;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Dispose_WhenItOwnsASource_SignalsAfterDisposingIt()
+    {
+        var source = new RecordingDataSource();
+        var provider = new TestCollectionProvider(source, owns: true);
+        var disposalsSeen = -1;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(
+            _ => disposalsSeen = source.DisposeCount,
+            null
+        );
+
+        provider.Dispose();
+
+        Assert.Equal(1, disposalsSeen);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenItOwnsASource_SignalsAfterDisposingIt()
+    {
+        var source = new RecordingDataSource();
+        var provider = new TestCollectionProvider(source, owns: true);
+        var disposalsSeen = -1;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(
+            _ => disposalsSeen = source.DisposeAsyncCount,
+            null
+        );
+
+        await provider.DisposeAsync();
+
+        Assert.Equal(1, disposalsSeen);
     }
 
     [Fact]

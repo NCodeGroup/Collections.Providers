@@ -56,6 +56,12 @@ namespace NCode.LiveCollections;
 /// it never reaches the source that signalled the provider, and every other consumer still receives the change.
 /// A consumer that wants to observe its own failures catches them in its callback.
 /// </para>
+/// <para>
+/// Disposal signals the change token once, last, after the provider has disposed its subscriptions and the data
+/// sources it owns, so a consumer waiting on the token learns that the provider is gone.
+/// <see cref="Collection"/> and <see cref="GetChangeToken"/> throw <see cref="ObjectDisposedException"/>
+/// afterwards, in a callback that runs on that signal too, where the exception is dropped.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionProvider{TItem,TCollection}"/>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -396,11 +402,12 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// cleanup of base class resources.
     /// </para>
     /// <para>
-    /// This method disposes of the owned data sources, the change token registrations and the change token's
-    /// cancellation token source. An owned data source that implements only <see cref="IAsyncDisposable"/> is
-    /// not disposed: once everything else is disposed, this method throws an <see cref="InvalidOperationException"/>
-    /// for it, and <see cref="DisposeAsync"/> disposes it instead. The method is idempotent and can be called
-    /// multiple times safely.
+    /// This method disposes of the change token registrations and the owned data sources, and then signals the change
+    /// token once and releases its cancellation token source, so a class that releases its own resources before it
+    /// calls <c>base.DisposeCore()</c> releases them before consumers hear. An owned data source that implements only
+    /// <see cref="IAsyncDisposable"/> is not disposed: once everything else is disposed, this method throws an
+    /// <see cref="InvalidOperationException"/> for it, and <see cref="DisposeAsync"/> disposes it instead. The method
+    /// is idempotent and can be called multiple times safely.
     /// </para>
     /// </remarks>
     /// <exception cref="InvalidOperationException">
@@ -430,9 +437,9 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// <c>await base.DisposeAsyncCore()</c> to ensure proper cleanup of base class resources.
     /// </para>
     /// <para>
-    /// This method disposes of owned data sources through <see cref="IAsyncDisposable"/> when they implement it,
-    /// change token registrations, and the internal cancellation token source. The method is idempotent and can be
-    /// called multiple times safely.
+    /// This method disposes of the change token registrations and the owned data sources, through
+    /// <see cref="IAsyncDisposable"/> when they implement it, and then signals the change token once and releases its
+    /// cancellation token source. The method is idempotent and can be called multiple times safely.
     /// </para>
     /// </remarks>
     protected virtual async ValueTask DisposeAsyncCore()
