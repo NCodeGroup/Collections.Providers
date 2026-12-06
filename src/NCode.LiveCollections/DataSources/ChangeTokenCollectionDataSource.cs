@@ -41,8 +41,9 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// <para>
 /// The data source owns nothing: it never disposes the delegates' results or the items it loaded.
-/// When <see cref="Dispose"/> is called, the subscription ends, the snapshot is dropped and the change token is
-/// closed. A reload that is running then drops its result, and afterwards <see cref="Collection"/> throws
+/// When <see cref="Dispose"/> is called, the subscription ends, the snapshot is dropped, and then the change token
+/// signals once, so a consumer waiting on it learns that the data source is gone. A reload that is running then
+/// drops its result, and afterwards <see cref="Collection"/> throws
 /// <see cref="ObjectDisposedException"/>.
 /// </para>
 /// </remarks>
@@ -303,7 +304,7 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
         if (IsDisposed) return;
 
         IDisposable? registration;
-        CancellationTokenSource? tokenSource;
+        IDisposable? closedSignal;
 
         lock (SyncObj)
         {
@@ -315,7 +316,7 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
             registration = Registration;
             Registration = null;
 
-            tokenSource = Signal.Close();
+            closedSignal = Signal.Close();
         }
 
         try
@@ -324,7 +325,7 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
         }
         finally
         {
-            tokenSource?.Dispose();
+            closedSignal?.Dispose();
         }
     }
 
