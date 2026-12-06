@@ -64,6 +64,13 @@ namespace NCode.LiveCollections.DataSources;
 /// signals, is dropped and never reaches the handler, the caller or ends polling;
 /// a consumer that wants to observe its own failures catches them in its callback.
 /// </para>
+/// <para>
+/// Disposal signals the change token once, last, after the timer and the cancellation source are released, so a
+/// consumer waiting on the token learns that the data source is gone; <see cref="DisposeAsync"/> signals once the
+/// polling loop has ended. <see cref="Collection"/> and <see cref="GetChangeToken"/> throw
+/// <see cref="ObjectDisposedException"/> afterwards, in a callback that runs on that signal too, where the exception
+/// is dropped.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
@@ -263,8 +270,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// Marks the data source disposed and empties its collection.
     /// </summary>
     /// <returns>
-    /// What the caller disposes after it has cancelled the polling loop, or <c>null</c> when an earlier call has
-    /// closed the data source already.
+    /// What the caller disposes after it has cancelled the polling loop, listed so that disposing it in reverse order
+    /// releases the cancellation source and the timer first and signals the change token last, or <c>null</c> when an
+    /// earlier call has closed the data source already.
     /// </returns>
     private List<IDisposable?>? Close()
     {
@@ -277,11 +285,13 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
             CurrentCollection = [];
 
+            // DisposeAll disposes a list in reverse order, so the closed signal goes first to signal the consumers
+            // last, once everything else is released (ADR-1038)
             return
             [
+                Signal.Close(),
                 PeriodicTimer,
                 PeriodicCancellationSource,
-                Signal.Close()
             ];
         }
     }
