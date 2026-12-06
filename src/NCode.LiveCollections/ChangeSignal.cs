@@ -18,6 +18,7 @@
 #endregion
 
 using Microsoft.Extensions.Primitives;
+using NCode.Disposables;
 
 namespace NCode.LiveCollections;
 
@@ -26,8 +27,9 @@ namespace NCode.LiveCollections;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="Swap"/> and <see cref="Close"/> do no locking: the owner calls them while it holds its lock, and then
-/// calls <see cref="CancelAndDispose"/> after it has released the lock, so that consumers' callbacks run outside it.
+/// <see cref="Swap"/> and <see cref="Close"/> do no locking: the owner calls them while it holds its lock, and then,
+/// after it has released the lock, passes what <see cref="Swap"/> returns to <see cref="CancelAndDispose"/> or
+/// disposes what <see cref="Close"/> returns, so that consumers' callbacks run outside it.
 /// <see cref="Token"/> may be read without the lock.
 /// </para>
 /// </remarks>
@@ -95,10 +97,14 @@ internal class ChangeSignal(object owner)
     }
 
     /// <summary>
-    /// Drops the current token for good.
+    /// Closes the signal for good, so that no token is created afterwards.
     /// </summary>
-    /// <returns>The token source for the caller to dispose, or <c>null</c> when there is none.</returns>
-    public CancellationTokenSource? Close()
+    /// <returns>
+    /// An object whose first disposal signals the current token once, which runs every consumer's change callback,
+    /// and releases its source; the owner disposes it after it has released its lock and everything else it disposes.
+    /// <c>null</c> when no consumer asked for a token.
+    /// </returns>
+    public IDisposable? Close()
     {
         var tokenSource = TokenSource;
 
@@ -106,14 +112,21 @@ internal class ChangeSignal(object owner)
         TokenSource = null;
         Token = null;
 
-        return tokenSource;
+        if (tokenSource is null) return null;
+
+        void SignalConsumers() => CancelAndDispose(tokenSource);
+
+        return Disposable.Create(SignalConsumers);
     }
 
     /// <summary>
     /// Cancels a token source, which runs every consumer's change callback, drops the
     /// <see cref="AggregateException"/> that holds whatever those callbacks threw, and disposes the source.
     /// </summary>
-    /// <param name="tokenSource">The token source that <see cref="Swap"/> returned, or <c>null</c> to do nothing.</param>
+    /// <param name="tokenSource">
+    /// The token source that <see cref="Swap"/> returned or that <see cref="Close"/> closed, or <c>null</c> to do
+    /// nothing.
+    /// </param>
     public static void CancelAndDispose(CancellationTokenSource? tokenSource)
     {
         if (tokenSource is null) return;

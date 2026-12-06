@@ -112,10 +112,13 @@ internal class ChangeSignalingCache<TValue>(
     /// <summary>
     /// Marks the cache disposed and drops what it caches.
     /// </summary>
-    /// <param name="owned">What the owner disposes together with the cache, which come first in the result.</param>
+    /// <param name="owned">
+    /// What the owner disposes together with the cache, which come right after the closed signal in the result.
+    /// </param>
     /// <returns>
-    /// Everything for the caller to dispose after this call, outside the lock, or <c>null</c>
-    /// when an earlier call has closed the cache already.
+    /// Everything for the caller to dispose after this call, outside the lock: the closed signal first, so that
+    /// disposing the list in reverse order signals the consumers last, then the owned objects and the subscriptions;
+    /// or <c>null</c> when an earlier call has closed the cache already.
     /// </returns>
     public List<object>? Close(IEnumerable<object> owned)
     {
@@ -126,16 +129,20 @@ internal class ChangeSignalingCache<TValue>(
             if (IsDisposed) return null;
             IsDisposed = true;
 
-            List<object> disposables = [..owned];
+            List<object> disposables = [];
+
+            // DisposeAll and DisposeAllAsync dispose a list in reverse order, so the closed signal goes first to
+            // signal the consumers last, once everything else is released (ADR-1038)
+            if (Signal.Close() is { } closedSignal)
+            {
+                disposables.Add(closedSignal);
+            }
+
+            disposables.AddRange(owned);
 
             if (Registrations is { Count: > 0 })
             {
                 disposables.AddRange(Registrations);
-            }
-
-            if (Signal.Close() is { } tokenSource)
-            {
-                disposables.Add(tokenSource);
             }
 
             Current = null;

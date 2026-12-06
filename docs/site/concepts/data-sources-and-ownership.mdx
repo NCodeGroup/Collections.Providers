@@ -44,4 +44,4 @@ A data source can hold a timer, an event subscription or disposable items, and i
 
 The factory defaults match: each factory method's overload without `owns` passes `true`, `Create` with one source or several and `CreateComposite` alike. `CreateStatic` and `CreateObservable` default `disposeItems` to `false`.
 
-Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it disposes its items.
+Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it disposes its items. Disposing a source signals the change token it handed out once, after it has released everything else, so a consumer waiting on the token learns the source is gone; the static source's token never signals, disposal included.

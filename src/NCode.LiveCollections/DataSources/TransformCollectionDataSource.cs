@@ -27,7 +27,10 @@ namespace NCode.LiveCollections.DataSources;
 /// rebuild keeps the last snapshot and the last change token, and the exception is dropped.
 /// </para>
 /// <para>
-/// When <see cref="Owns"/> is <c>true</c>, this data source disposes its source when it is disposed.
+/// When <see cref="Owns"/> is <c>true</c>, this data source disposes its source when it is disposed. Disposal signals
+/// the change token once, last, after the subscription has ended and the source is disposed, so a consumer waiting on
+/// the token learns that this data source is gone; reads that follow throw <see cref="ObjectDisposedException"/>, in a
+/// callback that runs on that signal too, where the exception is dropped.
 /// </para>
 /// </remarks>
 // ADR-1030, ADR-1021

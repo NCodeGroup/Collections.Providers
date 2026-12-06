@@ -35,6 +35,12 @@ namespace NCode.LiveCollections;
 /// a single change notification. Once the token signals a change, consumers should call
 /// <see cref="GetChangeToken"/> again to obtain a new token for subsequent change notifications.
 /// </para>
+/// <para>
+/// An implementation that is disposable signals its current token once when it is disposed, after it has
+/// released everything else, so a consumer waiting on the token learns that the implementation is gone;
+/// <see cref="GetChangeToken"/> throws <see cref="ObjectDisposedException"/> afterwards. Every built-in data
+/// source and collection provider does so, except the static data source, whose token never signals.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public interface ISupportChangeToken

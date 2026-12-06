@@ -273,19 +273,24 @@ public class ChangeSignalingCacheTests
     #region Close Tests
 
     [Fact]
-    public void Close_ReturnsOwnedThenRegistrationsThenTheTokenSource()
+    public void Close_ReturnsTheClosedSignalThenOwnedThenRegistrations()
     {
         var owned = new object();
         var cache = CreateCache(new TestProducer(), new Counter());
         _ = cache.Value;
+        var token = cache.GetChangeToken();
 
         var disposables = cache.Close([owned]);
 
         Assert.NotNull(disposables);
         Assert.Equal(3, disposables.Count);
-        Assert.Same(owned, disposables[0]);
-        Assert.IsAssignableFrom<IDisposable>(disposables[1]);
-        Assert.IsType<CancellationTokenSource>(disposables[2]);
+        var closedSignal = Assert.IsAssignableFrom<IDisposable>(disposables[0]);
+        Assert.Same(owned, disposables[1]);
+        Assert.IsAssignableFrom<IDisposable>(disposables[2]);
+
+        closedSignal.Dispose();
+
+        Assert.True(token.HasChanged);
     }
 
     [Fact]

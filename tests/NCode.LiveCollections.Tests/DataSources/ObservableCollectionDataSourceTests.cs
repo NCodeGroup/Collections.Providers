@@ -17,6 +17,7 @@
 #endregion
 
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using NCode.LiveCollections.DataSources;
 
 namespace NCode.LiveCollections.Tests.DataSources;
@@ -545,15 +546,44 @@ public class ObservableCollectionDataSourceTests
     [Fact]
     public void Dispose_UnsubscribesFromCollectionChangedEvent()
     {
-        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        var observableCollection = new SubscriberCountingCollection([1, 2, 3]);
         var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
 
-        var token = dataSource.GetChangeToken();
+        Assert.Equal(1, observableCollection.Subscribers);
+
         dataSource.Dispose();
 
-        observableCollection.Add(4);
+        Assert.Equal(0, observableCollection.Subscribers);
+    }
 
-        Assert.False(token.HasChanged);
+    [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        dataSource.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Dispose_WhenItDisposesItems_SignalsAfterDisposingThem()
+    {
+        var item = new DisposableItem();
+        var observableCollection = new ObservableCollection<DisposableItem>([item]);
+        var dataSource = new ObservableCollectionDataSource<DisposableItem>(observableCollection, disposeItems: true);
+        bool? itemDisposedSeen = null;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(
+            _ => itemDisposedSeen = item.IsDisposed,
+            null
+        );
+
+        dataSource.Dispose();
+
+        Assert.True(itemDisposedSeen);
     }
 
     [Fact]
@@ -599,15 +629,14 @@ public class ObservableCollectionDataSourceTests
     [Fact]
     public async Task DisposeAsync_UnsubscribesAndThrowsObjectDisposedException()
     {
-        var observableCollection = new ObservableCollection<int>([1, 2, 3]);
+        var observableCollection = new SubscriberCountingCollection([1, 2, 3]);
         var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
 
-        var token = dataSource.GetChangeToken();
+        Assert.Equal(1, observableCollection.Subscribers);
+
         await dataSource.DisposeAsync();
 
-        observableCollection.Add(4);
-
-        Assert.False(token.HasChanged);
+        Assert.Equal(0, observableCollection.Subscribers);
         Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
     }
 
@@ -785,20 +814,20 @@ public class ObservableCollectionDataSourceTests
     #region Edge Cases
 
     [Fact]
-    public void ChangeNotification_DoesNotFire_WhenDisposed()
+    public void ChangeNotification_WhenEditedAfterDispose_FiresOnlyForTheDisposal()
     {
         var observableCollection = new ObservableCollection<int>([1, 2, 3]);
         var dataSource = new ObservableCollectionDataSource<int>(observableCollection);
 
-        var callbackFired = false;
+        var signals = 0;
         var token = dataSource.GetChangeToken();
-        token.RegisterChangeCallback(_ => callbackFired = true, null);
+        token.RegisterChangeCallback(_ => signals++, null);
 
         dataSource.Dispose();
 
         observableCollection.Add(4);
 
-        Assert.False(callbackFired);
+        Assert.Equal(1, signals);
     }
 
     [Fact]
@@ -860,6 +889,25 @@ public class ObservableCollectionDataSourceTests
     }
 
     private sealed record TestItem(int Id, string Name);
+
+    private sealed class SubscriberCountingCollection(IEnumerable<int> items) : ObservableCollection<int>(items)
+    {
+        public int Subscribers { get; private set; }
+
+        public override event NotifyCollectionChangedEventHandler? CollectionChanged
+        {
+            add
+            {
+                Subscribers++;
+                base.CollectionChanged += value;
+            }
+            remove
+            {
+                Subscribers--;
+                base.CollectionChanged -= value;
+            }
+        }
+    }
 
     #endregion
 }

@@ -57,7 +57,10 @@ namespace NCode.LiveCollections.DataSources;
 /// When <see cref="Dispose"/> is called, the event subscription is removed. If the data source was constructed
 /// with <c>disposeItems</c> <c>true</c>, each item that implements <see cref="IDisposable"/> at run time is also
 /// disposed, whatever <typeparamref name="T"/> is declared as. The <see cref="ObservableCollection{T}"/> itself is
-/// never disposed.
+/// never disposed. Then the change token signals once, last, so a consumer waiting on it learns that the data
+/// source is gone; <see cref="Collection"/> and <see cref="GetChangeToken"/> throw
+/// <see cref="ObjectDisposedException"/> afterwards, in a callback that runs on that signal too, where the exception
+/// is dropped.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
@@ -162,14 +165,16 @@ public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDat
 
             disposables = [];
 
+            // DisposeAll and DisposeAllAsync dispose a list in reverse order, so the closed signal goes first to signal
+            // the consumers last, once everything else is released (ADR-1038)
+            if (Signal.Close() is { } closedSignal)
+            {
+                disposables.Add(closedSignal);
+            }
+
             if (DisposeItems)
             {
                 disposables.AddRange(ObservableCollection.OfType<IDisposable>());
-            }
-
-            if (Signal.Close() is { } tokenSource)
-            {
-                disposables.Add(tokenSource);
             }
         }
 

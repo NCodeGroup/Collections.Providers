@@ -1,6 +1,6 @@
 # 1022. Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
 
-- **Status:** Accepted (amends 1009)
+- **Status:** Accepted (amends 1009; amended by 1038)
 - **Date:** 2026-12-05
 - **Deciders:** @polewskm (maintainer)
 

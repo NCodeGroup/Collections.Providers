@@ -424,6 +424,43 @@ public class MutableCollectionDataSourceTests
     }
 
     [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        dataSource.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        await dataSource.DisposeAsync();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Dispose_WhenAChangeTokenOnChangeSubscriptionFollows_EndsWithoutCallingTheConsumer()
+    {
+        var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);
+        var calls = 0;
+        Func<IChangeToken> producer = dataSource.GetChangeToken;
+        using var registration = ChangeToken.OnChange(producer, () => calls++);
+
+        dataSource.Dispose();
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public async Task DisposeAsync_WhenCalled_DisposesTheSource()
     {
         var dataSource = new MutableCollectionDataSource<int>([1, 2, 3]);

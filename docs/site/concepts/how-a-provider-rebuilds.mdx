@@ -40,4 +40,4 @@ The provider replaces its reference to the collection whole. A reader gets the p
 
 ## Disposal
 
-After `Dispose` or `DisposeAsync`, `Collection` and `GetChangeToken()` throw `ObjectDisposedException`. A signal that arrives late does nothing.
+Disposal signals the change token the provider handed out once, last, after it has disposed its subscriptions and the sources it owns, on the thread that disposes it, so a consumer waiting on the token learns the provider is gone. After `Dispose` or `DisposeAsync`, `Collection` and `GetChangeToken()` throw `ObjectDisposedException`, in a callback that runs on that signal too, where the exception is dropped like any other from a consumer's callback. A subscription made with `ChangeToken.OnChange` ends at that signal without calling its consumer, because it asks for the next token first. A signal that arrives late does nothing.

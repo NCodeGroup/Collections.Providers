@@ -867,6 +867,47 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        var interval = TimeSpan.FromHours(1);
+        var timeProvider = CreateTimeProvider();
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            interval,
+            (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            timeProvider: timeProvider);
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        dataSource.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenAConsumerHoldsTheToken_SignalsAfterThePollingLoopEnds()
+    {
+        var interval = TimeSpan.FromHours(1);
+        var timeProvider = CreateTimeProvider();
+        var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            interval,
+            (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            timeProvider: timeProvider);
+        bool? loopEndedSeen = null;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(
+            _ => loopEndedSeen = dataSource.PollingTask.IsCompleted,
+            null
+        );
+
+        await dataSource.DisposeAsync();
+
+        Assert.True(loopEndedSeen);
+    }
+
+    [Fact]
     public async Task DisposeAsync_ClearsCollection()
     {
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(

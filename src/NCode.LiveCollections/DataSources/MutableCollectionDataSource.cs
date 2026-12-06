@@ -36,7 +36,9 @@ namespace NCode.LiveCollections.DataSources;
 /// A consumer that wants to observe its own failures catches them in its callback.
 /// </para>
 /// <para>
-/// After <see cref="Dispose"/> is called, every member throws <see cref="ObjectDisposedException"/>.
+/// <see cref="Dispose"/> signals the change token once, after it has dropped the snapshot and released its lock, so a
+/// consumer waiting on the token learns that the data source is gone. Afterwards every member throws
+/// <see cref="ObjectDisposedException"/>, in a callback that runs on that signal too, where the exception is dropped.
 /// </para>
 /// </remarks>
 /// <seealso cref="IMutableCollectionDataSource{T}"/>
@@ -169,7 +171,7 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
     {
         if (IsDisposed) return;
 
-        CancellationTokenSource? tokenSource;
+        IDisposable? closedSignal;
 
         lock (SyncObj)
         {
@@ -178,10 +180,10 @@ public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSourc
 
             Items = ImmutableArray<T>.Empty;
 
-            tokenSource = Signal.Close();
+            closedSignal = Signal.Close();
         }
 
-        tokenSource?.Dispose();
+        closedSignal?.Dispose();
     }
 
     /// <inheritdoc />

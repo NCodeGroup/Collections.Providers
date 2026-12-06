@@ -631,7 +631,7 @@ public class CompositeCollectionDataSourceTests
         Assert.Same(token, current);
     }
     [Fact]
-    public void ChangeNotification_WhenCombineFuncDisposesCompositeDuringRebuild_CachesNothingAndSignalsNoConsumer()
+    public void ChangeNotification_WhenCombineFuncDisposesCompositeDuringRebuild_CachesNothingAndSignalsOnlyTheDisposal()
     {
         var items = new ObservableCollection<int>([1]);
         using var source = new ObservableCollectionDataSource<int>(items);
@@ -650,13 +650,13 @@ public class CompositeCollectionDataSourceTests
             },
         };
         _ = composite.Collection;
-        var callbackRan = false;
-        using var registration = composite.GetChangeToken().RegisterChangeCallback(_ => callbackRan = true, null);
+        var signals = 0;
+        using var registration = composite.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
 
         var exception = Record.Exception(() => items.Add(2));
 
         Assert.Null(exception);
-        Assert.False(callbackRan);
+        Assert.Equal(1, signals);
         Assert.Throws<ObjectDisposedException>(() => composite.Collection);
     }
     #endregion
@@ -869,6 +869,32 @@ public class CompositeCollectionDataSourceTests
 
         Assert.Throws<ObjectDisposedException>(() => composite.Collection);
         Assert.Throws<ObjectDisposedException>(() => composite.GetChangeToken());
+    }
+
+    [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        var composite = new CompositeCollectionDataSource<int>([source]) { Owns = false };
+        var signals = 0;
+        using var registration = composite.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        composite.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        var composite = new CompositeCollectionDataSource<int>([source]) { Owns = false };
+        var signals = 0;
+        using var registration = composite.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        await composite.DisposeAsync();
+
+        Assert.Equal(1, signals);
     }
 
     [Fact]

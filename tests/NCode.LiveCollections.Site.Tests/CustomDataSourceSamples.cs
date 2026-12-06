@@ -26,6 +26,18 @@ public sealed class CustomDataSourceSamples
         Assert.Equal(["b"], provider.Collection);
     }
 
+    [Fact]
+    public void CustomDataSource_WhenDisposed_SignalsItsTokenOnce()
+    {
+        var dataSource = new InMemoryDataSource();
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        dataSource.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
     // begin-snippet: CustomDataSource
     private sealed class InMemoryDataSource : ICollectionDataSource<string>, IDisposable
     {
@@ -53,7 +65,21 @@ public sealed class CustomDataSourceSamples
             return new CancellationChangeToken(source.Token);
         }
 
-        public void Dispose() => _changes.Dispose();
+        public void Dispose()
+        {
+            var changes = Volatile.Read(ref _changes);
+            if (changes.IsCancellationRequested) return;
+
+            // Signal once more, so a consumer waiting on the token learns that the source is gone.
+            try
+            {
+                changes.Cancel();
+            }
+            finally
+            {
+                changes.Dispose();
+            }
+        }
     }
     // end-snippet
 }

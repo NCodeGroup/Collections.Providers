@@ -15,8 +15,9 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   reads of `Collection` and `GetChangeToken()` build each once, and a change replaces the change token, and the
   collection where the type builds one, under the lock before it signals the old token, so a reader gets the previous
   collection or the new one, never a half-built one, and every consumer holding the old token is signaled.
-- **R3.** Disposing a data source or a provider stops its change notifications and releases what it holds: its
-  change-token registrations and cancellation sources, and for polling its timer. A second dispose does nothing. After
+- **R3.** Disposing a data source or a provider releases what it holds, its change-token registrations and
+  cancellation sources, and for polling its timer, then signals the change token it handed out once, so a consumer
+  waiting on it learns the source is gone, and stops its change notifications. A second dispose does nothing. After
   disposal `Collection` throws `ObjectDisposedException` on every source, `StaticCollectionDataSource` included, and
   `GetChangeToken()` throws on every source except `StaticCollectionDataSource`, whose token never signals. A provider
   or a composite source disposes the sources it was given unless `owns` is `false`, for one source and for several

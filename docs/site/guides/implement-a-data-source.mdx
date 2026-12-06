@@ -22,7 +22,7 @@ The sample keeps its items in a field and its current token in a `CancellationTo
 ```cs snippet=CustomDataSource
 ```
 
-The source implements `IDisposable` because it owns a `CancellationTokenSource`. A provider disposes the sources it is given unless you pass `owns: false`. See [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
+The source implements `IDisposable` because it owns a `CancellationTokenSource`. `Dispose` cancels the current one before it disposes it, so a consumer waiting on the token learns that the source is gone, as every built-in source does, and a second call does nothing. A provider disposes the sources it is given unless you pass `owns: false`. See [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
 
 ## Pitfalls
 
@@ -42,5 +42,10 @@ The source implements `IDisposable` because it owns a `CancellationTokenSource`.
   - *You write* a `Replace` that cancels the token first and assigns the new items after.
   - *What happens:* the callbacks run on the signal, so the provider rebuilds from the old items and no later signal arrives to correct it.
   - *Write instead:* store the new items first, then cancel the old token.
+
+- **Disposing the token source without cancelling it.**
+  - *You write* `public void Dispose() => _changes.Dispose();`.
+  - *What happens:* the token a consumer holds never signals, so code that waits on it waits for its own cancellation, and a callback registered on it never learns the source is gone.
+  - *Write instead:* cancel the current source, then dispose it, as the sample does.
 
 </Pitfalls>
