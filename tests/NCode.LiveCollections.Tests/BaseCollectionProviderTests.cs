@@ -1085,6 +1085,20 @@ public class BaseCollectionProviderTests
     }
 
     [Fact]
+    public void Dispose_WhenOwnedDataSourceIsOnlyAsyncDisposable_SignalsOnceThenThrows()
+    {
+        var asyncOnly = new AsyncOnlyDataSource();
+        var recording = new RecordingDataSource();
+        var provider = new TestCollectionProvider([asyncOnly, recording], owns: true);
+        var signals = 0;
+        using var registration = provider.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        Assert.Throws<InvalidOperationException>(provider.Dispose);
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
     public async Task DisposeAsync_WhenOwnedDataSourceIsOnlyAsyncDisposable_DisposesIt()
     {
         var asyncOnly = new AsyncOnlyDataSource();

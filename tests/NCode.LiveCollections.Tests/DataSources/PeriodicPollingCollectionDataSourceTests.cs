@@ -869,12 +869,14 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
     {
+        var interval = TimeSpan.FromHours(1);
+        var timeProvider = CreateTimeProvider();
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromHours(1),
+            interval,
             (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
-            timeProvider: CreateTimeProvider());
+            timeProvider: timeProvider);
         var signals = 0;
         using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
 
@@ -886,12 +888,14 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public async Task DisposeAsync_WhenAConsumerHoldsTheToken_SignalsAfterThePollingLoopEnds()
     {
+        var interval = TimeSpan.FromHours(1);
+        var timeProvider = CreateTimeProvider();
         var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [1, 2, 3],
-            TimeSpan.FromHours(1),
+            interval,
             (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
-            timeProvider: CreateTimeProvider());
+            timeProvider: timeProvider);
         bool? loopEndedSeen = null;
         using var registration = dataSource.GetChangeToken().RegisterChangeCallback(
             _ => loopEndedSeen = dataSource.PollingTask.IsCompleted,
