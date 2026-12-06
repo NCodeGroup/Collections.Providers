@@ -55,6 +55,13 @@ namespace NCode.LiveCollections.DataSources;
 /// does (<see cref="Owns"/> defaults to <c>true</c>). Set <see cref="Owns"/> to <c>false</c> for data sources that
 /// the dependency injection container or the caller still uses.
 /// </para>
+/// <para>
+/// Disposal signals the change token once, last, after the composite has ended its subscriptions and, when
+/// <see cref="Owns"/> is <c>true</c>, disposed its data sources, so a consumer waiting on the token learns that the
+/// composite is gone. <see cref="Collection"/> and <see cref="GetChangeToken"/> throw
+/// <see cref="ObjectDisposedException"/> afterwards, in a callback that runs on that signal too, where the exception
+/// is dropped.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreateComposite{T}(IEnumerable{ICollectionDataSource{T}},bool,CompositeCollectionDataSourceOptions{T})"/>
