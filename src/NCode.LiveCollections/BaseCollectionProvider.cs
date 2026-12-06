@@ -71,7 +71,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     where TCollection : IEnumerable<TItem>
 {
     /// <summary>
-    /// Gets what the provider disposes with itself: the data sources it owns, which come first.
+    /// Gets what the provider disposes together with its cache: the data sources it owns.
     /// </summary>
     private IReadOnlyCollection<object> Owned { get; }
 
