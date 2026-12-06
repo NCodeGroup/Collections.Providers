@@ -102,18 +102,18 @@ public class ChangeSignalTests
     #region Close Tests
 
     [Fact]
-    public void Close_WhenAConsumerHoldsAToken_ReturnsItsSourceAndClearsTheToken()
+    public void Close_WhenAConsumerHoldsAToken_ClearsTheToken()
     {
         var signal = CreateSignal();
         signal.GetOrCreate(new Lock());
 
-        var tokenSource = signal.Close();
+        var closed = signal.Close();
         var swapped = signal.Swap();
 
-        Assert.NotNull(tokenSource);
+        Assert.NotNull(closed);
         Assert.Null(signal.Token);
         Assert.Null(swapped);
-        tokenSource.Dispose();
+        closed.Dispose();
     }
 
     [Fact]
@@ -121,9 +121,69 @@ public class ChangeSignalTests
     {
         var signal = CreateSignal();
 
-        var tokenSource = signal.Close();
+        var closed = signal.Close();
 
-        Assert.Null(tokenSource);
+        Assert.Null(closed);
+    }
+
+    [Fact]
+    public void Close_WhenAConsumerHoldsAToken_DoesNotSignalBeforeTheResultIsDisposed()
+    {
+        var signal = CreateSignal();
+        var token = signal.GetOrCreate(new Lock());
+
+        var closed = signal.Close();
+
+        Assert.False(token.HasChanged);
+        closed?.Dispose();
+    }
+
+    [Fact]
+    public void Close_WhenTheResultIsDisposed_SignalsTheConsumersTokenOnce()
+    {
+        var signal = CreateSignal();
+        var token = signal.GetOrCreate(new Lock());
+        var signals = 0;
+        using var registration = token.RegisterChangeCallback(_ => signals++, null);
+        var closed = signal.Close();
+        Assert.NotNull(closed);
+
+        closed.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Close_WhenTheResultIsDisposedTwice_SignalsTheTokenOnce()
+    {
+        var signal = CreateSignal();
+        var token = signal.GetOrCreate(new Lock());
+        var signals = 0;
+        using var registration = token.RegisterChangeCallback(_ => signals++, null);
+        var closed = signal.Close();
+        Assert.NotNull(closed);
+
+        closed.Dispose();
+        closed.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void Close_WhenAConsumerCallbackThrows_DisposingTheResultDropsTheExceptionAndSignalsTheOthers()
+    {
+        var signal = CreateSignal();
+        var token = signal.GetOrCreate(new Lock());
+        var notified = 0;
+        using var throwing = token.RegisterChangeCallback(_ => throw new InvalidOperationException("consumer"), null);
+        using var counting = token.RegisterChangeCallback(_ => notified++, null);
+        var closed = signal.Close();
+        Assert.NotNull(closed);
+
+        var exception = Record.Exception(closed.Dispose);
+
+        Assert.Null(exception);
+        Assert.Equal(1, notified);
     }
 
     #endregion
