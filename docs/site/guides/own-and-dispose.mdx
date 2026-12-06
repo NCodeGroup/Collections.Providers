@@ -43,6 +43,10 @@ Both calls dispose the same things. They differ where disposal has to wait:
 - A provider or composite that owns a source disposes it through `Dispose()` when the source implements `IDisposable`, and through `DisposeAsync()` when it disposes asynchronously.
 - A source of your own that implements only `IAsyncDisposable` can't be disposed synchronously. When a provider that owns one is disposed with `Dispose()`, the provider disposes everything else, then throws `InvalidOperationException`, as the Microsoft DI container does. Implement `IDisposableCollectionDataSource<T>` on the source, or dispose the provider with `DisposeAsync()`.
 
+## Hear when a source is disposed
+
+Disposing a provider or a built-in source signals the change token it handed out once, after it has disposed everything else, so code that waits on the token learns the source is gone instead of waiting for its own cancellation. The callbacks run on the thread that disposes. `Collection` and `GetChangeToken()` throw `ObjectDisposedException` in such a callback, and the source drops the exception, as it drops any exception from a consumer's callback. A subscription made with `ChangeToken.OnChange` ends at that signal without calling its consumer, because it asks for the next token first. The static source's token never signals, so pass a cancellation token to anything that waits on it.
+
 ## Pitfalls
 
 <Pitfalls>
