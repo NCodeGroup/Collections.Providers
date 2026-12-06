@@ -412,6 +412,19 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     [Fact]
+    public void Dispose_WhenAConsumerHoldsTheToken_SignalsItOnce()
+    {
+        using var producer = new TestChangeTokenProducer();
+        var dataSource = new ChangeTokenCollectionDataSource<int>(producer.GetChangeToken, () => [1]);
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        dataSource.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
     public void Dispose_DuringAReload_DropsTheResult()
     {
         using var producer = new TestChangeTokenProducer();
