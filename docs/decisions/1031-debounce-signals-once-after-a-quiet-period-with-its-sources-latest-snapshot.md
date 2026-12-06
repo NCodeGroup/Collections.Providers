@@ -1,6 +1,6 @@
 # 1031. Debounce signals once after a quiet period, with its source's latest snapshot
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1038)
 - **Date:** 2026-12-05
 - **Deciders:** @polewskm (maintainer)
 - **Amends:** 1008
