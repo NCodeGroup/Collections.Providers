@@ -40,7 +40,11 @@ disposes its own provider, composite, derived or debounced source runs under tha
 - The signal comes last: after the source has released everything else it disposes, its subscriptions, its timer, the
   sources it owns and the items it disposes, and after it has released its lock, on the thread that disposes it. A
   consumer that hears it finds the source fully disposed. A polling source's `DisposeAsync` signals after its polling
-  loop has ended. A debounced source drops a pending signal, as
+  loop has ended. Every provider and built-in source is both `IDisposable` and `IAsyncDisposable` and its `Dispose`
+  never waits
+  ([ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)),
+  so the signal fires the same way through either, and `Dispose` doesn't wait for a running consumer. A debounced
+  source drops a pending signal, as
   [ADR-1031](1031-debounce-signals-once-after-a-quiet-period-with-its-sources-latest-snapshot.md) decides, and signals
   once for the disposal.
 - `Collection` and `GetChangeToken()` throw `ObjectDisposedException` after disposal, in a callback that runs on the
