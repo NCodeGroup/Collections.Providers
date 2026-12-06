@@ -209,6 +209,29 @@ public class ReadmeSamplesTests
         Assert.False(dataSource.GetChangeToken().HasChanged);
     }
 
+    [Fact]
+    public void ImplementDataSource_WhenDisposed_SignalsItsTokenOnce()
+    {
+        var dataSource = new MyDataSource();
+        var signals = 0;
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
+
+        dataSource.Dispose();
+
+        Assert.Equal(1, signals);
+    }
+
+    [Fact]
+    public void ImplementDataSource_WhenDisposedTwice_DoesNotThrow()
+    {
+        var dataSource = new MyDataSource();
+        dataSource.Dispose();
+
+        var exception = Record.Exception(dataSource.Dispose);
+
+        Assert.Null(exception);
+    }
+
     #endregion
 
     private sealed record User(int Id, string Name);
@@ -223,6 +246,19 @@ public sealed class MyDataSource : ICollectionDataSource<string>, IDisposable
 
     public IChangeToken GetChangeToken() => new CancellationChangeToken(Changed.Token);
 
-    public void Dispose() => Changed.Dispose();
+    public void Dispose()
+    {
+        if (Changed.IsCancellationRequested) return;
+
+        // Signal once more, so a consumer waiting on the token learns that the source is gone.
+        try
+        {
+            Changed.Cancel();
+        }
+        finally
+        {
+            Changed.Dispose();
+        }
+    }
 }
 // end-snippet

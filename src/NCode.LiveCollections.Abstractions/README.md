@@ -16,7 +16,7 @@ dotnet add package NCode.LiveCollections.Abstractions
 
 ## Quick start
 
-Implement a data source of your own; its change token signals when its collection changes:
+Implement a data source of your own; its change token signals when its collection changes, and once more when the source is disposed:
 
 <!-- snippet: ImplementDataSource -->
 ```cs
@@ -28,7 +28,20 @@ public sealed class MyDataSource : ICollectionDataSource<string>, IDisposable
 
     public IChangeToken GetChangeToken() => new CancellationChangeToken(Changed.Token);
 
-    public void Dispose() => Changed.Dispose();
+    public void Dispose()
+    {
+        if (Changed.IsCancellationRequested) return;
+
+        // Signal once more, so a consumer waiting on the token learns that the source is gone.
+        try
+        {
+            Changed.Cancel();
+        }
+        finally
+        {
+            Changed.Dispose();
+        }
+    }
 }
 ```
 <!-- endSnippet -->
